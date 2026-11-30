@@ -1,0 +1,27 @@
+{
+    "name": "api",
+    "type": "module",
+    "private": true,
+    "devDependencies": {
+        "@types/bun": "^1.4.5",
+        "prisma": "7.10.1"
+    },
+    "peerDependencies": {
+        "typescript": "^7.0.2"
+    },
+    "dependencies": {
+        "@elysiajs/jwt": "^1.4.2",
+        "@prisma/adapter-pg": "7.10.1",
+        "@prisma/client": "^7.10.1",
+        "elysia": "^1.4.32"
+    },
+    "scripts": {
+        "dev": "bun --watch src/index.ts",
+        "start": "bun src/index.ts",
+        "db:generate": "prisma generate",
+        "db:migrate": "prisma migrate dev",
+        "db:seed": "prisma db seed",
+        "db:reset": "prisma migrate reset --force",
+        "typecheck": "tsc --noEmit"
+    }
+}

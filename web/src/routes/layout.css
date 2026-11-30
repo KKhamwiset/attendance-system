@@ -1,0 +1,48 @@
+﻿@import 'tailwindcss';
+
+@theme {
+	--font-sans: 'IBM Plex Sans Thai', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+	--color-brand-50: #eef4ff;
+	--color-brand-100: #dbe6fe;
+	--color-brand-500: #3b6ef5;
+	--color-brand-600: #2557e0;
+	--color-brand-700: #1d45b5;
+	--color-brand-900: #14244f;
+}
+
+@layer base {
+	body {
+		@apply bg-slate-50 text-slate-800 antialiased;
+	}
+}
+
+@utility card {
+	@apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+}
+@utility btn {
+	@apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+	@apply btn bg-brand-600 text-white hover:bg-brand-700;
+}
+@utility btn-ghost {
+	@apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+}
+@utility btn-danger {
+	@apply btn bg-rose-600 text-white hover:bg-rose-700;
+}
+@utility input {
+	@apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+}
+@utility label {
+	@apply mb-1 block text-xs font-medium text-slate-600;
+}
+@utility th {
+	@apply px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase;
+}
+@utility td {
+	@apply px-4 py-3 text-sm;
+}
+@utility chip {
+	@apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+}
