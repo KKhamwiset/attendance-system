@@ -118,7 +118,7 @@
 	const STATUS_LABEL = { new: 'ใหม่', update: 'อัปเดต', move: 'ย้ายห้อง', error: 'ผิดพลาด' } as const;
 	const STATUS_CHIP_CLASS = {
 		new: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-		update: 'bg-slate-50 text-slate-600 ring-line-strong',
+		update: 'bg-page text-ink-soft ring-line-strong',
 		move: 'bg-mark-50 text-mark-700 ring-mark-400/40',
 		error: 'bg-rose-50 text-rose-700 ring-rose-200'
 	} as const;
@@ -126,14 +126,12 @@
 
 <PageHeader title="นำเข้าจาก Excel" subtitle="เพิ่มหรืออัปเดตข้อมูลทีละมากๆ จากไฟล์ .xlsx — ดูตัวอย่างก่อนนำเข้าทุกครั้ง ระบบไม่ลบข้อมูลเดิม" />
 
-<div class="mb-5 flex w-fit gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="ประเภทข้อมูล">
-	{#each [['students', 'รายชื่อนักเรียน'], ['subjects', 'รายวิชา']] as [kindKey, label]}
-		<button
-			role="tab"
-			aria-selected={importKind === kindKey}
-			onclick={() => switchImportKind(kindKey as ImportKind)}
-			class="rounded-md px-4 py-1.5 text-[13px] {importKind === kindKey ? 'bg-white font-medium text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">{label}</button
-		>
+<div class="tab-strip mb-6" role="tablist" aria-label="ประเภทข้อมูล">
+	{#each [['students', 'รายชื่อนักเรียน', app.students.length], ['subjects', 'รายวิชา', app.subjects.length]] as [kindKey, label, existingCount]}
+		{@const isSelected = importKind === kindKey}
+		<button role="tab" aria-selected={isSelected} onclick={() => switchImportKind(kindKey as ImportKind)} class="tab {isSelected ? 'tab-active' : ''}">
+			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>
+		</button>
 	{/each}
 </div>
 
@@ -141,19 +139,19 @@
 	<!-- Steps (side by side until xl, then a column next to the preview) -->
 	<div class="grid content-start gap-5 md:grid-cols-2 xl:grid-cols-1">
 		<section class="card p-5">
-			<h2 class="text-[15px] font-semibold">1. เตรียมไฟล์</h2>
+			<h2 class="text-[17px] font-semibold">1. เตรียมไฟล์</h2>
 			{#if importKind === 'students'}
-				<p class="mt-2 text-[13px] leading-relaxed text-slate-600">
+				<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">
 					คอลัมน์: <b>ห้อง</b>, เลขที่, <b>รหัสนักเรียน</b>, คำนำหน้า, <b>ชื่อ</b>, <b>นามสกุล</b> — หรือใช้คอลัมน์เดียว "ชื่อ-สกุล" (เช่น นายสมชาย ใจดี) ก็ได้
 				</p>
-				<ul class="mt-2 list-disc space-y-1 pl-5 text-[12px] text-slate-500">
+				<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
 					<li>ห้องต้องมีอยู่ในระบบแล้ว เขียน "ม.4/1" หรือ "4/1" ก็ได้</li>
 					<li>รหัสนักเรียนที่มีอยู่แล้ว = อัปเดตข้อมูล (ย้ายห้องได้)</li>
 					<li>ไม่มีเลขที่ = เรียงให้ตามลำดับในไฟล์</li>
 				</ul>
 			{:else}
-				<p class="mt-2 text-[13px] leading-relaxed text-slate-600">คอลัมน์: ระดับชั้น (ม.1–ม.6), <b>รหัสวิชา</b>, <b>ชื่อวิชา</b></p>
-				<ul class="mt-2 list-disc space-y-1 pl-5 text-[12px] text-slate-500">
+				<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">คอลัมน์: ระดับชั้น (ม.1–ม.6), <b>รหัสวิชา</b>, <b>ชื่อวิชา</b></p>
+				<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
 					<li>รหัสวิชาที่มีแล้วในชั้นเดียวกัน = อัปเดตชื่อวิชา</li>
 					<li>ไม่มีคอลัมน์ระดับชั้น = ใช้ชั้นที่เลือกด้านล่าง</li>
 				</ul>
@@ -162,7 +160,7 @@
 		</section>
 
 		<section class="card p-5">
-			<h2 class="text-[15px] font-semibold">2. เลือกไฟล์</h2>
+			<h2 class="text-[17px] font-semibold">2. เลือกไฟล์</h2>
 			<label
 				class="mt-3 flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line-strong px-4 py-6 text-center hover:border-brand-200 hover:bg-brand-50/40"
 				ondragover={(event) => event.preventDefault()}
@@ -172,7 +170,7 @@
 				}}
 			>
 				<FileSpreadsheet size={26} class="text-brand-500" />
-				<span class="text-[13px] text-slate-700">{fileName || 'คลิกเพื่อเลือก หรือวางไฟล์ .xlsx ที่นี่'}</span>
+				<span class="text-[15px] text-ink-soft">{fileName || 'คลิกเพื่อเลือก หรือวางไฟล์ .xlsx ที่นี่'}</span>
 				<input bind:this={fileInput} type="file" accept=".xlsx" class="sr-only" onchange={(event) => handleFileSelected(event.currentTarget.files?.[0])} />
 			</label>
 			{#if importKind === 'subjects'}
@@ -184,7 +182,7 @@
 		</section>
 
 		{#if importResult}
-			<section class="card border-emerald-200 bg-emerald-50/50 p-5 text-[13px] text-emerald-800" role="status">
+			<section class="card border-emerald-200 bg-emerald-50/50 p-5 text-[15px] text-emerald-800" role="status">
 				<p class="font-semibold">นำเข้าเรียบร้อย</p>
 				<p class="mt-1">{`เพิ่มใหม่ ${importResult.created} · อัปเดต ${importResult.updated}`}{importResult.skipped ? ` · ข้าม ${importResult.skipped} แถวที่ผิดพลาด` : ''}</p>
 			</section>
@@ -194,9 +192,9 @@
 	<!-- Preview -->
 	<section class="card min-w-0 overflow-hidden">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-			<h2 class="text-[15px] font-semibold">3. ตรวจสอบแล้วนำเข้า</h2>
+			<h2 class="text-[17px] font-semibold">3. ตรวจสอบแล้วนำเข้า</h2>
 			{#if previewRows.length}
-				<div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+				<div class="flex flex-wrap items-center gap-1.5 text-[14px]">
 					<span class="chip whitespace-nowrap {STATUS_CHIP_CLASS.new}">ใหม่ {statusCounts.new}</span>
 					<span class="chip whitespace-nowrap {STATUS_CHIP_CLASS.update}">อัปเดต {statusCounts.update}</span>
 					{#if statusCounts.move}<span class="chip whitespace-nowrap {STATUS_CHIP_CLASS.move}">ย้ายห้อง {statusCounts.move}</span>{/if}
@@ -206,20 +204,20 @@
 		</div>
 
 		{#if readErrorMessage || parseResult?.error}
-			<p class="m-5 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700" role="alert">
+			<p class="m-5 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-[15px] text-rose-700" role="alert">
 				<CircleAlert size={16} class="mt-0.5 shrink-0" />{readErrorMessage || parseResult?.error}
 			</p>
 		{:else if !previewRows.length}
-			<p class="px-5 py-16 text-center text-[13px] text-slate-500">เลือกไฟล์เพื่อดูตัวอย่างข้อมูลก่อนนำเข้า</p>
+			<p class="px-5 py-16 text-center text-[15px] text-ink-faint">เลือกไฟล์เพื่อดูตัวอย่างข้อมูลก่อนนำเข้า</p>
 		{:else}
 			{#if parsedSubjects?.usedFallbackGrade}
-				<p class="mx-5 mt-4 rounded-lg bg-mark-50 px-3 py-2 text-[12px] text-mark-700">ไฟล์ไม่มีคอลัมน์ระดับชั้น — ใช้ ม.{fallbackGrade} กับทุกแถว</p>
+				<p class="mx-5 mt-4 rounded-lg bg-mark-50 px-3 py-2 text-[14px] text-mark-700">ไฟล์ไม่มีคอลัมน์ระดับชั้น — ใช้ ม.{fallbackGrade} กับทุกแถว</p>
 			{/if}
 			<div class="flex items-center justify-between gap-3 px-5 py-3">
-				<label class="flex items-center gap-2 text-[12px] text-slate-600">
+				<label class="flex items-center gap-2 text-[14px] text-ink-soft">
 					<input type="checkbox" bind:checked={isShowingProblemsOnly} class="size-4 accent-brand-600" />แสดงเฉพาะแถวที่ต้องตรวจ (ผิดพลาด / ย้ายห้อง)
 				</label>
-				<span class="text-[12px] text-slate-400">{previewRows.length} แถว{#if visibleRows.length < (isShowingProblemsOnly ? statusCounts.error + statusCounts.move : previewRows.length)} · แสดง {visibleRows.length} แถวแรก{/if}</span>
+				<span class="text-[14px] text-ink-faint">{previewRows.length} แถว{#if visibleRows.length < (isShowingProblemsOnly ? statusCounts.error + statusCounts.move : previewRows.length)} · แสดง {visibleRows.length} แถวแรก{/if}</span>
 			</div>
 			<div class="max-h-[520px] overflow-auto border-t border-line">
 				<table class="w-full">
@@ -237,7 +235,7 @@
 					<tbody class="divide-y divide-line">
 						{#each visibleRows as row (row.line)}
 							<tr class={row.status === 'error' ? 'bg-rose-50/50' : ''}>
-								<td class="td mono text-slate-400">{row.line}</td>
+								<td class="td mono text-ink-faint">{row.line}</td>
 								<td class="td"><span class="chip whitespace-nowrap {STATUS_CHIP_CLASS[row.status]}">{STATUS_LABEL[row.status]}</span></td>
 								{#if 'roomName' in row}
 									<td class="td whitespace-nowrap">{row.roomName || '—'}</td>
@@ -251,14 +249,14 @@
 								{/if}
 							</tr>
 							{#if row.errors.length}
-								<tr class="bg-rose-50/50"><td></td><td colspan="5" class="px-4 pb-2.5 text-[12px] text-rose-700">{row.errors.join(' · ')}</td></tr>
+								<tr class="bg-rose-50/50"><td></td><td colspan="5" class="px-4 pb-2.5 text-[14px] text-rose-700">{row.errors.join(' · ')}</td></tr>
 							{/if}
 						{/each}
 					</tbody>
 				</table>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-				<p class="text-[12px] text-slate-500">
+				<p class="text-[14px] text-ink-faint">
 					{#if statusCounts.error}แถวที่ผิดพลาดจะถูกข้าม — แก้ในไฟล์แล้วเลือกไฟล์ใหม่ได้{:else}ข้อมูลพร้อมนำเข้าทั้งหมด{/if}
 				</p>
 				<div class="flex gap-2">

@@ -1,0 +1,662 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T11:15:00Z",
+  "title": "Design System: เช็คชื่อ · โรงเรียนตัวอย่างวิทยา",
+  "extensions": {
+    "colorMeta": {
+      "mark-400": {
+        "role": "primary",
+        "displayName": "Signal Amber",
+        "canonical": "#f5c342",
+        "tonalRamp": [
+          "oklch(22% 0.045 86)",
+          "oklch(34% 0.085 86)",
+          "oklch(48% 0.125 86)",
+          "oklch(62% 0.155 86)",
+          "oklch(75% 0.165 86)",
+          "oklch(84% 0.155 86)",
+          "oklch(91% 0.105 88)",
+          "oklch(97% 0.032 90)"
+        ]
+      },
+      "mark-500": {
+        "role": "primary",
+        "displayName": "Pressed Amber",
+        "canonical": "#eab21f",
+        "tonalRamp": [
+          "oklch(22% 0.048 84)",
+          "oklch(34% 0.090 84)",
+          "oklch(48% 0.132 84)",
+          "oklch(62% 0.162 84)",
+          "oklch(74% 0.172 84)",
+          "oklch(82% 0.162 84)",
+          "oklch(90% 0.105 86)",
+          "oklch(97% 0.032 88)"
+        ]
+      },
+      "mark-300": {
+        "role": "primary",
+        "displayName": "Soft Amber",
+        "canonical": "#f9d672",
+        "tonalRamp": [
+          "oklch(22% 0.042 88)",
+          "oklch(35% 0.078 88)",
+          "oklch(50% 0.115 88)",
+          "oklch(64% 0.140 88)",
+          "oklch(76% 0.142 88)",
+          "oklch(87% 0.132 88)",
+          "oklch(93% 0.082 90)",
+          "oklch(97% 0.028 91)"
+        ]
+      },
+      "mark-50": {
+        "role": "primary",
+        "displayName": "Warm Parchment",
+        "canonical": "#fef7e0",
+        "tonalRamp": [
+          "oklch(22% 0.035 90)",
+          "oklch(35% 0.068 90)",
+          "oklch(50% 0.100 90)",
+          "oklch(65% 0.120 90)",
+          "oklch(78% 0.122 90)",
+          "oklch(88% 0.095 90)",
+          "oklch(94% 0.055 91)",
+          "oklch(97% 0.032 92)"
+        ]
+      },
+      "mark-700": {
+        "role": "primary",
+        "displayName": "Deep Ochre",
+        "canonical": "#7d5a00",
+        "tonalRamp": [
+          "oklch(20% 0.045 80)",
+          "oklch(33% 0.085 80)",
+          "oklch(48% 0.112 80)",
+          "oklch(60% 0.138 82)",
+          "oklch(73% 0.145 84)",
+          "oklch(84% 0.130 86)",
+          "oklch(91% 0.080 88)",
+          "oklch(97% 0.028 90)"
+        ]
+      },
+      "brand-600": {
+        "role": "secondary",
+        "displayName": "Deep Pine",
+        "canonical": "#2f5e4f",
+        "tonalRamp": [
+          "oklch(20% 0.028 164)",
+          "oklch(30% 0.046 164)",
+          "oklch(43% 0.058 164)",
+          "oklch(54% 0.056 164)",
+          "oklch(66% 0.045 164)",
+          "oklch(78% 0.032 164)",
+          "oklch(89% 0.018 164)",
+          "oklch(96% 0.008 164)"
+        ]
+      },
+      "brand-500": {
+        "role": "secondary",
+        "displayName": "Slate Pine",
+        "canonical": "#4a7867",
+        "tonalRamp": [
+          "oklch(20% 0.025 163)",
+          "oklch(31% 0.044 163)",
+          "oklch(43% 0.056 163)",
+          "oklch(53% 0.056 163)",
+          "oklch(66% 0.044 163)",
+          "oklch(78% 0.030 163)",
+          "oklch(89% 0.018 163)",
+          "oklch(96% 0.008 163)"
+        ]
+      },
+      "brand-700": {
+        "role": "secondary",
+        "displayName": "Forest Ink",
+        "canonical": "#254b3f",
+        "tonalRamp": [
+          "oklch(19% 0.026 164)",
+          "oklch(29% 0.042 164)",
+          "oklch(37% 0.052 164)",
+          "oklch(50% 0.056 164)",
+          "oklch(64% 0.045 164)",
+          "oklch(77% 0.032 164)",
+          "oklch(88% 0.018 164)",
+          "oklch(96% 0.008 164)"
+        ]
+      },
+      "brand-50": {
+        "role": "secondary",
+        "displayName": "Mist Pine",
+        "canonical": "#eef3f1",
+        "tonalRamp": [
+          "oklch(20% 0.020 164)",
+          "oklch(32% 0.035 164)",
+          "oklch(44% 0.048 164)",
+          "oklch(56% 0.045 164)",
+          "oklch(68% 0.036 164)",
+          "oklch(80% 0.024 164)",
+          "oklch(90% 0.014 164)",
+          "oklch(96% 0.007 164)"
+        ]
+      },
+      "brand-100": {
+        "role": "secondary",
+        "displayName": "Pale Pine",
+        "canonical": "#dbe6e1",
+        "tonalRamp": [
+          "oklch(20% 0.022 164)",
+          "oklch(32% 0.038 164)",
+          "oklch(44% 0.050 164)",
+          "oklch(56% 0.048 164)",
+          "oklch(68% 0.038 164)",
+          "oklch(80% 0.026 164)",
+          "oklch(91% 0.014 164)",
+          "oklch(96% 0.007 164)"
+        ]
+      },
+      "brand-200": {
+        "role": "secondary",
+        "displayName": "Sage Border",
+        "canonical": "#b8cdc4",
+        "tonalRamp": [
+          "oklch(20% 0.024 164)",
+          "oklch(32% 0.040 164)",
+          "oklch(44% 0.052 164)",
+          "oklch(56% 0.050 164)",
+          "oklch(69% 0.040 164)",
+          "oklch(82% 0.025 164)",
+          "oklch(91% 0.014 164)",
+          "oklch(96% 0.007 164)"
+        ]
+      },
+      "status-present": {
+        "role": "tertiary",
+        "displayName": "Present Emerald",
+        "canonical": "#059669",
+        "tonalRamp": [
+          "oklch(22% 0.050 162)",
+          "oklch(35% 0.088 162)",
+          "oklch(48% 0.125 162)",
+          "oklch(60% 0.145 162)",
+          "oklch(70% 0.148 162)",
+          "oklch(81% 0.115 162)",
+          "oklch(90% 0.062 162)",
+          "oklch(97% 0.020 162)"
+        ]
+      },
+      "status-absent": {
+        "role": "tertiary",
+        "displayName": "Absent Rose",
+        "canonical": "#e11d48",
+        "tonalRamp": [
+          "oklch(22% 0.075 16)",
+          "oklch(34% 0.135 16)",
+          "oklch(46% 0.185 16)",
+          "oklch(58% 0.220 16)",
+          "oklch(68% 0.195 16)",
+          "oklch(79% 0.130 16)",
+          "oklch(90% 0.060 16)",
+          "oklch(97% 0.016 16)"
+        ]
+      },
+      "status-absent-hover": {
+        "role": "tertiary",
+        "displayName": "Pressed Rose",
+        "canonical": "#be123c",
+        "tonalRamp": [
+          "oklch(21% 0.075 15)",
+          "oklch(33% 0.135 15)",
+          "oklch(45% 0.185 15)",
+          "oklch(52% 0.205 15)",
+          "oklch(66% 0.190 15)",
+          "oklch(79% 0.125 15)",
+          "oklch(90% 0.058 15)",
+          "oklch(97% 0.016 15)"
+        ]
+      },
+      "status-alert": {
+        "role": "tertiary",
+        "displayName": "Alert Coral",
+        "canonical": "#f43f5e",
+        "tonalRamp": [
+          "oklch(22% 0.070 17)",
+          "oklch(35% 0.130 17)",
+          "oklch(48% 0.180 17)",
+          "oklch(64% 0.215 17)",
+          "oklch(73% 0.175 17)",
+          "oklch(83% 0.115 17)",
+          "oklch(91% 0.055 17)",
+          "oklch(97% 0.015 17)"
+        ]
+      },
+      "status-leave": {
+        "role": "tertiary",
+        "displayName": "Leave Sky",
+        "canonical": "#0284c7",
+        "tonalRamp": [
+          "oklch(22% 0.055 238)",
+          "oklch(35% 0.095 238)",
+          "oklch(48% 0.130 238)",
+          "oklch(59% 0.145 238)",
+          "oklch(70% 0.138 238)",
+          "oklch(81% 0.098 238)",
+          "oklch(91% 0.048 238)",
+          "oklch(97% 0.015 238)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Charcoal Slate",
+        "canonical": "#2c3836",
+        "tonalRamp": [
+          "oklch(18% 0.012 172)",
+          "oklch(26% 0.014 172)",
+          "oklch(33% 0.015 172)",
+          "oklch(45% 0.016 172)",
+          "oklch(58% 0.014 172)",
+          "oklch(72% 0.012 172)",
+          "oklch(86% 0.008 172)",
+          "oklch(95% 0.004 172)"
+        ]
+      },
+      "rail-hover": {
+        "role": "neutral",
+        "displayName": "Elevated Slate",
+        "canonical": "#364442",
+        "tonalRamp": [
+          "oklch(18% 0.012 172)",
+          "oklch(27% 0.014 172)",
+          "oklch(37% 0.016 172)",
+          "oklch(48% 0.016 172)",
+          "oklch(60% 0.014 172)",
+          "oklch(74% 0.011 172)",
+          "oklch(87% 0.008 172)",
+          "oklch(95% 0.004 172)"
+        ]
+      },
+      "rail-line": {
+        "role": "neutral",
+        "displayName": "Slate Hairline",
+        "canonical": "#3b4846",
+        "tonalRamp": [
+          "oklch(18% 0.012 172)",
+          "oklch(28% 0.014 172)",
+          "oklch(39% 0.015 172)",
+          "oklch(50% 0.015 172)",
+          "oklch(62% 0.013 172)",
+          "oklch(75% 0.011 172)",
+          "oklch(87% 0.007 172)",
+          "oklch(95% 0.004 172)"
+        ]
+      },
+      "rail-text": {
+        "role": "neutral",
+        "displayName": "Chalk Mist",
+        "canonical": "#e6ecea",
+        "tonalRamp": [
+          "oklch(20% 0.010 168)",
+          "oklch(32% 0.012 168)",
+          "oklch(44% 0.013 168)",
+          "oklch(56% 0.012 168)",
+          "oklch(68% 0.011 168)",
+          "oklch(80% 0.009 168)",
+          "oklch(93% 0.007 168)",
+          "oklch(97% 0.003 168)"
+        ]
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Ash Sage",
+        "canonical": "#9eafa9",
+        "tonalRamp": [
+          "oklch(20% 0.014 166)",
+          "oklch(32% 0.017 166)",
+          "oklch(45% 0.019 166)",
+          "oklch(58% 0.019 166)",
+          "oklch(73% 0.018 166)",
+          "oklch(83% 0.013 166)",
+          "oklch(91% 0.008 166)",
+          "oklch(96% 0.004 166)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(18% 0.004 210)",
+          "oklch(30% 0.004 210)",
+          "oklch(44% 0.004 210)",
+          "oklch(58% 0.004 210)",
+          "oklch(72% 0.004 210)",
+          "oklch(85% 0.003 210)",
+          "oklch(94% 0.002 210)",
+          "oklch(100% 0 0)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Cool Canvas",
+        "canonical": "#f1f3f4",
+        "tonalRamp": [
+          "oklch(19% 0.006 220)",
+          "oklch(31% 0.007 220)",
+          "oklch(45% 0.007 220)",
+          "oklch(59% 0.007 220)",
+          "oklch(73% 0.006 220)",
+          "oklch(85% 0.005 220)",
+          "oklch(93% 0.004 220)",
+          "oklch(96% 0.003 220)"
+        ]
+      },
+      "tab-well": {
+        "role": "neutral",
+        "displayName": "Recessed Slate",
+        "canonical": "#e7eaec",
+        "tonalRamp": [
+          "oklch(19% 0.007 224)",
+          "oklch(31% 0.008 224)",
+          "oklch(45% 0.008 224)",
+          "oklch(59% 0.008 224)",
+          "oklch(73% 0.007 224)",
+          "oklch(85% 0.006 224)",
+          "oklch(93% 0.005 224)",
+          "oklch(97% 0.003 224)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Cool Hairline",
+        "canonical": "#e2e6e8",
+        "tonalRamp": [
+          "oklch(19% 0.008 225)",
+          "oklch(31% 0.009 225)",
+          "oklch(45% 0.009 225)",
+          "oklch(59% 0.009 225)",
+          "oklch(73% 0.008 225)",
+          "oklch(85% 0.007 225)",
+          "oklch(92% 0.006 225)",
+          "oklch(97% 0.003 225)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#cbd2d5",
+        "tonalRamp": [
+          "oklch(19% 0.009 225)",
+          "oklch(31% 0.011 225)",
+          "oklch(45% 0.011 225)",
+          "oklch(59% 0.011 225)",
+          "oklch(73% 0.010 225)",
+          "oklch(85% 0.009 225)",
+          "oklch(92% 0.006 225)",
+          "oklch(97% 0.003 225)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Pine",
+        "canonical": "#1d2826",
+        "tonalRamp": [
+          "oklch(16% 0.014 172)",
+          "oklch(26% 0.016 172)",
+          "oklch(38% 0.016 172)",
+          "oklch(51% 0.015 172)",
+          "oklch(64% 0.013 172)",
+          "oklch(77% 0.010 172)",
+          "oklch(88% 0.007 172)",
+          "oklch(96% 0.003 172)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Muted Pine",
+        "canonical": "#55625f",
+        "tonalRamp": [
+          "oklch(18% 0.013 170)",
+          "oklch(30% 0.015 170)",
+          "oklch(43% 0.016 170)",
+          "oklch(48% 0.015 170)",
+          "oklch(62% 0.013 170)",
+          "oklch(76% 0.010 170)",
+          "oklch(88% 0.007 170)",
+          "oklch(96% 0.003 170)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Ledger Gray",
+        "canonical": "#5e6c69",
+        "tonalRamp": [
+          "oklch(18% 0.013 170)",
+          "oklch(30% 0.015 170)",
+          "oklch(44% 0.016 170)",
+          "oklch(52% 0.015 170)",
+          "oklch(65% 0.013 170)",
+          "oklch(77% 0.010 170)",
+          "oklch(89% 0.007 170)",
+          "oklch(96% 0.003 170)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Public landing search hero headline only (34px mobile, 40px sm+)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Primary screen h1 titles in PageHeader and report headers (26–30px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings, modal dialog titles, and classroom card names (20px)."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Live tabular attendance counts, percentages, and period tallies (17–34px)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base Thai UI copy (16px) and controls, roster names, and table cells (15px)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, table headers (14px), and tracked card field-labels and chips (13px)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Student IDs, roster numbers, subject codes, PIN fields, and period times (14px)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 1px 2px rgba(29,40,38,0.04), 0 2px 8px -2px rgba(29,40,38,0.06)",
+        "purpose": "Default ambient grounding for all white register cards on Cool Canvas."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
+        "purpose": "Hover elevation step for clickable classroom cards."
+      },
+      {
+        "name": "tab-active",
+        "value": "0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)",
+        "purpose": "Lifts the active white tab out of its Recessed Slate track."
+      },
+      {
+        "name": "toast-float",
+        "value": "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)",
+        "purpose": "Suspends bottom-right dark feedback toasts at z-50."
+      },
+      {
+        "name": "overlay-modal",
+        "value": "0 25px 50px -12px rgba(29,40,38,0.20)",
+        "purpose": "Deep elevation for z-40 modal dialogs and z-30 mobile navigation drawers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Color and border transitions on buttons, tabs, nav items, and status toggles."
+      },
+      {
+        "name": "transition-transform",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Mobile sidebar slide-in drawer and collapsible nav group chevron rotation."
+      },
+      {
+        "name": "transition-shadow",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Elevation lift on hover for interactive classroom cards."
+      },
+      {
+        "name": "toast-lifetime",
+        "value": "3200ms",
+        "purpose": "Auto-dismiss duration for confirmation and error toasts."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global animation and transition clamp under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signal Amber 44px CTA with Charcoal Pine text for saving roll call or creating records.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/></svg>บันทึกการเช็คชื่อ</button>",
+      "css": ".ds-btn-primary { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: none; background: var(--color-mark-400, #f5c342); color: var(--color-ink, #1d2826); padding: 0 16px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: var(--color-mark-500, #eab21f); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: 2px; } .ds-btn-primary:disabled { cursor: not-allowed; opacity: 0.5; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "White bordered 44px secondary button for utilities like mark-all-present and modal cancel.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/></svg>มาเรียนทุกคน</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: 1px solid var(--color-line-strong, #cbd2d5); background: #ffffff; color: var(--color-ink, #1d2826); padding: 0 16px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-ghost:hover { border-color: var(--color-ink-faint, #5e6c69); background: var(--color-page, #f1f3f4); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: 2px; } .ds-btn-ghost:disabled { cursor: not-allowed; opacity: 0.5; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Absent Rose 44px confirmation action reserved for destructive delete modals.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/></svg>ลบห้อง</button>",
+      "css": ".ds-btn-danger { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: none; background: #e11d48; color: #ffffff; padding: 0 16px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { background: #be123c; } .ds-btn-danger:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px bordered text field with Muted Pine label and Pale Pine focus halo.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-search-room\">ค้นหาห้องเรียน</label><div class=\"ds-input-wrap\"><svg class=\"ds-input-icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input id=\"ds-search-room\" class=\"ds-input\" type=\"text\" placeholder=\"เช่น ม.4/1, อาคาร 2\" /></div></div>",
+      "css": ".ds-field { max-width: 320px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; } .ds-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--color-ink-soft, #55625f); } .ds-input-wrap { position: relative; } .ds-input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--color-ink-faint, #5e6c69); pointer-events: none; } .ds-input { width: 100%; height: 44px; border-radius: 8px; border: 1px solid var(--color-line-strong, #cbd2d5); background: #ffffff; padding: 0 14px 0 40px; font-size: 15px; color: var(--color-ink, #1d2826); caret-color: var(--color-brand-600, #2f5e4f); outline: none; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: var(--color-ink-faint, #5e6c69); } .ds-input:focus { border-color: var(--color-brand-500, #4a7867); box-shadow: 0 0 0 3px var(--color-brand-100, #dbe6e1); }"
+    },
+    {
+      "name": "Dark Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Charcoal Slate rail group with Signal Amber active pill, quiet count badge, and Coral alert badge.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"เมนูหลัก\"><div class=\"ds-rail-group\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg>ผู้ดูแลระบบ</div><a href=\"#rooms\" class=\"ds-rail-link ds-rail-link-active\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/></svg><span class=\"ds-rail-label\">ห้องเรียน</span><span class=\"ds-rail-count ds-rail-count-active\">18</span></a><a href=\"#teachers\" class=\"ds-rail-link\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/></svg><span class=\"ds-rail-label\">ครู</span><span class=\"ds-rail-alert\">2</span></a></nav>",
+      "css": ".ds-rail { width: 272px; border-radius: 12px; background: var(--color-rail, #2c3836); padding: 14px 16px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; } .ds-rail-group { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; font-size: 14px; font-weight: 500; letter-spacing: 0.025em; color: var(--color-rail-muted, #9eafa9); } .ds-rail-link { display: flex; height: 48px; align-items: center; gap: 12px; border-radius: 8px; padding: 0 12px; font-size: 16px; color: var(--color-rail-text, #e6ecea); text-decoration: none; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-rail-link:hover { background: var(--color-rail-hover, #364442); } .ds-rail-link:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: 2px; } .ds-rail-link-active { background: var(--color-mark-400, #f5c342); color: var(--color-ink, #1d2826); font-weight: 600; } .ds-rail-link-active:hover { background: var(--color-mark-400, #f5c342); } .ds-rail-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-rail-count { display: inline-flex; min-width: 24px; align-items: center; justify-content: center; border-radius: 9999px; padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; background: rgba(255,255,255,0.1); color: var(--color-rail-text, #e6ecea); } .ds-rail-count-active { background: rgba(29,40,38,0.1); color: var(--color-ink, #1d2826); } .ds-rail-alert { display: inline-flex; min-width: 24px; align-items: center; justify-content: center; border-radius: 9999px; padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; background: #f43f5e; color: #ffffff; }"
+    },
+    {
+      "name": "Tab Strip with Count Chips",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Recessed Slate track holding grade or range filter tabs with Deep Pine active count badges.",
+      "html": "<div class=\"ds-tab-strip\" role=\"tablist\" aria-label=\"ระดับชั้น\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"ds-tab ds-tab-active\">ทั้งหมด<span class=\"ds-count ds-count-active\">18</span></button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-tab\">ม.1<span class=\"ds-count\">3</span></button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-tab\">ม.4<span class=\"ds-count\">3</span></button></div>",
+      "css": ".ds-tab-strip { display: inline-flex; flex-wrap: wrap; gap: 4px; border-radius: 12px; background: #e7eaec; padding: 4px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; } .ds-tab { display: inline-flex; height: 40px; align-items: center; gap: 8px; border-radius: 8px; border: 1px solid transparent; background: transparent; padding: 0 14px; font-size: 15px; font-weight: 500; color: var(--color-ink-soft, #55625f); cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-tab:hover { color: var(--color-ink, #1d2826); } .ds-tab:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: 2px; } .ds-tab-active { border-color: var(--color-brand-500, #4a7867); background: #ffffff; color: var(--color-brand-700, #254b3f); box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); } .ds-count { display: inline-flex; min-width: 24px; align-items: center; justify-content: center; border-radius: 6px; background: rgba(0,0,0,0.05); padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--color-ink-soft, #55625f); font-variant-numeric: tabular-nums; } .ds-count-active { background: var(--color-brand-600, #2f5e4f); color: #ffffff; }"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Full-pill inset-ringed chips for saved sessions, homeroom assignment, warnings, and lockouts.",
+      "html": "<div class=\"ds-chip-row\"><span class=\"ds-chip ds-chip-saved\"><svg viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>บันทึกแล้ว</span><span class=\"ds-chip ds-chip-brand\">ประจำชั้น</span><span class=\"ds-chip ds-chip-warn\">ยังไม่มี PIN</span><span class=\"ds-chip ds-chip-danger\">ถูกล็อก</span></div>",
+      "css": ".ds-chip-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; } .ds-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; padding: 2px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; } .ds-chip-saved { background: #ecfdf5; color: #047857; box-shadow: inset 0 0 0 1px #a7f3d0; } .ds-chip-brand { background: var(--color-brand-50, #eef3f1); color: var(--color-brand-700, #254b3f); box-shadow: inset 0 0 0 1px var(--color-brand-200, #b8cdc4); } .ds-chip-warn { background: var(--color-mark-50, #fef7e0); color: var(--color-mark-700, #7d5a00); box-shadow: inset 0 0 0 1px rgba(245,195,66,0.4); } .ds-chip-danger { background: #fff1f2; color: #be123c; box-shadow: inset 0 0 0 1px #fecdd3; }"
+    },
+    {
+      "name": "Attendance Matrix Card",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signature white bordered card combining student roster row, 4-status 44px segmented toggle, and proportional StatusBar.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><div><h3 class=\"ds-card-title\">ห้อง ม.4/1</h3><p class=\"ds-card-meta\">อาคาร 2 ห้อง 204 · 36 คน</p></div><span class=\"ds-card-figure\">34/36</span></div><div class=\"ds-bar\" role=\"img\" aria-label=\"มาเรียน 32, มาสาย 2, ขาดเรียน 1, ลา 1\"><div class=\"ds-bar-present\" style=\"width:88.9%\"></div><div class=\"ds-bar-late\" style=\"width:5.5%\"></div><div class=\"ds-bar-absent\" style=\"width:2.8%\"></div><div class=\"ds-bar-leave\" style=\"width:2.8%\"></div></div><div class=\"ds-roster-row\"><span class=\"ds-roster-num\">01</span><span class=\"ds-roster-name\">นายกิตติพงศ์ ใจดี</span><div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"สถานะ\"><button type=\"button\" role=\"radio\" aria-checked=\"true\" class=\"ds-seg-btn ds-seg-present\">มา</button><button type=\"button\" role=\"radio\" aria-checked=\"false\" class=\"ds-seg-btn\">สาย</button><button type=\"button\" role=\"radio\" aria-checked=\"false\" class=\"ds-seg-btn\">ขาด</button><button type=\"button\" role=\"radio\" aria-checked=\"false\" class=\"ds-seg-btn\">ลา</button></div></div></section>",
+      "css": ".ds-card { max-width: 560px; border-radius: 12px; border: 1px solid var(--color-line, #e2e6e8); background: #ffffff; padding: 20px; box-shadow: 0 1px 2px rgba(29,40,38,0.04), 0 2px 8px -2px rgba(29,40,38,0.06); font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif; } .ds-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .ds-card-title { margin: 0; font-family: 'Anuphan', 'IBM Plex Sans Thai', sans-serif; font-size: 20px; font-weight: 600; color: var(--color-ink, #1d2826); } .ds-card-meta { margin: 4px 0 0; font-size: 14px; color: var(--color-ink-faint, #5e6c69); } .ds-card-figure { font-family: 'Anuphan', 'IBM Plex Sans Thai', sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--color-ink, #1d2826); } .ds-bar { display: flex; height: 8px; width: 100%; overflow: hidden; border-radius: 9999px; background: var(--color-page, #f1f3f4); margin: 14px 0 16px; } .ds-bar-present { background: #10b981; } .ds-bar-late { background: #f5c342; } .ds-bar-absent { background: #f43f5e; } .ds-bar-leave { background: #0ea5e9; } .ds-roster-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--color-line, #e2e6e8); } .ds-roster-num { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--color-ink-faint, #5e6c69); } .ds-roster-name { flex: 1; font-size: 15px; font-weight: 500; color: var(--color-ink, #1d2826); } .ds-seg { display: inline-flex; overflow: hidden; border-radius: 8px; border: 1px solid var(--color-line-strong, #cbd2d5); background: #ffffff; } .ds-seg-btn { height: 44px; min-width: 56px; padding: 0 12px; border: none; border-left: 1px solid var(--color-line-strong, #cbd2d5); background: transparent; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--color-ink-faint, #5e6c69); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-seg-btn:first-child { border-left: none; } .ds-seg-btn:hover { background: var(--color-page, #f1f3f4); color: var(--color-ink, #1d2826); } .ds-seg-btn:focus-visible { outline: 2px solid var(--color-brand-500, #4a7867); outline-offset: -2px; } .ds-seg-present { background: #059669; color: #ffffff; } .ds-seg-present:hover { background: #059669; color: #ffffff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Amber Ledger",
+    "overview": "This system is a calm Thai secondary-school operations console built around an unmistakable spatial contrast: a deep charcoal-green navigation rail anchors the left edge while crisp white register cards sit on a cool gray canvas. Signal amber is reserved for orientation and primary commitment — the active route pill, the current class period, and the page's primary save or create action — so a teacher standing in front of a classroom can locate where they are and what to tap in a single glance.\n\nEvery proportion is sized for real classroom ergonomics across phones, tablets, and desktop monitors. Rejecting the pale all-white SaaS shell with cramped 13–14px gray text that preceded it, the interface enforces a 16px base reading scale, generous Thai line height, dark high-contrast charcoal ink, and 44px minimum touch targets on every button, input, and attendance toggle. Public parent reports inherit the same visual clarity in a lighter top-bar shell so visitors read attendance records without training or sign-in.",
+    "keyCharacteristics": [
+      "Dark charcoal-green sidebar rail (`#2c3836`) paired with a light cool-gray canvas (`#f1f3f4`) and pure white bordered cards (`#ffffff`).",
+      "Signal amber (`#f5c342`) with dark charcoal ink (`#1d2826`) exclusively marks active location, current period, and primary actions.",
+      "High-legibility classroom scale: `16px` Thai body copy with relaxed `1.625` line height and `44px` control heights across every interactive primitive.",
+      "Deep pine green (`#2f5e4f`) handles structural selection (active periods, active tab badges, links, focus outlines) without competing with amber CTAs.",
+      "Semantic four-status attendance encoding (emerald present, amber late, rose absent, sky leave) paired with subtle row tints and tabular figures."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Beacon Rule",
+        "body": "Signal amber (`#f5c342`) is strictly limited to active navigation, primary commitment buttons, and \"happening now\" indicators. Never paint passive backgrounds, secondary filters, or decorative banners amber — its rarity is what makes the active state unmistakable.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark-On-Amber Rule",
+        "body": "Never place white text on Signal Amber (`#f5c342` or `#eab21f`). Always pair amber fills with Charcoal Pine (`#1d2826`) text and icons at `600` weight.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four-Status Signal Rule",
+        "body": "Attendance states always map to the same four hues across toggles, dots, proportional bars, and report cells: Emerald (`มา`), Amber (`สาย`), Rose (`ขาด`), and Sky (`ลา`). Never swap or reuse these hues for unrelated categories inside attendance views.",
+        "section": "colors"
+      },
+      {
+        "name": "The Thai Breathing Room Rule",
+        "body": "Maintain a `16px` root font size with `1.625` body line height (`leading-relaxed`) and never drop operational copy below `13px`. Thai above- and below-baseline vowels and tone marks clip or crowd whenever controls shrink below this floor.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Ledger Rule",
+        "body": "Every count badge, attendance rate, period tally, student code, and timestamp must use `tabular-nums` so live roll-call increments never cause horizontal layout jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The 44px Classroom Target Rule",
+        "body": "Every primary interactive control — buttons, inputs, select boxes, attendance status buttons, period selectors, and mobile row actions — must be at least `44px` (`h-11`) tall so standing teachers can tap accurately on phones and tablets without mis-taps.",
+        "section": "layout"
+      },
+      {
+        "name": "The Border-First Lift Rule",
+        "body": "Never rely on drop shadow alone to separate a white surface from `#f1f3f4`. Every card, modal, active tab, and sticky bar must pair its shadow with a `1px` border (`#e2e6e8` or `#4a7867` when selected) so edges stay crisp on low-contrast classroom projectors and mobile screens.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve Signal Amber (`#f5c342`) strictly for the active rail item, primary CTA buttons, and current-period markers, always paired with Charcoal Pine (`#1d2826`) text (The Amber Beacon Rule & The Dark-On-Amber Rule).",
+      "Do keep root body copy at `16px` with `1.625` line height and size every primary interactive control to at least `44px` (`h-11`) for standing classroom use on phones and tablets (The Thai Breathing Room Rule & The 44px Classroom Target Rule).",
+      "Do pair every white card, modal, and active tab with a `1px` border (`#e2e6e8` or `#4a7867`) alongside charcoal-tinted shadows (`rgba(29,40,38,...)`) so boundaries stay crisp on projectors (The Border-First Lift Rule).",
+      "Do apply `tabular-nums` and `IBM Plex Mono` to student codes, subject codes, period schedules, and live counters (The Tabular Ledger Rule).",
+      "Do convert dense tables into stacked mobile cards below `640px` or keep a sticky first column with an explicit scroll hint on 7-period report matrices below `768px`."
+    ],
+    "donts": [
+      "Don't put white text on Signal Amber (`#f5c342`) or Pressed Amber (`#eab21f`) — contrast fails readability for classroom users of all ages.",
+      "Don't shrink operational controls below `44px` height or body/roster text back to the rejected `13–14px` pale-gray SaaS density.",
+      "Don't render the dark sidebar rail on public guest report pages; keep public lookup frictionless with the `72px` top bar and `1100px` reading container.",
+      "Don't mix raw un-tokenized cool-slate grays (`slate-300`) or navy-tinted shadows (`rgba(20,38,64,...)`) into the charcoal-green neutral system — stick to the `ink`, `line`, and `rgba(29,40,38,...)` scale.",
+      "Don't reassign the four semantic attendance hues (emerald, amber, rose, sky) to arbitrary decorative tags inside roll-call or report views."
+    ]
+  }
+}

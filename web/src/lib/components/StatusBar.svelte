@@ -7,7 +7,7 @@
 </script>
 
 <div
-	class="flex {height} w-full overflow-hidden rounded-full bg-slate-100"
+	class="flex {height} w-full overflow-hidden rounded-full bg-page"
 	role="img"
 	aria-label={STATUS_ORDER.map((status) => `${STATUS[status].label} ${counts[status]}`).join(', ')}
 >

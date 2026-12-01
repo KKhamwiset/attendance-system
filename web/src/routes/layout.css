@@ -1,9 +1,10 @@
 ﻿@import 'tailwindcss';
 
 /*
-  Design system — "school register"
-  Layout: light app shell, ink-navy type, hairline rules instead of heavy cards,
-  one warm marigold accent reserved for "today / now" markers.
+  Design system — "operations console" (from the user's pinned CRM reference)
+  Shell: charcoal-green sidebar, amber marks the active place and the primary action,
+  light gray page, white bordered cards, small gray labels over bold values, green "done" pills.
+  Scale: 16px body and 44px controls — the previous 13–14px UI was too small to read.
   Type: Anuphan (headings, figures) · IBM Plex Sans Thai (UI/body) · IBM Plex Mono (times, codes)
 */
 @theme {
@@ -11,37 +12,72 @@
 	--font-display: 'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-	/* ink navy — primary */
-	--color-brand-50: #f1f4f9;
-	--color-brand-100: #e1e8f2;
-	--color-brand-200: #c5d3e7;
-	--color-brand-500: #44669f;
-	--color-brand-600: #2f5088;
-	--color-brand-700: #24406f;
-	--color-brand-900: #142640;
+	/* charcoal green — sidebar, selection, links */
+	--color-brand-50: #eef3f1;
+	--color-brand-100: #dbe6e1;
+	--color-brand-200: #b8cdc4;
+	--color-brand-500: #4a7867;
+	--color-brand-600: #2f5e4f;
+	--color-brand-700: #254b3f;
+	--color-brand-900: #1d2826;
 
-	/* marigold — "today / now" only */
-	--color-mark-50: #fdf6e3;
-	--color-mark-400: #e3a92b;
-	--color-mark-700: #8a5a06;
+	/* the rail */
+	--color-rail: #2c3836;
+	--color-rail-hover: #364442;
+	--color-rail-text: #e6ecea;
+	--color-rail-muted: #9eafa9;
+	--color-rail-line: #3b4846;
 
-	/* cool neutral with a slight navy bias */
-	--color-page: #f5f6f8;
-	--color-line: #e3e6ec;
-	--color-line-strong: #cfd5de;
+	/* amber — active place, primary action, "now" */
+	--color-mark-50: #fef7e0;
+	--color-mark-300: #f9d672;
+	--color-mark-400: #f5c342;
+	--color-mark-500: #eab21f;
+	--color-mark-700: #7d5a00;
+
+	/* neutrals */
+	--color-page: #f1f3f4;
+	--color-line: #e2e6e8;
+	--color-line-strong: #cbd2d5;
+	--color-ink: #1d2826;
+	--color-ink-soft: #55625f;
+	--color-ink-faint: #5e6c69;
 }
 
 @layer base {
+	html {
+		/* 16px base; Thai script needs generous line height */
+		font-size: 16px;
+		scrollbar-color: var(--color-line-strong) transparent;
+	}
 	body {
-		@apply bg-page font-sans text-[14px] leading-relaxed text-slate-700 antialiased;
+		@apply bg-page font-sans text-base leading-relaxed text-ink antialiased;
+		caret-color: var(--color-brand-600);
+	}
+	::selection {
+		background: var(--color-mark-300);
+		color: var(--color-ink);
 	}
 	h1,
 	h2,
 	h3 {
-		@apply font-display text-balance text-brand-900;
+		@apply font-display text-balance text-ink;
+	}
+	a {
+		text-underline-offset: 3px;
 	}
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-brand-500;
+	}
+	::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+	::-webkit-scrollbar-thumb {
+		background: var(--color-line-strong);
+		border-radius: 999px;
+		border: 2px solid transparent;
+		background-clip: padding-box;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		*,
@@ -54,38 +90,59 @@
 }
 
 @utility card {
-	@apply rounded-xl border border-line bg-white;
+	@apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(29,40,38,0.04),0_2px_8px_-2px_rgba(29,40,38,0.06)];
 }
 @utility btn {
-	@apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
+/* amber, dark text — the reference's primary action */
 @utility btn-primary {
-	@apply btn bg-brand-600 text-white hover:bg-brand-700;
+	@apply btn bg-mark-400 font-semibold text-ink hover:bg-mark-500;
 }
 @utility btn-ghost {
-	@apply btn border border-line-strong bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50;
+	@apply btn border border-line-strong bg-white text-ink hover:border-ink-faint hover:bg-page;
 }
 @utility btn-danger {
 	@apply btn bg-rose-600 text-white hover:bg-rose-700;
 }
 @utility input {
-	@apply h-9 w-full rounded-lg border border-line-strong bg-white px-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
+	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
 }
 @utility label {
-	@apply mb-1.5 block text-xs font-medium text-slate-600;
+	@apply mb-1.5 block text-sm font-medium text-ink-soft;
+}
+/* small gray label over a value — the reference's card grammar */
+@utility field-label {
+	@apply block text-[13px] font-medium tracking-wide text-ink-faint;
 }
 @utility th {
-	@apply border-b border-line px-4 py-2.5 text-left text-xs font-medium text-slate-500;
+	@apply border-b border-line bg-page/70 px-4 py-3 text-left text-sm font-semibold text-ink-soft;
 }
 @utility td {
-	@apply px-4 py-3 text-[13px];
+	@apply px-4 py-3.5 text-[15px];
 }
 @utility chip {
-	@apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+	@apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ring-1 ring-inset;
+}
+/* tab strip with count chips */
+@utility tab-strip {
+	@apply inline-flex flex-wrap gap-1 rounded-xl bg-[#e7eaec] p-1;
+}
+@utility tab {
+	@apply inline-flex h-10 items-center gap-2 rounded-lg border border-transparent px-3.5 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
+}
+@utility tab-active {
+	@apply border-brand-500 bg-white text-brand-700 shadow-sm;
+}
+@utility count {
+	@apply inline-flex min-w-6 items-center justify-center rounded-md bg-black/5 px-1.5 text-[12px] font-semibold text-ink-soft tabular-nums;
+}
+@utility count-active {
+	@apply bg-brand-600 text-white;
 }
 @utility figure {
-	@apply font-display font-semibold tracking-tight text-brand-900 tabular-nums;
+	@apply font-display font-semibold tracking-tight text-ink tabular-nums;
 }
 @utility mono {
-	@apply font-mono text-[12px] tracking-tight tabular-nums;
+	@apply font-mono text-[14px] tracking-tight tabular-nums;
 }

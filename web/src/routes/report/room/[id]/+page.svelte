@@ -43,21 +43,20 @@
 
 <svelte:head><title>{report ? `ห้อง ${report.classroom.name}` : 'รายงานห้องเรียน'} · รายงานการเช็คชื่อ</title></svelte:head>
 
-<button class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800" onclick={() => history.back()}>
+<button class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink" onclick={() => history.back()}>
 	<ArrowLeft size={16} />กลับ
 </button>
 
 {#if errorMessage && !report}
-	<div class="card p-10 text-center text-[13px] text-slate-500">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบห้องเรียนนี้' : errorMessage}</div>
+	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบห้องเรียนนี้' : errorMessage}</div>
 {:else if !report}
-	<div class="flex items-center justify-center gap-2 py-20 text-[13px] text-slate-500"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
+	<div class="flex items-center justify-center gap-2 py-20 text-[15px] text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
 {:else}
 	{@const classroom = report.classroom}
 	<section class="mb-5 flex flex-wrap items-end justify-between gap-4">
 		<div>
-			<p class="text-[12px] text-slate-500">รายงานการเช็คชื่อของห้อง</p>
-			<h1 class="mt-0.5 text-[26px] leading-tight font-semibold">{classroom.name}</h1>
-			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-500">
+			<h1 class="text-[30px] leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
+			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 				<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 				<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
 				<span>เช็คแล้ว {report.sessions.length}/{PERIODS.length} คาบ</span>
@@ -66,41 +65,44 @@
 		<!-- Day picker -->
 		<div class="flex items-center gap-1.5">
 			<button
-				class="btn-ghost h-9 w-9 px-0"
+				class="btn-ghost w-11 px-0"
 				aria-label="วันก่อนหน้า"
-				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={16} /></button
+				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={18} /></button
 			>
-			<input type="date" class="input h-9 w-auto text-[13px]" aria-label="เลือกวันที่" max={TODAY_KEY} bind:value={selectedDate} />
+			<input type="date" class="input w-auto text-[15px]" aria-label="เลือกวันที่" max={TODAY_KEY} bind:value={selectedDate} />
 			<button
-				class="btn-ghost h-9 w-9 px-0"
+				class="btn-ghost w-11 px-0"
 				aria-label="วันถัดไป"
 				disabled={selectedDate >= TODAY_KEY}
-				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={16} /></button
+				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={18} /></button
 			>
-			{#if selectedDate !== TODAY_KEY}<button class="btn-ghost h-9 px-3 text-[12px]" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>{/if}
+			{#if selectedDate !== TODAY_KEY}<button class="btn-ghost px-3.5 text-[14px]" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>{/if}
 		</div>
 	</section>
 
-	<p class="mb-3 flex items-center gap-2 text-[14px] font-medium text-slate-700">
-		{formatThaiDate(fromDateKey(selectedDate))}
-		{#if isLoading}<LoaderCircle size={15} class="animate-spin text-slate-400" />{/if}
-	</p>
+	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+		<p class="flex items-center gap-2 text-[16px] font-medium text-ink-soft">
+			{formatThaiDate(fromDateKey(selectedDate))}
+			{#if isLoading}<LoaderCircle size={15} class="animate-spin text-ink-faint" />{/if}
+		</p>
+		<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ 7 คาบ</p>
+	</div>
 
 	<section class="card overflow-hidden">
 		<div class="overflow-x-auto">
 			<table class="w-full min-w-[760px]">
 				<thead>
 					<tr>
-						<th class="th w-14">เลขที่</th>
-						<th class="th">ชื่อ - สกุล</th>
+						<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
+						<th class="th sticky left-0 z-[1] bg-[#f7f8f9] align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
 						{#each PERIODS as period}
 							{@const session = sessionByPeriod.get(period.number)}
-							<th class="th text-center align-bottom">
-								<span class="block text-slate-700">คาบ {period.number}</span>
+							<th class="th text-center align-top whitespace-nowrap">
+								<span class="block text-ink-soft">คาบ {period.number}</span>
 								{#if session}
-									<span class="mono block font-normal text-slate-600" title="เช็คโดย {session.recordedBy ?? '—'}">{session.subjectCode}</span>
+									<span class="mono block font-normal text-ink-soft" title="เช็คโดย {session.recordedBy ?? '—'}">{session.subjectCode}</span>
 								{:else}
-									<span class="block font-normal text-slate-300">ยังไม่เช็ค</span>
+									<span class="block font-normal text-ink-faint">ยังไม่เช็ค</span>
 								{/if}
 							</th>
 						{/each}
@@ -108,36 +110,36 @@
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each report.students as student (student.id)}
-						<tr class="hover:bg-slate-50/70">
-							<td class="td mono text-slate-500">{student.number}</td>
-							<td class="td whitespace-nowrap">
-								<a href="/report/student/{student.id}" class="font-medium text-slate-800 hover:text-brand-700 hover:underline">{getFullName(student)}</a>
+						<tr class="group hover:bg-page/70">
+							<td class="td mono text-ink-faint">{student.number}</td>
+							<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-[#f7f8f9] md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
+								<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
 							</td>
 							{#each PERIODS as period}
 								{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
 								<td class="px-1 py-1.5 text-center">
 									{#if status}
-										<span class="inline-flex h-7 min-w-11 items-center justify-center rounded-md px-2 text-[12px] font-medium {STATUS_CELL_CLASS[status]}"
+										<span class="inline-flex h-9 min-w-11 items-center justify-center rounded-md px-2 text-[14px] font-medium {STATUS_CELL_CLASS[status]}"
 											>{STATUS[status].shortLabel}</span
 										>
 									{:else}
-										<span class="text-[12px] text-slate-300">–</span>
+										<span class="text-[14px] text-ink-faint">–</span>
 									{/if}
 								</td>
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={PERIODS.length + 2} class="px-5 py-12 text-center text-[13px] text-slate-500">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<tr><td colspan={PERIODS.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 					{/each}
 				</tbody>
 				{#if report.students.length}
 					<tfoot>
 						<tr class="border-t border-line-strong bg-page/60">
 							<td></td>
-							<td class="td text-[12px] font-medium text-slate-600">มาเรียน (รวมมาสาย)</td>
+							<td class="td sticky left-0 z-[1] bg-[#f7f8f9] text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
 							{#each PERIODS as period}
 								{@const presentCount = countPresent(period.number)}
-								<td class="td text-center text-[12px] text-slate-600">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
+								<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
 							{/each}
 						</tr>
 					</tfoot>
@@ -146,7 +148,7 @@
 		</div>
 	</section>
 	{#if report.sessions.length}
-		<p class="mt-2 text-[12px] text-slate-400">
+		<p class="mt-2 text-[14px] text-ink-faint">
 			ผู้เช็คชื่อ: {report.sessions.map((session) => `คาบ ${session.period} ${session.recordedBy ?? '—'}`).join(' · ')}
 		</p>
 	{/if}

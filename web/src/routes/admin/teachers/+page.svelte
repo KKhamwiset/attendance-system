@@ -77,13 +77,13 @@
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each app.teachers as teacher (teacher.id)}
-					<tr class="hover:bg-slate-50/70">
+					<tr class="hover:bg-page/70">
 						<td class="td">
 							<div class="flex items-center gap-3">
-								<div class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[13px] font-semibold text-brand-700">
+								<div class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[15px] font-semibold text-brand-700">
 									{teacher.name.slice(0, 1)}
 								</div>
-								<span class="font-medium text-slate-900">{teacher.name}</span>
+								<span class="font-medium text-ink">{teacher.name}</span>
 							</div>
 						</td>
 						<td class="td">
@@ -97,32 +97,32 @@
 						</td>
 						<td class="td">
 							<div class="flex flex-wrap gap-1.5">
-								{#each getHomeroomsOf(teacher.id) as classroom}<span class="chip bg-slate-50 text-slate-700 ring-slate-200">{classroom.name}</span
-									>{:else}<span class="text-[12px] text-slate-400">—</span>{/each}
+								{#each getHomeroomsOf(teacher.id) as classroom}<span class="chip bg-page text-ink-soft ring-line-strong">{classroom.name}</span
+									>{:else}<span class="text-[14px] text-ink-faint">—</span>{/each}
 							</div>
 						</td>
 						<td class="td">
 							<div class="flex justify-end gap-1">
 								<button
-									class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
 									onclick={() => openSetPin(teacher)}
 									aria-label="ตั้ง PIN"
-									title="ตั้ง PIN"><KeyRound size={16} /></button
+									title="ตั้ง PIN"><KeyRound size={19} /></button
 								>
 								<button
-									class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
 									onclick={() => openEditTeacher(teacher)}
 									aria-label="แก้ไข"
-									title="แก้ไข"><Pencil size={16} /></button
+									title="แก้ไข"><Pencil size={19} /></button
 								>
 								<button
-									class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-rose-50 hover:text-rose-600"
 									aria-label="ลบ"
 									title="ลบ"
 									onclick={() => {
 										teacherToDelete = teacher;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={16} /></button
+									}}><Trash2 size={19} /></button
 								>
 							</div>
 						</td>
@@ -165,14 +165,14 @@
 						type="button"
 						aria-pressed={isSelected}
 						onclick={() => toggleHomeroom(classroom.id, isSelected)}
-						class="rounded-md border px-3 py-1 text-[13px] {isSelected
+						class="rounded-md border px-3 py-1 text-[15px] {isSelected
 							? 'border-brand-600 bg-brand-600 text-white'
-							: 'border-line text-slate-600 hover:bg-slate-50'}">{classroom.name}</button
+							: 'border-line text-ink-soft hover:bg-page'}">{classroom.name}</button
 					>
 				{/each}
 			</div>
 		</div>
-		{#if teacherForm.id}<p class="text-[12px] text-slate-500">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
+		{#if teacherForm.id}<p class="text-[14px] text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isTeacherModalOpen = false)}>ยกเลิก</button>
@@ -194,7 +194,7 @@
 				oninput={() => (newPin = keepDigitsOnly(newPin))}
 			/>
 		</div>
-		<p class="text-[12px] text-slate-500">
+		<p class="text-[14px] text-ink-faint">
 			{#if teacherForPin?.hasPin}PIN เดิมจะใช้ไม่ได้ และทุกเครื่องที่ครูเคยเข้าสู่ระบบไว้จะถูกออกจากระบบ · {/if}ปลดล็อกให้ด้วยถ้าครูใส่ PIN ผิดจนถูกล็อก
 		</p>
 	</div>
@@ -205,8 +205,8 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบครูออกจากระบบ">
-	<p class="text-[13px] text-slate-600">
-		ต้องการลบ <span class="font-medium text-slate-900">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
+	<p class="text-[15px] text-ink-soft">
+		ต้องการลบ <span class="font-medium text-ink">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
 	</p>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>

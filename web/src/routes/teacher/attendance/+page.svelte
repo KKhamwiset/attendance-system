@@ -9,7 +9,7 @@
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
 		present: 'bg-emerald-600 text-white',
-		late: 'bg-mark-400 text-white',
+		late: 'bg-mark-400 text-ink font-semibold',
 		absent: 'bg-rose-600 text-white',
 		leave: 'bg-sky-600 text-white'
 	};
@@ -91,19 +91,19 @@
 	}
 </script>
 
-<a href="/teacher" class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />เลือกห้องอื่น</a>
+<a href="/teacher" class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink"><ArrowLeft size={16} />เลือกห้องอื่น</a>
 
 {#if !classroom}
 	<PageHeader title="เช็คชื่อนักเรียน" subtitle={formatThaiDate(TODAY)} />
-	<div class="card p-10 text-center text-[13px] text-slate-500">ไม่พบห้องเรียน <a href="/teacher" class="text-brand-600 hover:underline">เลือกห้อง</a></div>
+	<div class="card p-10 text-center text-[15px] text-ink-faint">ไม่พบห้องเรียน <a href="/teacher" class="text-brand-600 hover:underline">เลือกห้อง</a></div>
 {:else}
 	<section class="card mx-auto max-w-4xl overflow-hidden">
 		<!-- Room + period + subject code -->
 		<div class="border-b border-line px-5 pt-5 pb-4">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h1 class="text-[22px] leading-tight font-semibold">ห้อง {classroom.name}</h1>
-					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-500">
+					<h1 class="text-[26px] leading-tight font-semibold">ห้อง {classroom.name}</h1>
+					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-faint">
 						<span>{formatThaiDate(TODAY)}</span>
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
 						<span class="flex items-center gap-1"><Users size={13} />{roster.length} คน</span>
@@ -116,7 +116,7 @@
 				{:else if hasUnsavedChanges}
 					<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">มีการแก้ไขที่ยังไม่บันทึก</span>
 				{:else}
-					<span class="chip bg-slate-50 text-slate-600 ring-line-strong">ยังไม่เช็คคาบนี้</span>
+					<span class="chip bg-page text-ink-soft ring-line-strong">ยังไม่เช็คคาบนี้</span>
 				{/if}
 			</div>
 
@@ -134,10 +134,10 @@
 								title="{period.start}–{period.end}"
 								class="relative h-11 text-center transition-colors {index > 0 ? 'border-l border-line-strong' : ''} {isSelected
 									? 'bg-brand-600 text-white'
-									: 'bg-white text-slate-600 hover:bg-slate-50'}"
+									: 'bg-white text-ink-soft hover:bg-page'}"
 							>
-								<span class="block text-[13px] font-semibold">{period.number}</span>
-								<span class="mono block text-[10px] {isSelected ? 'text-brand-100' : 'text-slate-400'}">{period.start}</span>
+								<span class="block text-[15px] font-semibold">{period.number}</span>
+								<span class="mono block text-[12px] {isSelected ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
 								{#if isChecked}<span
 										class="absolute top-1 right-1 size-1.5 rounded-full {isSelected ? 'bg-white' : 'bg-emerald-500'}"
 										aria-label="เช็คแล้ว"
@@ -163,9 +163,9 @@
 							oninput={() => (hasUnsavedChanges = true)}
 						/>
 						{#if matchedSubject}
-							<span class="text-[14px] font-medium text-slate-800">{matchedSubject.name}</span>
+							<span class="text-[16px] font-medium text-ink">{matchedSubject.name}</span>
 						{:else if subjectCode.trim() && gradeSubjects.length}
-							<span class="text-[12px] text-slate-500">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
+							<span class="text-[14px] text-ink-faint">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
 						{/if}
 					</div>
 					{#if !matchedSubject && suggestedSubjects.length}
@@ -173,8 +173,8 @@
 							{#each suggestedSubjects as subject (subject.id)}
 								<button
 									type="button"
-									class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[12px] text-slate-600 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
-									onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-slate-800">{subject.code}</span> {subject.name}</button
+									class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[14px] text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
+									onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-ink">{subject.code}</span> {subject.name}</button
 								>
 							{/each}
 						</div>
@@ -186,10 +186,10 @@
 				<dl class="flex gap-5">
 					{#each STATUS_ORDER as status}
 						<div>
-							<dt class="flex items-center gap-1.5 text-[11px] text-slate-500">
+							<dt class="flex items-center gap-1.5 text-[13px] text-ink-faint">
 								<span class="size-1.5 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}
 							</dt>
-							<dd class="figure text-[22px] leading-tight {statusCounts[status] === 0 ? 'text-slate-300' : ''}">{statusCounts[status]}</dd>
+							<dd class="figure text-[26px] leading-tight {statusCounts[status] === 0 ? 'text-ink-faint' : ''}">{statusCounts[status]}</dd>
 						</div>
 					{/each}
 				</dl>
@@ -198,24 +198,55 @@
 			<div class="mt-3"><StatusBar counts={statusCounts} height="h-2" /></div>
 		</div>
 
-		<!-- Roster -->
-		<div class="overflow-x-auto">
+		<!-- Roster (mobile stacked rows: full-width Thai name above 4x44px status targets) -->
+		<ul class="divide-y divide-line sm:hidden">
+			{#each roster as student (student.id)}
+				{@const studentStatus = statusByStudentId[student.id]}
+				<li class="px-4 py-3.5 transition-colors {ROW_TINT_CLASS[studentStatus] ?? ''}">
+					<div class="mb-2.5 flex items-baseline gap-2.5">
+						<span class="mono w-6 shrink-0 text-ink-faint">{student.number}</span>
+						<span class="min-w-0 flex-1 text-[16px] font-medium text-ink">{getFullName(student)}</span>
+					</div>
+					<div
+						class="grid grid-cols-4 overflow-hidden rounded-lg border border-line-strong bg-white"
+						role="radiogroup"
+						aria-label="สถานะของ {getFullName(student)}"
+					>
+						{#each STATUS_ORDER as status, index}
+							<button
+								role="radio"
+								aria-checked={studentStatus === status}
+								onclick={() => setStudentStatus(student.id, status)}
+								class="h-11 text-[15px] font-medium transition-colors {index > 0 ? 'border-l border-line-strong' : ''} {studentStatus === status
+									? SELECTED_STATUS_CLASS[status]
+									: 'text-ink-faint hover:bg-page hover:text-ink'}">{STATUS[status].shortLabel}</button
+							>
+						{/each}
+					</div>
+				</li>
+			{:else}
+				<li class="px-5 py-10 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</li>
+			{/each}
+		</ul>
+
+		<!-- Roster (sm+ table) -->
+		<div class="hidden overflow-x-auto sm:block">
 			<table class="w-full">
 				<thead>
 					<tr>
-						<th class="th w-12 pl-4 sm:w-16 sm:pl-5">เลขที่</th><th class="th hidden w-24 md:table-cell">รหัส</th><th class="th">ชื่อ - สกุล</th><th
-							class="th pr-4 text-right sm:pr-5">สถานะ</th
+						<th class="th w-1 pl-5 whitespace-nowrap">เลขที่</th><th class="th hidden w-24 md:table-cell">รหัส</th><th class="th">ชื่อ - สกุล</th><th
+							class="th pr-5 text-right">สถานะ</th
 						>
 					</tr>
 				</thead>
 				<tbody>
 					{#each roster as student (student.id)}
 						{@const studentStatus = statusByStudentId[student.id]}
-						<tr class="border-b border-line transition-colors last:border-b-0 {ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-slate-50/70'}">
-							<td class="td mono pl-4 text-slate-500 sm:pl-5">{student.number}</td>
-							<td class="td mono hidden text-slate-500 md:table-cell">{student.code}</td>
-							<td class="td px-2 font-medium text-slate-800 sm:px-4">{getFullName(student)}</td>
-							<td class="td pr-4 pl-0 sm:pr-5">
+						<tr class="border-b border-line transition-colors last:border-b-0 {ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-page/70'}">
+							<td class="td mono pl-5 text-ink-faint">{student.number}</td>
+							<td class="td mono hidden text-ink-faint md:table-cell">{student.code}</td>
+							<td class="td px-4 font-medium text-ink">{getFullName(student)}</td>
+							<td class="td pr-5 pl-0">
 								<div
 									class="ml-auto flex w-fit overflow-hidden rounded-lg border border-line-strong bg-white"
 									role="radiogroup"
@@ -226,9 +257,9 @@
 											role="radio"
 											aria-checked={studentStatus === status}
 											onclick={() => setStudentStatus(student.id, status)}
-											class="h-8 min-w-9 px-2 text-[12px] font-medium transition-colors sm:min-w-12 sm:px-3 {index > 0
+											class="h-11 min-w-14 px-3 text-[14px] font-medium transition-colors {index > 0
 												? 'border-l border-line-strong'
-												: ''} {studentStatus === status ? SELECTED_STATUS_CLASS[status] : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}"
+												: ''} {studentStatus === status ? SELECTED_STATUS_CLASS[status] : 'text-ink-faint hover:bg-page hover:text-ink'}"
 											>{STATUS[status].shortLabel}</button
 										>
 									{/each}
@@ -236,18 +267,18 @@
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="4" class="px-5 py-10 text-center text-[13px] text-slate-500">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<tr><td colspan="4" class="px-5 py-10 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 
-		<div class="sticky bottom-0 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur">
-			<p class="text-[13px] text-slate-500">
+		<div class="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">
+			<p class="text-[14px] text-ink-faint sm:text-[15px]">
 				คาบ {selectedPeriodNumber} ({getPeriod(selectedPeriodNumber).start}–{getPeriod(selectedPeriodNumber).end}) · มาเรียน
-				<span class="figure text-[15px]">{statusCounts.present + statusCounts.late}</span> จาก {roster.length} คน
+				<span class="figure text-[16px] sm:text-[17px]">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
 			</p>
-			<button class="btn-primary" onclick={saveAttendance} disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges)}
+			<button class="btn-primary w-full sm:w-auto" onclick={saveAttendance} disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges)}
 				><Save size={15} />บันทึกการเช็คชื่อ</button
 			>
 		</div>

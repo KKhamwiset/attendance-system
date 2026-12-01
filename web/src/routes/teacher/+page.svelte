@@ -19,25 +19,25 @@
 		<a href="/teacher/attendance?room={classroom.id}" class="card group block p-5 transition-shadow hover:shadow-md">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h2 class="flex items-center gap-2 text-[18px] font-semibold text-slate-900 group-hover:text-brand-700">
+					<h2 class="flex items-center gap-2 text-[20px] font-semibold text-ink group-hover:text-brand-700">
 						{classroom.name}
 						{#if isHomeroom(classroom.id)}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">ประจำชั้น</span>{/if}
 					</h2>
-					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-slate-500">
+					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
 						<span class="flex items-center gap-1"><Users size={13} />{app.getStudentsInClassroom(classroom.id).length} คน</span>
 					</p>
 				</div>
-				<span class="figure shrink-0 text-[15px] text-slate-500">{checkedPeriodCount}/{PERIODS.length}</span>
+				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{PERIODS.length}</span>
 			</div>
 			<!-- today's periods: filled = checked, marigold ring = running now -->
 			<ol class="mt-4 grid grid-cols-7 gap-1.5" aria-label="คาบที่เช็คแล้ววันนี้">
 				{#each PERIODS as period}
 					{@const session = app.getSession(classroom.id, period.number)}
 					<li
-						class="flex h-7 items-center justify-center rounded-md text-[11px] font-medium {session
+						class="flex h-9 items-center justify-center rounded-md text-[13px] font-medium {session
 							? 'bg-emerald-600 text-white'
-							: 'bg-slate-100 text-slate-400'} {period.number === currentPeriodNumber ? 'ring-2 ring-mark-400 ring-offset-1' : ''}"
+							: 'bg-page text-ink-faint'} {period.number === currentPeriodNumber ? 'ring-2 ring-mark-400 ring-offset-1' : ''}"
 						title={session
 							? `คาบ ${period.number} · ${session.subjectCode} · เช็คโดย ${session.recordedBy ?? '—'}`
 							: `คาบ ${period.number} · ยังไม่เช็ค`}

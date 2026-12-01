@@ -57,9 +57,9 @@
 </script>
 
 {#if !classroom}
-	<div class="card p-10 text-center text-[13px] text-slate-500">ไม่พบห้องเรียน</div>
+	<div class="card p-10 text-center text-[15px] text-ink-faint">ไม่พบห้องเรียน</div>
 {:else}
-	<a href={backHref} class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />กลับ</a>
+	<a href={backHref} class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink"><ArrowLeft size={16} />กลับ</a>
 
 	<div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
 		<div class="flex items-center gap-4">
@@ -67,8 +67,8 @@
 				{classroom.name.replace('ม.', '')}
 			</div>
 			<div>
-				<h1 class="text-xl font-semibold text-slate-900">ห้อง {classroom.name}</h1>
-				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-500">
+				<h1 class="text-xl font-semibold text-ink">ห้อง {classroom.name}</h1>
+				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"
 						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => app.getTeacher(teacherId)?.name).join(', ') ||
@@ -85,43 +85,43 @@
 
 	<div class="card overflow-hidden">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-			<p class="px-1 text-[13px] text-slate-500">นักเรียนทั้งหมด <span class="text-[16px] font-semibold">{roster.length}</span> คน</p>
+			<p class="px-1 text-[15px] text-ink-faint">นักเรียนทั้งหมด <span class="text-[18px] font-semibold">{roster.length}</span> คน</p>
 			<div class="relative w-full sm:w-72">
-				<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
+				<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
 				<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อหรือรหัส" bind:value={searchText} />
 			</div>
 		</div>
 		<div class="overflow-x-auto">
 			<table class="w-full">
 				<thead>
-					<tr><th class="th w-16">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th w-28"></th></tr>
+					<tr><th class="th w-1 whitespace-nowrap">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th w-28"></th></tr>
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each filteredRoster as student (student.id)}
-						<tr class="group hover:bg-slate-50/70">
-							<td class="td mono text-slate-500">{student.number}</td>
-							<td class="td mono text-slate-500">{student.code}</td>
-							<td class="td font-medium text-slate-800">{getFullName(student)}</td>
+						<tr class="group hover:bg-page/70">
+							<td class="td mono text-ink-faint">{student.number}</td>
+							<td class="td mono text-ink-faint">{student.code}</td>
+							<td class="td font-medium text-ink">{getFullName(student)}</td>
 							<td class="td">
 								<div class="flex justify-end gap-1">
 									<button
-										class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+										class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
 										onclick={() => openEditStudent(student)}
-										aria-label="แก้ไข"><Pencil size={16} /></button
+										aria-label="แก้ไข"><Pencil size={19} /></button
 									>
 									<button
-										class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+										class="rounded-lg p-2.5 text-ink-faint hover:bg-rose-50 hover:text-rose-600"
 										onclick={() => {
 											studentToDelete = student;
 											isDeleteModalOpen = true;
 										}}
-										aria-label="ลบ"><Trash2 size={16} /></button
+										aria-label="ลบ"><Trash2 size={19} /></button
 									>
 								</div>
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="4" class="px-4 py-10 text-center text-[13px] text-slate-500">ไม่พบนักเรียน</td></tr>
+						<tr><td colspan="4" class="px-4 py-10 text-center text-[15px] text-ink-faint">ไม่พบนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -156,8 +156,8 @@
 	</Modal>
 
 	<Modal bind:open={isDeleteModalOpen} title="ลบนักเรียน">
-		<p class="text-[13px] text-slate-600">
-			ต้องการลบ <span class="font-medium text-slate-900">{studentToDelete && getFullName(studentToDelete)}</span> ออกจากห้อง {classroom.name} ใช่หรือไม่?
+		<p class="text-[15px] text-ink-soft">
+			ต้องการลบ <span class="font-medium text-ink">{studentToDelete && getFullName(studentToDelete)}</span> ออกจากห้อง {classroom.name} ใช่หรือไม่?
 		</p>
 		{#snippet footer()}
 			<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>

@@ -45,21 +45,15 @@
 
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-		<div class="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="ระดับชั้น">
+		<div class="tab-strip" role="tablist" aria-label="ระดับชั้น">
 			{#each GRADES as grade}
-				<button
-					role="tab"
-					aria-selected={selectedGrade === grade}
-					onclick={() => (selectedGrade = grade)}
-					class="rounded-md px-3 py-1 text-[13px] {selectedGrade === grade
-						? 'bg-white font-medium text-slate-900 shadow-sm'
-						: 'text-slate-500 hover:text-slate-700'}"
-				>
-					ม.{grade}<span class="ml-1 text-[11px] text-slate-400">{app.getSubjectsForGrade(grade).length}</span>
+				{@const isSelected = selectedGrade === grade}
+				<button role="tab" aria-selected={isSelected} onclick={() => (selectedGrade = grade)} class="tab {isSelected ? 'tab-active' : ''}">
+					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{app.getSubjectsForGrade(grade).length}</span>
 				</button>
 			{/each}
 		</div>
-		<p class="px-1 text-[12px] text-slate-500">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
+		<p class="px-1 text-[14px] text-ink-faint">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
 	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
@@ -68,31 +62,31 @@
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each gradeSubjects as subject (subject.id)}
-					<tr class="hover:bg-slate-50/70">
-						<td class="td mono font-medium text-slate-800">{subject.code}</td>
-						<td class="td text-slate-700">{subject.name}</td>
+					<tr class="hover:bg-page/70">
+						<td class="td mono font-medium text-ink">{subject.code}</td>
+						<td class="td text-ink-soft">{subject.name}</td>
 						<td class="td">
 							<div class="flex justify-end gap-1">
 								<button
-									class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
 									onclick={() => openEditSubject(subject)}
 									aria-label="แก้ไข"
-									title="แก้ไข"><Pencil size={16} /></button
+									title="แก้ไข"><Pencil size={19} /></button
 								>
 								<button
-									class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-rose-50 hover:text-rose-600"
 									aria-label="ลบ"
 									title="ลบ"
 									onclick={() => {
 										subjectToDelete = subject;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={16} /></button
+									}}><Trash2 size={19} /></button
 								>
 							</div>
 						</td>
 					</tr>
 				{:else}
-					<tr><td colspan="3" class="px-4 py-10 text-center text-[13px] text-slate-500">ยังไม่มีรายวิชาของ ม.{selectedGrade}</td></tr>
+					<tr><td colspan="3" class="px-4 py-10 text-center text-[15px] text-ink-faint">ยังไม่มีรายวิชาของ ม.{selectedGrade}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -126,8 +120,8 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบรายวิชา">
-	<p class="text-[13px] text-slate-600">
-		ลบ <span class="mono font-medium text-slate-900">{subjectToDelete?.code}</span>
+	<p class="text-[15px] text-ink-soft">
+		ลบ <span class="mono font-medium text-ink">{subjectToDelete?.code}</span>
 		{subjectToDelete?.name} ออกจากรายวิชาของ ม.{selectedGrade}? การเช็คชื่อที่บันทึกด้วยรหัสนี้ไว้แล้วยังอยู่ครบ
 	</p>
 	{#snippet footer()}
