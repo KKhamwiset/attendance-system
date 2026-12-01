@@ -9,6 +9,7 @@ import {
 	requireTeacher,
 	requireManage,
 	verifyTeacherPin,
+	createTokenClaims,
 	PIN_PATTERN,
 	PIN_FORMAT_MESSAGE,
 	TEACHER_TOKEN_EXPIRY,
@@ -49,7 +50,7 @@ export const app = new Elysia({ prefix: '/api' })
 				recordFailedSignIn(ip);
 				throw new HttpError(401, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
 			}
-			return { token: await jwt.sign({ sub: admin.id, kind: 'admin', v: admin.tokenVersion, exp: ADMIN_TOKEN_EXPIRY }) };
+			return { token: await jwt.sign({ ...createTokenClaims('admin', admin.id, admin.passwordHash), exp: ADMIN_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ email: t.String(), password: t.String() }) }
 	)
@@ -64,9 +65,10 @@ export const app = new Elysia({ prefix: '/api' })
 			if (await Bun.password.verify(body.newPassword, admin.passwordHash)) throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
 			const updatedAdmin = await prisma.user.update({
 				where: { id: admin.id },
-				data: { passwordHash: await Bun.password.hash(body.newPassword), tokenVersion: { increment: 1 } }
+				data: { passwordHash: await Bun.password.hash(body.newPassword) }
 			});
-			return { token: await jwt.sign({ sub: updatedAdmin.id, kind: 'admin', v: updatedAdmin.tokenVersion, exp: ADMIN_TOKEN_EXPIRY }) };
+			// New password hash -> new signature: older admin tokens stop matching; this device gets a fresh token.
+			return { token: await jwt.sign({ ...createTokenClaims('admin', updatedAdmin.id, updatedAdmin.passwordHash), exp: ADMIN_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ currentPassword: t.String({ maxLength: 200 }), newPassword: t.String({ maxLength: 200 }) }) }
 	)
@@ -78,7 +80,7 @@ export const app = new Elysia({ prefix: '/api' })
 			assertIpAllowed(ip);
 			try {
 				const teacher = await verifyTeacherPin(body.teacherId, body.pin);
-				return { token: await jwt.sign({ sub: teacher.id, kind: 'teacher', v: teacher.tokenVersion, exp: TEACHER_TOKEN_EXPIRY }) };
+				return { token: await jwt.sign({ ...createTokenClaims('teacher', teacher.id, teacher.pinHash!), exp: TEACHER_TOKEN_EXPIRY }) };
 			} catch (error) {
 				recordFailedSignIn(ip);
 				throw error;
@@ -95,9 +97,10 @@ export const app = new Elysia({ prefix: '/api' })
 			await verifyTeacherPin(signedInTeacher.teacherId, body.currentPin);
 			const teacher = await prisma.teacher.update({
 				where: { id: signedInTeacher.teacherId },
-				data: { pinHash: await Bun.password.hash(body.newPin), tokenVersion: { increment: 1 } }
+				data: { pinHash: await Bun.password.hash(body.newPin) }
 			});
-			return { token: await jwt.sign({ sub: teacher.id, kind: 'teacher', v: teacher.tokenVersion, exp: TEACHER_TOKEN_EXPIRY }) };
+			// New PIN hash -> new signature: other devices' tokens stop matching; this device gets a fresh token.
+			return { token: await jwt.sign({ ...createTokenClaims('teacher', teacher.id, teacher.pinHash!), exp: TEACHER_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ currentPin: t.String({ maxLength: 12 }), newPin: t.String({ maxLength: 12 }) }) }
 	)
@@ -274,7 +277,7 @@ export const app = new Elysia({ prefix: '/api' })
 			if (!PIN_PATTERN.test(body.pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
 			const updatedTeacher = await prisma.teacher.update({
 				where: { id: params.id },
-				data: { pinHash: await Bun.password.hash(body.pin), pinFailedCount: 0, pinLockedUntil: null, tokenVersion: { increment: 1 } }
+				data: { pinHash: await Bun.password.hash(body.pin), pinFailedCount: 0, pinLockedUntil: null }
 			});
 			return toTeacherDto(updatedTeacher, true);
 		},

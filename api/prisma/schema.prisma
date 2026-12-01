@@ -25,12 +25,11 @@ model User {
   email        String   @unique
   passwordHash String
   role         Role
-  /// Bumped on password change so every admin token issued before stops working.
-  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
 }
 
-/// Teachers sign in by picking their name + a 6-digit PIN; the device then stays signed in.
+/// Teachers sign in by picking their name + a 4-digit PIN; the device then stays signed in.
+/// Tokens carry a signature derived from pinHash, so a new PIN invalidates every older token.
 model Teacher {
   id             String              @id @default(cuid())
   name           String
@@ -38,8 +37,6 @@ model Teacher {
   /// Consecutive wrong PINs; 5 in a row locks the teacher until pinLockedUntil.
   pinFailedCount Int                 @default(0)
   pinLockedUntil DateTime?
-  /// Bumped on PIN reset/change so every token issued before stops working.
-  tokenVersion   Int                 @default(0)
   homerooms      Classroom[]         @relation("Homeroom")
   slots          ScheduleSlot[]
   sessions       AttendanceSession[]

@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { jwt } from '@elysiajs/jwt';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 
 export interface AuthUser {
@@ -27,32 +28,55 @@ if (!secret) throw new Error('JWT_SECRET is not set (see .env.example)');
 export const TEACHER_TOKEN_EXPIRY = '180d';
 export const ADMIN_TOKEN_EXPIRY = '7d';
 
-/**
- * Adds `jwt` and the current `user` (or null) to every request context.
- * Teacher tokens: { sub: teacherId, kind: 'teacher', v: tokenVersion } — rejected once the
- * teacher's tokenVersion moves on (PIN reset/change). Admin tokens: { sub: userId, kind: 'admin', v } — same idea,
- * bumped on password change.
- */
+// ---------- token signature ----------
+// Each token carries `signature` = HMAC-SHA256(salt, stored PIN hash / password hash). Every request recomputes it
+// from the current hash, so changing or resetting a PIN/password makes all older tokens stop matching.
+
+/** Server-side salt for signatures (TOKEN_SIGNATURE_SALT, falling back to JWT_SECRET). */
+const SIGNATURE_SALT = process.env.TOKEN_SIGNATURE_SALT || secret;
+
+export const createSignature = (credentialHash: string) => createHmac('sha256', SIGNATURE_SALT).update(credentialHash).digest('hex');
+
+function isSignatureValid(signature: unknown, credentialHash: string | null) {
+	if (typeof signature !== 'string' || !credentialHash) return false;
+	const expected = Buffer.from(createSignature(credentialHash), 'hex');
+	const received = Buffer.from(signature, 'hex');
+	return received.length === expected.length && timingSafeEqual(received, expected);
+}
+
+export type TokenRole = 'teacher' | 'admin';
+
+/** JWT claims: { sub, role, signature, time } — `time` is when the token was issued (ISO 8601, with timezone). */
+export const createTokenClaims = (role: TokenRole, subjectId: string, credentialHash: string) => ({
+	sub: subjectId,
+	role,
+	signature: createSignature(credentialHash),
+	time: new Date().toISOString()
+});
+
+/** Adds `jwt` and the current `user` (or null) to every request context; the token's signature must match. */
 export const auth = new Elysia({ name: 'auth' })
 	.use(jwt({ name: 'jwt', secret, exp: ADMIN_TOKEN_EXPIRY }))
 	.derive({ as: 'scoped' }, async ({ headers, jwt }) => {
 		const token = headers.authorization?.replace(/^Bearer /, '');
-		const payload = token ? await jwt.verify(token) : false;
-		if (!payload || typeof payload.sub !== 'string') return { user: null as AuthUser | null };
+		const claims = token ? await jwt.verify(token) : false;
+		if (!claims || typeof claims.sub !== 'string') return { user: null as AuthUser | null };
 
-		if (payload.kind === 'teacher') {
-			const teacher = await prisma.teacher.findUnique({ where: { id: payload.sub } });
-			const isValid = teacher && teacher.pinHash && payload.v === teacher.tokenVersion;
+		if (claims.role === 'teacher') {
+			const teacher = await prisma.teacher.findUnique({ where: { id: claims.sub } });
+			const isValid = !!teacher && isSignatureValid(claims.signature, teacher.pinHash);
 			return {
 				user: isValid ? ({ id: teacher.id, role: 'TEACHER', teacherId: teacher.id, name: teacher.name, email: '' } as AuthUser) : null
 			};
 		}
-		const admin = await prisma.user.findUnique({ where: { id: payload.sub } });
-		// Tokens from before versioning carry no `v`: treat as 0 so they stay valid until the first password change.
-		const isValid = admin?.role === 'ADMIN' && (payload.v ?? 0) === admin.tokenVersion;
-		return {
-			user: isValid ? ({ id: admin.id, role: 'ADMIN', teacherId: null, name: 'ผู้ดูแลระบบ', email: admin.email } as AuthUser) : null
-		};
+		if (claims.role === 'admin') {
+			const admin = await prisma.user.findUnique({ where: { id: claims.sub } });
+			const isValid = admin?.role === 'ADMIN' && isSignatureValid(claims.signature, admin.passwordHash);
+			return {
+				user: isValid ? ({ id: admin.id, role: 'ADMIN', teacherId: null, name: 'ผู้ดูแลระบบ', email: admin.email } as AuthUser) : null
+			};
+		}
+		return { user: null as AuthUser | null };
 	});
 
 export function requireUser(user: AuthUser | null): AuthUser {
