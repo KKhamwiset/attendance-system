@@ -68,7 +68,7 @@
 						<input id="admin-password" class="input" type="password" autocomplete="current-password" required bind:value={password} />
 					</div>
 					{#if errorMessage}
-						<p class="rounded-lg bg-rose-50 px-3 py-2 text-[15px] text-rose-700" role="alert">{errorMessage}</p>
+						<p class="rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>
 					{/if}
 					<button class="btn-primary w-full" disabled={isSubmitting}>
 						{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ

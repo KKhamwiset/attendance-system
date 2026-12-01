@@ -68,7 +68,7 @@ export interface Period {
 export const STATUS: Record<Status, { label: string; shortLabel: string; dotClass: string }> = {
 	present: { label: 'มาเรียน', shortLabel: 'มา', dotClass: 'bg-emerald-500' },
 	late: { label: 'มาสาย', shortLabel: 'สาย', dotClass: 'bg-amber-500' },
-	absent: { label: 'ขาดเรียน', shortLabel: 'ขาด', dotClass: 'bg-rose-500' },
+	absent: { label: 'ขาดเรียน', shortLabel: 'ขาด', dotClass: 'bg-red-600' },
 	leave: { label: 'ลา', shortLabel: 'ลา', dotClass: 'bg-sky-500' }
 };
 
@@ -423,7 +423,7 @@ export const formatShortThaiDate = (dateKey: string) =>
 export const STATUS_CELL_CLASS: Record<Status, string> = {
 	present: 'bg-emerald-50 text-emerald-700',
 	late: 'bg-amber-50 text-amber-700',
-	absent: 'bg-rose-100 text-rose-700',
+	absent: 'bg-red-100 text-red-700',
 	leave: 'bg-sky-50 text-sky-700'
 };
 

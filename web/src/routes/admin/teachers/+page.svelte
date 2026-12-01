@@ -90,7 +90,7 @@
 							{#if !teacher.hasPin}
 								<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่มี PIN</span>
 							{:else if teacher.locked}
-								<span class="chip bg-rose-50 text-rose-700 ring-rose-200">ถูกล็อก (ใส่ PIN ผิด)</span>
+								<span class="chip bg-red-50 text-red-700 ring-red-200">ถูกล็อก (ใส่ PIN ผิด)</span>
 							{:else}
 								<span class="chip bg-emerald-50 text-emerald-700 ring-emerald-200">ตั้งแล้ว</span>
 							{/if}
@@ -116,7 +116,7 @@
 									title="แก้ไข"><Pencil size={19} /></button
 								>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-rose-50 hover:text-rose-600"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
 									aria-label="ลบ"
 									title="ลบ"
 									onclick={() => {

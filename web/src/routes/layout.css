@@ -5,12 +5,12 @@
   Shell: deep-wine sidebar, dusty rose marks the active place and the primary action,
   warm off-white page, white bordered cards, small gray labels over bold values, green "done" pills.
   Scale: 16px body and 44px controls — the previous 13–14px UI was too small to read.
-  Type: Anuphan (headings, figures) · IBM Plex Sans Thai (UI/body) · IBM Plex Mono (times, codes)
+  Type: Pridi (headings, figures) · Sarabun (UI/body) · JetBrains Mono (times, codes)
 */
 @theme {
-	--font-sans: 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
-	--font-display: 'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	--font-sans: 'Sarabun', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Pridi', Georgia, serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
 	/* Rose palette (user-supplied): primary #F3D9DA · secondary #D89AA0 · accent #7A3B41 · neutral #FBF4F2 */
 
@@ -65,6 +65,11 @@
 	h3 {
 		@apply font-display text-balance text-ink;
 	}
+	/* no one-word last lines in body copy */
+	p,
+	li {
+		text-wrap: pretty;
+	}
 	a {
 		text-underline-offset: 3px;
 	}
@@ -105,7 +110,7 @@
 	@apply btn border border-line-strong bg-white text-ink hover:border-ink-faint hover:bg-page;
 }
 @utility btn-danger {
-	@apply btn bg-rose-600 text-white hover:bg-rose-700;
+	@apply btn bg-red-600 text-white hover:bg-red-700;
 }
 @utility input {
 	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
@@ -147,4 +152,56 @@
 }
 @utility mono {
 	@apply font-mono text-[14px] tracking-tight tabular-nums;
+}
+
+/* ---------- loading & motion ---------- */
+/* Skeleton block: blush placeholder with a slow light sweep (off for reduced motion). */
+@utility skeleton {
+	@apply relative overflow-hidden rounded-md bg-brand-100/85;
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		transform: translateX(-100%);
+		background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+		animation: skeleton-sweep 1.5s ease-in-out infinite;
+	}
+}
+@keyframes skeleton-sweep {
+	to {
+		transform: translateX(100%);
+	}
+}
+/* Loaded content settles in where the skeleton was. */
+@utility reveal {
+	animation: reveal 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes reveal {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+/* Chart marks: bars rise from the baseline, donut segments draw around the ring. */
+@utility bar-rise {
+	transform-origin: bottom;
+	animation: bar-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes bar-rise {
+	from {
+		transform: scaleY(0);
+	}
+}
+@utility ring-draw {
+	animation: ring-draw 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes ring-draw {
+	from {
+		stroke-dasharray: 0 999;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.skeleton::after {
+		display: none;
+	}
 }

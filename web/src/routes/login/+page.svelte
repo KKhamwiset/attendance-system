@@ -94,7 +94,7 @@
 							<!-- svelte-ignore a11y_autofocus -->
 							<input class="input h-11 pl-9" placeholder="พิมพ์ชื่อเพื่อค้นหา" aria-label="ค้นหาชื่อครู" bind:value={nameSearch} autofocus />
 						</div>
-						<ul class="mt-2 max-h-[244px] divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="รายชื่อครู">
+						<ul class="mt-2 max-h-[244px] divide-y divide-line overflow-y-auto border-y border-line" aria-label="รายชื่อครู">
 							{#each matchingTeachers as teacher (teacher.id)}
 								<li>
 									<button
@@ -131,7 +131,7 @@
 					</div>
 				{/if}
 
-				{#if errorMessage}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[15px] text-rose-700" role="alert">{errorMessage}</p>{/if}
+				{#if errorMessage}<p class="rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>{/if}
 
 				{#if selectedTeacher}
 					<button class="btn-primary w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}

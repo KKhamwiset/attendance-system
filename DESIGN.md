@@ -14,9 +14,9 @@ colors:
   brand-100: "#f3d9da"
   brand-200: "#e6b9bd"
   status-present: "#059669"
-  status-absent: "#e11d48"
-  status-absent-hover: "#be123c"
-  status-alert: "#f43f5e"
+  status-absent: "#dc2626"
+  status-absent-hover: "#b91c1c"
+  status-alert: "#ef4444"
   status-leave: "#0284c7"
   rail: "#7a3b41"
   rail-hover: "#8a4950"
@@ -33,44 +33,44 @@ colors:
   ink-faint: "#7a5b5e"
 typography:
   display:
-    fontFamily: "'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Pridi', 'Sarabun', ui-sans-serif, system-ui, sans-serif"
     fontSize: "2.5rem"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "0em"
   headline:
-    fontFamily: "'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Pridi', 'Sarabun', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "0em"
   title:
-    fontFamily: "'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Pridi', 'Sarabun', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: "0em"
   figure:
-    fontFamily: "'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Pridi', 'Sarabun', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.625rem"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "-0.025em"
     fontFeature: "tnum"
   body:
-    fontFamily: "'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Sarabun', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.625
     letterSpacing: "0em"
   label:
-    fontFamily: "'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Sarabun', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0.025em"
   mono:
-    fontFamily: "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace"
+    fontFamily: "'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.4
@@ -176,7 +176,7 @@ Every proportion is sized for real classroom ergonomics across phones, tablets, 
 - dusty rose (`#d89aa0`) with dark wine ink (`#3b1f22`) exclusively marks active location, current period, and primary actions.
 - High-legibility classroom scale: `16px` Thai body copy with relaxed `1.625` line height and `44px` control heights across every interactive primitive.
 - Wine (`#8c474e`) handles structural selection (active periods, active tab badges, links, focus outlines) without competing with rose CTAs.
-- Semantic four-status attendance encoding (emerald present, amber late, rose absent, sky leave) paired with subtle row tints and tabular figures.
+- Semantic four-status attendance encoding (emerald present, amber late, red absent, sky leave) paired with subtle row tints and tabular figures.
 
 ## Colors
 
@@ -199,8 +199,8 @@ A grounded deep-wine and warm-neutral palette punctuated by high-contrast dusty 
 
 ### Tertiary
 - **Present Emerald** (`#059669`, `status-present`): Checked period tiles on the teacher room picker and selected "มา" (present) attendance toggle; paired with `#ecfdf5` fills and `#047857` text in saved chips and report cells.
-- **Absent Rose** (`#e11d48`, `status-absent`): Destructive danger buttons (`btn-danger`) and selected "ขาด" (absent) toggle; deepens to **Pressed Rose** (`#be123c`, `status-absent-hover`) on hover, and pairs with `#fff1f2` / `#ffe4e6` tints for error banners, locked-PIN chips, and absent rows.
-- **Alert Coral** (`#f43f5e`, `status-alert`): Unresolved-attention count badges in the dark navigation rail (e.g., teachers without a PIN or locked out) and absent status dots.
+- **Absent Rose** (`#dc2626`, `status-absent`): Destructive danger buttons (`btn-danger`) and selected "ขาด" (absent) toggle; deepens to **Pressed Rose** (`#b91c1c`, `status-absent-hover`) on hover, and pairs with `#fff1f2` / `#ffe4e6` tints for error banners, locked-PIN chips, and absent rows.
+- **Alert Coral** (`#ef4444`, `status-alert`): Unresolved-attention count badges in the dark navigation rail (e.g., teachers without a PIN or locked out) and absent status dots.
 - **Leave Sky** (`#0284c7`, `status-leave`): Selected "ลา" (leave) attendance toggle; paired with `#f0f9ff` row and report-cell tints.
 
 ### Neutral
@@ -224,15 +224,15 @@ A grounded deep-wine and warm-neutral palette punctuated by high-contrast dusty 
 
 **The Dark-On-Rose Rule.** Never place white text on Dusty Rose (`#d89aa0` or `#cc848b`). Always pair rose fills with Wine Ink (`#3b1f22`) text and icons at `600` weight.
 
-**The Four-Status Signal Rule.** Attendance states always map to the same four hues across toggles, dots, proportional bars, and report cells: Emerald (`มา`), Amber (`สาย`), Rose (`ขาด`), and Sky (`ลา`). Never swap or reuse these hues for unrelated categories inside attendance views.
+**The Four-Status Signal Rule.** Attendance states always map to the same four hues across toggles, dots, proportional bars, and report cells: Emerald (`มา`), Amber (`สาย`), Red (`ขาด`), and Sky (`ลา`). Never swap or reuse these hues for unrelated categories inside attendance views.
 
 ## Typography
 
-**Display Font:** Anuphan (weights 500, 600, 700; fallback `'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif`)
-**Body Font:** IBM Plex Sans Thai (weights 400, 500, 600; fallback `'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif`)
-**Label/Mono Font:** IBM Plex Mono (weights 400, 500; fallback `ui-monospace, 'SFMono-Regular', Menlo, monospace`)
+**Display Font:** Pridi (weights 500, 600, 700; fallback `'Sarabun', ui-sans-serif, system-ui, sans-serif`)
+**Body Font:** Sarabun (weights 400, 500, 600; fallback `'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif`)
+**Label/Mono Font:** JetBrains Mono (weights 400, 500; fallback `ui-monospace, 'SFMono-Regular', Menlo, monospace`)
 
-**Character:** Geometric Thai headings in Anuphan give room names, page titles, and attendance percentages crisp architectural presence, while IBM Plex Sans Thai handles dense Thai rosters and multi-line guidance with open counters and clean diacritic spacing. IBM Plex Mono locks student codes, subject codes, and period timestamps to a uniform mechanical rhythm.
+**Character:** Geometric Thai headings in Pridi give room names, page titles, and attendance percentages crisp architectural presence, while Sarabun handles dense Thai rosters and multi-line guidance with open counters and clean diacritic spacing. JetBrains Mono locks student codes, subject codes, and period timestamps to a uniform mechanical rhythm.
 
 ### Hierarchy
 - **Display** (`600`, `2.5rem` / `40px` desktop, `2.125rem` / `34px` mobile, `1.25` line-height): Public landing search hero headline (`ดูรายงานการเช็คชื่อ`) only.
@@ -255,7 +255,7 @@ The application adapts its shell to the user's mode while keeping content geomet
 
 - **Authenticated Operations Shell (Teacher & Admin):** On desktop (`lg` / `1024px+`), a fixed `272px` (`rail-w`) deep-wine sidebar occupies the left edge, offsetting the main column with `lg:pl-[272px]`. A `64px` (`h-16`) sticky translucent white header (`bg-white/95 backdrop-blur`) carries the live Thai school date beside an `8px` rose dot. Below it, `<main>` centers content inside a `1280px` max-width container with `16px` horizontal padding on mobile and `32px` on `sm+` (`640px+`), and `32px` vertical padding. On viewports below `1024px`, the sidebar collapses off-canvas (`-translate-x-full`) and opens as a slide-over drawer triggered by a `44px` menu button in the header over a `40%` Wine Ink backdrop.
 - **Public Read Shell (Guests):** Visitors browsing public attendance reports need no sidebar. They receive a sticky `72px` translucent white top bar (`bg-white/90 backdrop-blur`) with the school mark on the left and a single ghost sign-in link on the right, over a `1100px` max-width main column (`px-4 py-8 sm:px-8`).
-- **Focused Auth Canvas (`/login`):** Removes all navigation chrome and centers a `384px` (`max-w-sm`) card with `24px` outer padding on Cool Canvas (`#fbf4f2`).
+- **Focused Auth Canvas (`/login`):** Removes all navigation chrome and centers a `384px` (`max-w-sm`) card with `24px` outer padding on the blush canvas (`#fbf4f2`).
 - **Responsive Data Patterns:** Standard grids progress `1 -> 2 -> 3` columns (`sm:grid-cols-2 xl:grid-cols-3` for teacher room cards) or `2 -> 3 -> 6` columns (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-6` for public grade indexes). Dense roster and admin room lists switch to stacked single-column cards below `640px` (`sm:hidden`) so Thai full names and `44px` action targets never wrap or clip, while 7-period report matrices remain horizontal tables (`min-w-[640px]` / `min-w-[760px]`) with a sticky first column below `768px` (`md`) and an explicit scroll hint.
 
 ### Named Rules
@@ -264,14 +264,14 @@ The application adapts its shell to the user's mode while keeping content geomet
 
 ## Elevation & Depth
 
-This system uses a **border-first hybrid** depth model. Surfaces sit on Cool Canvas (`#fbf4f2`) and establish their primary boundary through `1px` hairlines (`#efe0df` for containers, `#dcc5c6` for interactive controls). Shadows are subtle, neutral-charcoal tinted, and strictly proportional to z-layer height: flat controls at rest, gentle grounded lift on cards, and deep charcoal diffusion only on floating overlays (toasts, modals, and mobile drawers).
+This system uses a **border-first hybrid** depth model. Surfaces sit on the blush canvas (`#fbf4f2`) and establish their primary boundary through `1px` hairlines (`#efe0df` for containers, `#dcc5c6` for interactive controls). Shadows are subtle, neutral-charcoal tinted, and strictly proportional to z-layer height: flat controls at rest, gentle grounded lift on cards, and deep charcoal diffusion only on floating overlays (toasts, modals, and mobile drawers).
 
 ### Shadow Vocabulary
-- **Card Rest** (`box-shadow: 0 1px 2px rgba(29,40,38,0.04), 0 2px 8px -2px rgba(29,40,38,0.06)`): Default ambient grounding for all `.card` containers on Cool Canvas.
+- **Card Rest** (`box-shadow: 0 1px 2px rgba(74,35,39,0.04), 0 2px 8px -2px rgba(74,35,39,0.06)`): Default ambient grounding for all `.card` containers on the blush canvas.
 - **Card Hover** (`box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)`): Applied on pointer hover to clickable classroom cards (`transition-shadow`).
 - **Active Tab Lift** (`box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)`): Lifts the selected white tab out of its Recessed Slate (`#f3d9da`) track.
 - **Toast Float** (`box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)`): Suspends bottom-right Wine Ink feedback toasts at `z-50`.
-- **Modal & Drawer Overlay** (`box-shadow: 0 25px 50px -12px rgba(29,40,38,0.20)`): Deep elevation for `z-40` modal dialogs (over `rgba(29,40,38,0.35)` scrim) and `z-30` mobile navigation drawers (over `rgba(29,40,38,0.40)` scrim).
+- **Modal & Drawer Overlay** (`box-shadow: 0 25px 50px -12px rgba(74,35,39,0.20)`): Deep elevation for `z-40` modal dialogs (over `rgba(74,35,39,0.35)` scrim) and `z-30` mobile navigation drawers (over `rgba(74,35,39,0.40)` scrim).
 
 ### Named Rules
 
@@ -297,7 +297,7 @@ Tactile `44px`-tall controls with clear commitment hierarchy.
 - **Shape:** Gently rounded rectangle (`8px` radius), `44px` height (`h-11`), `16px` horizontal padding, `8px` icon-label gap, `15px` `500`–`600` weight text, `whitespace-nowrap`.
 - **Primary (`btn-primary`):** Dusty Rose (`#d89aa0`) fill with `600`-weight Wine Ink (`#3b1f22`) text; deepens to Pressed Rose (`#cc848b`) on hover. Reserved for the screen's main save or create action.
 - **Ghost (`btn-ghost`):** Pure White (`#ffffff`) fill, `1px` Control Border (`#dcc5c6`), Wine Ink (`#3b1f22`) text; shifts to Cool Canvas (`#fbf4f2`) with Ledger Gray (`#7a5b5e`) border on hover. Used for secondary utilities ("มาเรียนทุกคน", "ยกเลิก", date steppers).
-- **Danger (`btn-danger`):** Absent Rose (`#e11d48`) fill with Pure White text; deepens to Pressed Rose (`#be123c`) on hover. Used exclusively for destructive confirmation inside delete modals.
+- **Danger (`btn-danger`):** Absent Rose (`#dc2626`) fill with Pure White text; deepens to Pressed Rose (`#b91c1c`) on hover. Used exclusively for destructive confirmation inside delete modals.
 - **Hover / Focus / Disabled:** Smooth color transition; global `2px` Slate Pine (`#a65a61`) focus-visible outline with `2px` offset; disabled buttons drop to `50%` opacity with `not-allowed` cursor.
 
 ### Chips
@@ -307,7 +307,7 @@ Compact semantic labels that communicate status or homeroom assignment at a glan
   - *Saved / Checked:* `#ecfdf5` fill, `#047857` text, `#a7f3d0` inset ring (often with a check icon).
   - *Homeroom / Brand:* Mist Pine (`#fbeeee`) fill, Forest Ink (`#7a3b41`) text, Sage Border (`#e6b9bd`) inset ring.
   - *Warning / Unsaved / Missing PIN:* Warm Parchment (`#fbeef0`) fill, Deep Ochre (`#7a3b41`) text, `mark-400/40` inset ring.
-  - *Error / Locked:* `#fff1f2` fill, `#be123c` text, `#fecdd3` inset ring.
+  - *Error / Locked:* `#fff1f2` fill, `#b91c1c` text, `#fecdd3` inset ring.
   - *Neutral / Unchecked:* Cool Canvas (`#fbf4f2`) fill, Muted Pine (`#6b4a4d`) text, Control Border (`#dcc5c6`) inset ring.
 
 ### Cards / Containers
@@ -327,7 +327,7 @@ Generous single-line controls built for fast Thai typing and numeric code entry.
 
 ### Navigation
 Dual-role navigation anchored by the signature dark deep-wine rail.
-- **Dark Sidebar Rail (Teacher & Admin):** Fixed `272px` width, Charcoal Slate (`#7a3b41`) surface. Top `72px` brand bar pairs a `40×40px` Dusty Rose `12px`-rounded school icon with white `19px` Anuphan "เช็คชื่อ" and Ash Sage `13px` school subtitle. Collapsible nav groups use `14px` Ash Sage headers with a rotating chevron. Nav links are `48px` (`h-12`) tall, `8px`-rounded, `16px` Chalk Mist text with `20px` icons (`strokeWidth: 1.9` inactive, `2.3` active), hovering to Elevated Slate (`#8a4950`). The active route turns solid Dusty Rose (`#d89aa0`) with `600`-weight Wine Ink text. Right-aligned count pills show Alert Coral (`#f43f5e`) for unresolved admin issues or subtle translucent circles (`bg-white/10` inactive, `bg-ink/10` active) for neutral totals. Bottom user block sits below a `1px` `#91535a` line with a `40px` Slate Pine avatar, role/name, quick PIN/password trigger, and logout button.
+- **Dark Sidebar Rail (Teacher & Admin):** Fixed `272px` width, Charcoal Slate (`#7a3b41`) surface. Top `72px` brand bar pairs a `40×40px` Dusty Rose `12px`-rounded school icon with white `19px` Pridi "เช็คชื่อ" and Ash Sage `13px` school subtitle. Collapsible nav groups use `14px` Ash Sage headers with a rotating chevron. Nav links are `48px` (`h-12`) tall, `8px`-rounded, `16px` Chalk Mist text with `20px` icons (`strokeWidth: 1.9` inactive, `2.3` active), hovering to Elevated Slate (`#8a4950`). The active route turns solid Dusty Rose (`#d89aa0`) with `600`-weight Wine Ink text. Right-aligned count pills show Alert Coral (`#ef4444`) for unresolved admin issues or subtle translucent circles (`bg-white/10` inactive, `bg-ink/10` active) for neutral totals. Bottom user block sits below a `1px` `#91535a` line with a `40px` Slate Pine avatar, role/name, quick PIN/password trigger, and logout button.
 - **Tab Strip (`tab-strip`):** Recessed Slate (`#f3d9da`) `12px`-rounded track with `4px` padding holding `40px`-tall `8px`-rounded tabs (`15px` Muted Pine). Active tabs flip to Pure White with a `1px` Slate Pine (`#a65a61`) border, Forest Ink text, subtle shadow, and a Deep Pine (`#8c474e`) white-text count badge (`6px` radius, `12px` tabular numerals).
 
 ### Attendance Period & Status Matrix
@@ -341,13 +341,13 @@ The signature classroom workflow uniting period selection, fast roll call, and l
 ### Do:
 - **Do** reserve Dusty Rose (`#d89aa0`) strictly for the active rail item, primary CTA buttons, and current-period markers, always paired with Wine Ink (`#3b1f22`) text (The Rose Beacon Rule & The Dark-On-Rose Rule).
 - **Do** keep root body copy at `16px` with `1.625` line height and size every primary interactive control to at least `44px` (`h-11`) for standing classroom use on phones and tablets (The Thai Breathing Room Rule & The 44px Classroom Target Rule).
-- **Do** pair every white card, modal, and active tab with a `1px` border (`#efe0df` or `#a65a61`) alongside charcoal-tinted shadows (`rgba(29,40,38,...)`) so boundaries stay crisp on projectors (The Border-First Lift Rule).
-- **Do** apply `tabular-nums` and `IBM Plex Mono` to student codes, subject codes, period schedules, and live counters (The Tabular Ledger Rule).
+- **Do** pair every white card, modal, and active tab with a `1px` border (`#efe0df` or `#a65a61`) alongside wine-tinted shadows (`rgba(74,35,39,...)`) so boundaries stay crisp on projectors (The Border-First Lift Rule).
+- **Do** apply `tabular-nums` and `JetBrains Mono` to student codes, subject codes, period schedules, and live counters (The Tabular Ledger Rule).
 - **Do** convert dense tables into stacked mobile cards below `640px` or keep a sticky first column with an explicit scroll hint on 7-period report matrices below `768px`.
 
 ### Don't:
 - **Don't** put white text on Dusty Rose (`#d89aa0`) or Pressed Rose (`#cc848b`) — contrast fails readability for classroom users of all ages.
 - **Don't** shrink operational controls below `44px` height or body/roster text back to the rejected `13–14px` pale-gray SaaS density.
 - **Don't** render the dark sidebar rail on public guest report pages; keep public lookup frictionless with the `72px` top bar and `1100px` reading container.
-- **Don't** mix raw un-tokenized cool-slate grays (`slate-300`) or navy-tinted shadows (`rgba(20,38,64,...)`) into the deep-wine neutral system — stick to the `ink`, `line`, and `rgba(29,40,38,...)` scale.
-- **Don't** reassign the four semantic attendance hues (emerald, amber, rose, sky) to arbitrary decorative tags inside roll-call or report views.
+- **Don't** mix raw un-tokenized cool-slate grays (`slate-300`) or navy-tinted shadows (`rgba(20,38,64,...)`) into the deep-wine neutral system — stick to the `ink`, `line`, and `rgba(74,35,39,...)` scale.
+- **Don't** reassign the four semantic attendance hues (emerald, amber, red, sky) to arbitrary decorative tags inside roll-call or report views.

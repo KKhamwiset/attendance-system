@@ -10,10 +10,10 @@
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
 		present: 'bg-emerald-600 text-white',
 		late: 'bg-mark-400 text-ink font-semibold',
-		absent: 'bg-rose-600 text-white',
+		absent: 'bg-red-600 text-white',
 		leave: 'bg-sky-600 text-white'
 	};
-	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-rose-50/50', late: 'bg-mark-50/60', leave: 'bg-sky-50/50' };
+	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-red-50/50', late: 'bg-mark-50/60', leave: 'bg-sky-50/50' };
 	const currentPeriodNumber = getCurrentPeriod();
 
 	const classroomId = $derived(page.url.searchParams.get('room') ?? '');

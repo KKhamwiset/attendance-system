@@ -14,6 +14,7 @@
 		type StudentReport
 	} from '#lib/store.svelte.js';
 	import StatusBar from '#lib/components/StatusBar.svelte';
+	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import { ArrowLeft, DoorOpen, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
@@ -73,9 +74,10 @@
 {#if errorMessage && !report}
 	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบนักเรียนคนนี้' : errorMessage}</div>
 {:else if !report}
-	<div class="flex items-center justify-center gap-2 py-20 text-[15px] text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
+	<PageSkeleton variant="table" />
 {:else}
 	{@const student = report.student}
+<div class="reveal">
 	<section class="card mb-5 p-5">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
@@ -169,4 +171,5 @@
 		</div>
 	</section>
 	<p class="mt-2 text-[14px] text-ink-faint">ชี้ที่ช่องเพื่อดูรหัสวิชาของคาบนั้น</p>
+</div>
 {/if}

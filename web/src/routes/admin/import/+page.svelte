@@ -131,7 +131,7 @@
 		new: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
 		update: 'bg-page text-ink-soft ring-line-strong',
 		move: 'bg-mark-50 text-mark-700 ring-mark-400/40',
-		error: 'bg-rose-50 text-rose-700 ring-rose-200'
+		error: 'bg-red-50 text-red-700 ring-red-200'
 	} as const;
 </script>
 
@@ -222,7 +222,7 @@
 		</div>
 
 		{#if readErrorMessage || parseResult?.error}
-			<p class="m-5 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-[15px] text-rose-700" role="alert">
+			<p class="m-5 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2.5 text-[15px] text-red-700" role="alert">
 				<CircleAlert size={16} class="mt-0.5 shrink-0" />{readErrorMessage || parseResult?.error}
 			</p>
 		{:else if !previewRows.length}
@@ -254,7 +254,7 @@
 					</thead>
 					<tbody class="divide-y divide-line">
 						{#each visibleRows as row (row.line)}
-							<tr class={row.status === 'error' ? 'bg-rose-50/50' : ''}>
+							<tr class={row.status === 'error' ? 'bg-red-50/50' : ''}>
 								<td class="td mono text-ink-faint">{row.line}</td>
 								<td class="td"><span class="chip whitespace-nowrap {STATUS_CHIP_CLASS[row.status]}">{STATUS_LABEL[row.status]}</span></td>
 								{#if 'roomName' in row}
@@ -273,7 +273,7 @@
 								{/if}
 							</tr>
 							{#if row.errors.length}
-								<tr class="bg-rose-50/50"><td></td><td colspan="5" class="px-4 pb-2.5 text-[14px] text-rose-700">{row.errors.join(' · ')}</td></tr>
+								<tr class="bg-red-50/50"><td></td><td colspan="5" class="px-4 pb-2.5 text-[14px] text-red-700">{row.errors.join(' · ')}</td></tr>
 							{/if}
 						{/each}
 					</tbody>

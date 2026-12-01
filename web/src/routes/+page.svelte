@@ -65,7 +65,7 @@
 </section>
 
 {#if searchError}
-	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-rose-50 px-4 py-3 text-[15px] text-rose-700" role="alert">{searchError}</p>
+	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-red-50 px-4 py-3 text-[15px] text-red-700" role="alert">{searchError}</p>
 {:else if searchResult}
 	<section class="mx-auto mb-12 max-w-2xl space-y-6" aria-live="polite">
 		{#if hasNoResults}

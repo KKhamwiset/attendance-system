@@ -74,7 +74,7 @@
 									title="แก้ไข"><Pencil size={19} /></button
 								>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-rose-50 hover:text-rose-600"
+									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
 									aria-label="ลบ"
 									title="ลบ"
 									onclick={() => {

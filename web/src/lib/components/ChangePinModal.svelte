@@ -76,7 +76,7 @@
 			/>
 		</div>
 		<p class="text-[14px] text-ink-faint">เครื่องอื่นที่เคยเข้าสู่ระบบไว้จะต้องใส่ PIN ใหม่ เครื่องนี้ใช้งานต่อได้เลย</p>
-		{#if errorMessage}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[15px] text-rose-700" role="alert">{errorMessage}</p>{/if}
+		{#if errorMessage}<p class="rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>

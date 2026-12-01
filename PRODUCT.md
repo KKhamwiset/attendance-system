@@ -30,14 +30,14 @@ Room-first, period-by-period attendance: any teacher picks a room, the current p
 ## Capabilities and Constraints
 
 - SvelteKit 2 (Svelte 5) + Tailwind v4 web app; Elysia + Prisma + PostgreSQL API; deployed on Railway as one service.
-- UI language: Thai. Fonts in use: Anuphan (display), IBM Plex Sans Thai (body), IBM Plex Mono (codes/times).
+- UI language: Thai. Fonts in use: Pridi (display), Sarabun (body), JetBrains Mono (codes/times).
 - Excel (.xlsx) import of students and subjects with preview; no deletion through import.
 - Timetable data exists in the database but the timetable page is intentionally removed for now.
 
 ## Brand Commitments
 
 - School name shown: "โรงเรียนตัวอย่างวิทยา"; product name "เช็คชื่อ".
-- The user supplied a visual reference for the redesign (CRM dashboard: dark sidebar, amber accent, white cards on light gray) — see the active surface brief/DESIGN.md once written.
+- Palette (Dec 2026, user-supplied): primary #F3D9DA, secondary #D89AA0, accent #7A3B41, neutral #FBF4F2 — wine sidebar, dusty-rose primary action on a warm off-white page; layout still follows the earlier CRM-dashboard reference (dark sidebar, white cards). Absent and danger use red so they never read as the brand pink. See DESIGN.md.
 
 ## Evidence on Hand
 

@@ -12,7 +12,8 @@
 		type Status
 	} from '#lib/store.svelte.js';
 	import StatusDonut from '#lib/components/StatusDonut.svelte';
-	import { LoaderCircle, ChevronRight } from '@lucide/svelte';
+	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
+	import { ChevronRight } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const RANGE_OPTIONS = [
@@ -144,14 +145,14 @@
 	</div>
 
 	{#if loadError}
-		<p class="rounded-lg bg-rose-50 px-4 py-3 text-[15px] text-rose-700" role="alert">{loadError}</p>
+		<p class="rounded-lg bg-red-50 px-4 py-3 text-[15px] text-red-700" role="alert">{loadError}</p>
 	{:else if !overview}
-		<p class="card flex items-center justify-center gap-2 py-14 text-[15px] text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลดรายงาน</p>
+		<PageSkeleton variant="summary" />
 	{:else}
 		{#if totalRecords === 0}
-			<p class="card px-5 py-12 text-center text-[16px] text-ink-faint">ยังไม่มีการเช็คชื่อในช่วงนี้</p>
+			<p class="card reveal px-5 py-12 text-center text-[16px] text-ink-faint">ยังไม่มีการเช็คชื่อในช่วงนี้</p>
 		{:else}
-			<div class="grid gap-5 {chartDays.length > 1 ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}">
+			<div class="reveal grid gap-5 {chartDays.length > 1 ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}">
 				<!-- Status share -->
 				<div class="card p-5">
 					<h3 class="text-[17px] font-semibold">สัดส่วนการมาเรียน</h3>
@@ -180,14 +181,14 @@
 								<div class="pointer-events-none absolute inset-x-0 top-0 h-56 border-t border-dashed border-line" aria-hidden="true"></div>
 								<div class="pointer-events-none absolute inset-x-0 top-28 border-t border-dashed border-line" aria-hidden="true"></div>
 								<div class="flex h-56 items-end gap-[3px] border-b border-line-strong" role="img" aria-label="กราฟจำนวนการเช็คชื่อรายวัน แยกตามสถานะ">
-									{#each chartDays as day (day.date)}
+									{#each chartDays as day, dayIndex (day.date)}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
 											class="group flex h-full min-w-0 flex-1 cursor-default flex-col justify-end rounded-t-md hover:bg-page"
 											onmouseenter={() => (hoveredDate = day.date)}
 											onmouseleave={() => (hoveredDate = null)}
 										>
-											<div class="mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]" style="height:{(day.total / chartMax) * 100}%">
+											<div class="bar-rise mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]" style="height:{(day.total / chartMax) * 100}%;animation-delay:{dayIndex * 35}ms">
 												{#each STATUS_ORDER as status}
 													{#if day.counts[status]}
 														<div class="{STATUS[status].dotClass} min-h-[2px] last:rounded-t" style="flex:{day.counts[status]} 1 0"></div>
@@ -238,13 +239,13 @@
 						{#each breakdownRows as row (row.key)}
 							{@const isLowest = lowestRate !== null && row.rate === lowestRate}
 							<button
-								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest ? 'border-rose-200 bg-rose-50/40' : 'border-line'}"
+								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest ? 'border-red-200 bg-red-50/40' : 'border-line'}"
 								onclick={() => (scope = row.scopeValue!)}
 								title="ดู{scope === 'all' ? 'ระดับ' : 'ห้อง'} {row.label}"
 							>
 								<span class="font-display text-[18px] font-semibold text-ink">{row.label}</span>
 								<StatusDonut counts={row.counts} size={120} showLegend={false} />
-								<span class="text-[14px] {isLowest ? 'text-rose-700' : 'text-ink-faint'}">ขาด {row.counts.absent} ครั้ง</span>
+								<span class="text-[14px] {isLowest ? 'text-red-700' : 'text-ink-faint'}">ขาด {row.counts.absent} ครั้ง</span>
 							</button>
 						{/each}
 					</div>

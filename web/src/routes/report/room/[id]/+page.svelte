@@ -12,6 +12,7 @@
 		getFullName,
 		type ClassroomReport
 	} from '#lib/store.svelte.js';
+	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
 
 	// ?date=YYYY-MM-DD opens a given day (links from the home page's status board).
@@ -51,9 +52,10 @@
 {#if errorMessage && !report}
 	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบห้องเรียนนี้' : errorMessage}</div>
 {:else if !report}
-	<div class="flex items-center justify-center gap-2 py-20 text-[15px] text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
+	<PageSkeleton variant="table" />
 {:else}
 	{@const classroom = report.classroom}
+<div class="reveal">
 	<section class="mb-5 flex flex-wrap items-end justify-between gap-4">
 		<div>
 			<h1 class="text-[30px] leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
@@ -153,4 +155,5 @@
 			ผู้เช็คชื่อ: {report.sessions.map((session) => `คาบ ${session.period} ${session.recordedBy ?? '—'}`).join(' · ')}
 		</p>
 	{/if}
+</div>
 {/if}

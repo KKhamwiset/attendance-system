@@ -22,10 +22,10 @@
 		Menu,
 		ChevronDown,
 		LogOut,
-		LoaderCircle,
 		Clock
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import PageSkeleton, { getSkeletonVariant } from '#lib/components/PageSkeleton.svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -114,9 +114,34 @@
 </svelte:head>
 
 {#if !app.isReady}
-	<div class="flex min-h-screen items-center justify-center gap-2 text-[15px] text-ink-faint">
-		<LoaderCircle size={18} class="animate-spin" />กำลังโหลดข้อมูล…
-	</div>
+	<!-- First load: the shell's own shape (sidebar when a sign-in is saved, top bar for visitors) with the page's skeleton -->
+	{#if isLoginPage}
+		<div class="flex min-h-screen items-center justify-center px-4">
+			<div class="card w-full max-w-md space-y-4 p-6" aria-busy="true">
+				<div class="skeleton h-7 w-48"></div>
+				<div class="skeleton h-4 w-full"></div>
+				{#each { length: 4 } as _}<div class="skeleton h-11 rounded-lg"></div>{/each}
+			</div>
+		</div>
+	{:else if app.token}
+		<div class="flex min-h-screen">
+			<aside class="fixed inset-y-0 left-0 hidden w-[272px] flex-col gap-3 bg-rail px-4 pt-4 lg:flex" aria-hidden="true">
+				<div class="mb-4 flex h-14 items-center gap-3 px-2">
+					<span class="size-10 rounded-xl bg-white/15"></span><span class="h-5 w-28 rounded bg-white/15"></span>
+				</div>
+				{#each { length: 6 } as _}<div class="h-12 rounded-lg bg-white/[0.07]"></div>{/each}
+			</aside>
+			<div class="flex min-w-0 flex-1 flex-col lg:pl-[272px]">
+				<div class="h-16 border-b border-line bg-white/95"></div>
+				<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8"><PageSkeleton variant={getSkeletonVariant(page.route.id)} /></main>
+			</div>
+		</div>
+	{:else}
+		<div class="flex min-h-screen flex-col">
+			<div class="h-[72px] border-b border-line bg-white/90"></div>
+			<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8"><PageSkeleton variant={getSkeletonVariant(page.route.id)} /></main>
+		</div>
+	{/if}
 {:else if isLoginPage || isAdminLoginGate}
 	{@render children()}
 {:else if app.role === 'guest'}
@@ -135,7 +160,7 @@
 			</div>
 		</header>
 		<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8">
-			{@render children()}
+			{#key page.url.pathname}<div class="reveal">{@render children()}</div>{/key}
 		</main>
 	</div>
 {:else}
@@ -180,7 +205,7 @@
 											<navItem.icon size={20} strokeWidth={isCurrent ? 2.3 : 1.9} />
 											<span class="flex-1 truncate">{navItem.label}</span>
 											{#if navItem.alertCount}
-												<span class="flex min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[13px] font-semibold text-white"
+												<span class="flex min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-[13px] font-semibold text-white"
 													>{navItem.alertCount}</span
 												>
 											{:else if navItem.count}
@@ -265,7 +290,7 @@
 				</div>
 			</header>
 			<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8">
-				{@render children()}
+				{#key page.url.pathname}<div class="reveal">{@render children()}</div>{/key}
 			</main>
 		</div>
 	</div>
@@ -275,7 +300,7 @@
 <div class="fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
 	{#each app.toasts as toast (toast.id)}
 		<div class="flex items-center gap-2.5 rounded-lg bg-brand-900 px-4 py-3 text-[15px] text-white shadow-lg">
-			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-emerald-300" />{:else}<CircleAlert size={17} class="text-rose-300" />{/if}
+			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-emerald-300" />{:else}<CircleAlert size={17} class="text-red-300" />{/if}
 			{toast.message}
 		</div>
 	{/each}

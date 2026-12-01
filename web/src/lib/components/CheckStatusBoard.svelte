@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
 	import { app, addDaysToDateKey, formatThaiDate, fromDateKey, getCurrentPeriod, TODAY_KEY, type PublicOverview } from '#lib/store.svelte.js';
+	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
 
 	let boardDate = $state(TODAY_KEY);
@@ -51,6 +52,9 @@
 				? []
 				: sortedPeriods.filter((period) => period.start <= new Date().toTimeString().slice(0, 5)).map((period) => period.number)
 	);
+	/** Periods that are past due but not checked, per room. */
+	const getOverdueCount = (classroomId: string) =>
+		duePeriodNumbers.filter((number) => number !== currentPeriodNumber && !sessionsByRoom.get(classroomId)?.has(number)).length;
 	const roomSummary = $derived.by(() => {
 		let complete = 0;
 		let partial = 0;
@@ -68,11 +72,14 @@
 		app.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
 </script>
 
-<section class="card overflow-hidden" aria-labelledby="board-title">
+{#if !overview && !loadError}
+	<PageSkeleton variant="board" />
+{:else}
+<section class="card reveal overflow-hidden" aria-labelledby="board-title">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 		<div>
 			<h2 id="board-title" class="text-[20px] font-semibold">สถานะการเช็คชื่อรายห้อง</h2>
-			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว · ช่องขอบส้ม = เลยเวลาแล้วแต่ยังไม่เช็ค</p>
+			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประส้ม = เลยเวลาแล้วแต่ยังไม่เช็ค</p>
 		</div>
 		<div class="flex items-center gap-1">
 			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
@@ -83,14 +90,14 @@
 
 	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-[15px]">
 		<span class="font-medium text-ink">{formatThaiDate(fromDateKey(boardDate))}</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-emerald-500"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
+		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-emerald-700"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
 		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-amber-400"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
 		<span class="flex items-center gap-2"><span class="size-3 rounded-sm border-2 border-line-strong bg-white"></span>ยังไม่เช็คเลย <b class="figure">{roomSummary.none}</b> ห้อง</span>
 		{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 	</div>
 
 	{#if loadError}
-		<p class="m-5 rounded-lg bg-rose-50 px-3 py-2 text-[15px] text-rose-700" role="alert">{loadError}</p>
+		<p class="m-5 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{loadError}</p>
 	{:else}
 		<div class="overflow-x-auto">
 			<table class="w-full min-w-[640px] border-collapse">
@@ -103,6 +110,7 @@
 								<span class="mono block text-[12px] font-normal text-ink-faint">{period.start}</span>
 							</th>
 						{/each}
+						<th class="th w-28 text-right">ค้างเช็ค</th>
 						<th class="th w-24 text-right">ขาด (ครั้ง)</th>
 					</tr>
 				</thead>
@@ -110,7 +118,7 @@
 					{#each GRADES as grade}
 						{@const classrooms = getClassroomsInGrade(grade)}
 						{#if classrooms.length}
-							<tr><td colspan={sortedPeriods.length + 2} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
+							<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
 							{#each classrooms as classroom (classroom.id)}
 								{@const sessions = sessionsByRoom.get(classroom.id)}
 								<tr class="border-t border-line">
@@ -123,18 +131,23 @@
 										<td class="px-1 py-2 text-center">
 											<span
 												class="mx-auto flex h-9 max-w-20 items-center justify-center rounded-md text-[13px] font-medium
-												{session ? 'bg-emerald-500 text-white' : isOverdue ? 'border-2 border-amber-400 bg-amber-50 text-amber-700' : 'border border-line bg-white text-ink-faint'}"
+												{session ? 'bg-emerald-700 text-white' : isOverdue ? 'border border-dashed border-amber-400 text-amber-700' : 'border border-line text-ink-faint'}"
 												title={session
 													? `คาบ ${period.number} · ${session.subjectCode}${session.recordedBy ? ` · ครู${session.recordedBy}` : ''}`
 													: `คาบ ${period.number} · ยังไม่เช็คชื่อ`}
 											>
-												{#if session}<span class="truncate px-1">{session.subjectCode}</span>{:else if isOverdue}ยังไม่เช็ค{:else}–{/if}
+												{#if session}<span class="truncate px-1">{session.subjectCode}</span>{:else}<span aria-hidden="true">–</span><span class="sr-only">{isOverdue ? 'ยังไม่เช็ค' : 'ยังไม่ถึงเวลา'}</span>{/if}
 											</span>
 										</td>
 									{/each}
 									<td class="px-4 py-2 text-right">
+										{#if getOverdueCount(classroom.id)}
+											<span class="chip bg-amber-50 text-amber-800 ring-amber-300">{getOverdueCount(classroom.id)} คาบ</span>
+										{:else}<span class="text-ink-faint">–</span>{/if}
+									</td>
+									<td class="px-4 py-2 text-right">
 										{#if absentByRoom.get(classroom.id)}
-											<span class="figure text-[17px] text-rose-600">{absentByRoom.get(classroom.id)}</span>
+											<span class="figure text-[17px] text-red-600">{absentByRoom.get(classroom.id)}</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
 									</td>
 								</tr>
@@ -146,3 +159,4 @@
 		</div>
 	{/if}
 </section>
+{/if}

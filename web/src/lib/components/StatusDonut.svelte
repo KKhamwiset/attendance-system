@@ -8,7 +8,7 @@
 	const STROKE_CLASS: Record<Status, string> = {
 		present: 'stroke-emerald-500',
 		late: 'stroke-amber-500',
-		absent: 'stroke-rose-500',
+		absent: 'stroke-red-600',
 		leave: 'stroke-sky-500'
 	};
 	const RADIUS = 80;
@@ -39,7 +39,7 @@
 	<div class="relative shrink-0" style="width:{size}px;height:{size}px">
 		<svg viewBox="0 0 200 200" class="size-full -rotate-90" role="img" aria-label={STATUS_ORDER.map((status) => `${STATUS[status].label} ${counts[status]} ครั้ง (${percentOf(status)}%)`).join(', ')}>
 			<circle cx="100" cy="100" r={RADIUS} fill="none" stroke-width={STROKE_WIDTH} class="stroke-page" />
-			{#each segments as segment (segment.status)}
+			{#each segments as segment, segmentIndex (segment.status)}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<circle
 					cx="100"
@@ -49,7 +49,8 @@
 					stroke-width={hoveredStatus === segment.status ? STROKE_WIDTH + 6 : STROKE_WIDTH}
 					stroke-dasharray="{segment.dash} {CIRCUMFERENCE}"
 					stroke-dashoffset={-segment.offset}
-					class="{STROKE_CLASS[segment.status]} cursor-default transition-[stroke-width,opacity] {hoveredStatus && hoveredStatus !== segment.status ? 'opacity-40' : ''}"
+					style="animation-delay:{segmentIndex * 90}ms"
+					class="ring-draw {STROKE_CLASS[segment.status]} cursor-default transition-[stroke-width,opacity] {hoveredStatus && hoveredStatus !== segment.status ? 'opacity-40' : ''}"
 					onmouseenter={() => (hoveredStatus = segment.status)}
 					onmouseleave={() => (hoveredStatus = null)}
 				/>
