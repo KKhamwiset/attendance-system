@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { join, normalize, resolve, sep } from 'node:path';
-import { prisma, toDbDate } from './db';
+import { prisma, toDbDate, toDateKey } from './db';
 import {
 	auth,
 	HttpError,
@@ -17,7 +17,7 @@ import {
 	assertIpAllowed,
 	recordFailedSignIn
 } from './auth';
-import { toTeacherDto, toClassroomDto, toSessionDto, toDbStatus } from './mappers';
+import { toTeacherDto, toClassroomDto, toSessionDto, toDbStatus, toApiStatus } from './mappers';
 import { Prisma } from './generated/prisma/client';
 
 const StatusSchema = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
@@ -431,6 +431,85 @@ export const app = new Elysia({ prefix: '/api' })
 				)
 			})
 		}
+	)
+
+	// ---------- public reports (no sign-in): search + student / classroom attendance ----------
+	.get(
+		'/public/search',
+		async ({ query }) => {
+			const searchText = query.q.trim();
+			if (!searchText) return { students: [], classrooms: [] };
+			// Every word must match the student's first name, last name, or code ("สมชาย ใจดี" matches both names).
+			const words = searchText.split(/\s+/).slice(0, 4);
+			const roomSearch = searchText.replace(/\s+/g, '').replace(/^ม\.?/, '');
+			const [students, classrooms] = await Promise.all([
+				prisma.student.findMany({
+					where: {
+						AND: words.map((word) => ({
+							OR: [
+								{ firstName: { contains: word, mode: 'insensitive' as const } },
+								{ lastName: { contains: word, mode: 'insensitive' as const } },
+								{ code: { contains: word, mode: 'insensitive' as const } }
+							]
+						}))
+					},
+					include: { classroom: { select: { name: true } } },
+					orderBy: [{ classroomId: 'asc' }, { number: 'asc' }],
+					take: 30
+				}),
+				prisma.classroom.findMany({ where: { name: { contains: roomSearch } }, orderBy: { name: 'asc' }, take: 20 })
+			]);
+			return {
+				students: students.map(({ classroom, ...student }) => ({ ...student, classroomName: classroom.name })),
+				classrooms: classrooms.map((classroom) => ({ id: classroom.id, name: classroom.name, room: classroom.room }))
+			};
+		},
+		{ query: t.Object({ q: t.String({ maxLength: 100 }) }) }
+	)
+	.get(
+		'/public/students/:id',
+		async ({ params, query }) => {
+			const student = await prisma.student.findUniqueOrThrow({
+				where: { id: params.id },
+				include: { classroom: { select: { id: true, name: true, room: true } } }
+			});
+			const attendance = await prisma.attendance.findMany({
+				where: { studentId: student.id, session: { date: { gte: toDbDate(query.from), lte: toDbDate(query.to) } } },
+				include: { session: { select: { date: true, period: true, subjectCode: true } } },
+				orderBy: [{ session: { date: 'desc' } }, { session: { period: 'asc' } }]
+			});
+			const { classroom, ...studentFields } = student;
+			return {
+				student: { ...studentFields, classroom },
+				records: attendance.map((record) => ({
+					date: toDateKey(record.session.date),
+					period: record.session.period,
+					subjectCode: record.session.subjectCode,
+					status: toApiStatus(record.status)
+				}))
+			};
+		},
+		{ query: t.Object({ from: DateSchema, to: DateSchema }) }
+	)
+	.get(
+		'/public/classrooms/:id',
+		async ({ params, query }) => {
+			const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: params.id } });
+			const [students, sessions] = await Promise.all([
+				prisma.student.findMany({ where: { classroomId: classroom.id }, orderBy: { number: 'asc' } }),
+				prisma.attendanceSession.findMany({
+					where: { classroomId: classroom.id, date: toDbDate(query.date) },
+					include: sessionInclude,
+					orderBy: { period: 'asc' }
+				})
+			]);
+			return {
+				classroom: { id: classroom.id, name: classroom.name, room: classroom.room, grade: classroom.grade },
+				students,
+				sessions: sessions.map(toSessionDto)
+			};
+		},
+		{ query: t.Object({ date: DateSchema }) }
 	)
 
 	// ---------- attendance (one session per classroom + date + period) ----------

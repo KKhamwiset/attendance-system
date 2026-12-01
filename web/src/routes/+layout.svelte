@@ -13,6 +13,7 @@
 		GraduationCap,
 		BookOpen,
 		FileSpreadsheet,
+		FileSearch,
 		School,
 		LogIn,
 		CircleCheck,
@@ -33,7 +34,9 @@
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	type NavItem = { href: string; label: string; icon: Component<any> };
 	const navGroups = $derived.by(() => {
-		const groups: { title: string; items: NavItem[] }[] = [];
+		const groups: { title: string; items: NavItem[] }[] = [
+			{ title: 'ทั่วไป', items: [{ href: '/', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] }
+		];
 		if (app.role === 'teacher')
 			groups.push({
 				title: 'ครูผู้สอน',
@@ -55,15 +58,19 @@
 		return groups;
 	});
 
-	const isActive = (href: string) =>
-		href === '/teacher' ? page.route.id === '/teacher' || page.route.id === '/teacher/attendance' : !!page.route.id?.startsWith(href);
+	const isActive = (href: string) => {
+		const routeId = page.route.id ?? '';
+		if (href === '/') return routeId === '/' || routeId.startsWith('/report');
+		if (href === '/teacher') return routeId === '/teacher' || routeId === '/teacher/attendance';
+		return routeId.startsWith(href);
+	};
 
 	onMount(() => app.initialize());
 
 	async function handleLogout() {
 		await app.logout();
 		app.showToast('ออกจากระบบแล้ว');
-		goto('/login');
+		goto('/');
 	}
 
 	const isLoginPage = $derived(page.route.id === '/login');
@@ -79,6 +86,25 @@
 	</div>
 {:else if isLoginPage}
 	{@render children()}
+{:else if app.role === 'guest'}
+	<!-- Visitors: public reports only, so a simple top bar instead of the sidebar -->
+	<div class="flex min-h-screen flex-col">
+		<header class="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
+			<div class="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-4 px-4 sm:px-8">
+				<a href="/" class="flex items-center gap-2.5">
+					<span class="flex size-8 items-center justify-center rounded-lg bg-brand-900 text-white"><School size={17} /></span>
+					<span class="leading-tight">
+						<span class="block font-display text-[15px] font-semibold text-brand-900">เช็คชื่อ</span>
+						<span class="block text-[11px] text-slate-500">โรงเรียนตัวอย่างวิทยา</span>
+					</span>
+				</a>
+				<a href="/login" class="btn-ghost"><LogIn size={15} /><span class="hidden sm:inline">เข้าสู่ระบบสำหรับครู</span><span class="sm:hidden">ครู</span></a>
+			</div>
+		</header>
+		<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8">
+			{@render children()}
+		</main>
+	</div>
 {:else}
 	<div class="flex min-h-screen">
 		<!-- Sidebar -->
@@ -178,9 +204,6 @@
 						<span class="size-1.5 rounded-full bg-mark-400"></span>{formatThaiDate(TODAY)}
 					</p>
 				</div>
-				{#if app.role === 'guest'}
-					<a href="/login" class="btn-ghost"><LogIn size={15} />เข้าสู่ระบบสำหรับครู</a>
-				{/if}
 			</header>
 			<main class="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-8">
 				{@render children()}

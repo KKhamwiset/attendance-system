@@ -382,3 +382,53 @@ export const getFullName = (student: Student) => `${student.prefix}${student.fir
 export function formatThaiDate(date: Date) {
 	return date.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
+
+// ---------- public reports ----------
+
+/** 'YYYY-MM-DD' -> local Date (midnight). */
+export const fromDateKey = (dateKey: string) => {
+	const [year, month, day] = dateKey.split('-').map(Number);
+	return new Date(year!, month! - 1, day!);
+};
+/** 'YYYY-MM-DD' moved by a number of days. */
+export const addDaysToDateKey = (dateKey: string, days: number) => {
+	const date = fromDateKey(dateKey);
+	date.setDate(date.getDate() + days);
+	return toDateKey(date);
+};
+/** 'YYYY-MM-DD' -> "จ. 1 ธ.ค. 69". */
+export const formatShortThaiDate = (dateKey: string) =>
+	fromDateKey(dateKey).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' });
+
+/** Background/text classes for a status cell in report tables. */
+export const STATUS_CELL_CLASS: Record<Status, string> = {
+	present: 'bg-emerald-50 text-emerald-700',
+	late: 'bg-amber-50 text-amber-700',
+	absent: 'bg-rose-100 text-rose-700',
+	leave: 'bg-sky-50 text-sky-700'
+};
+
+export const countStatuses = (statuses: Status[]) => {
+	const counts: Record<Status, number> = { present: 0, late: 0, absent: 0, leave: 0 };
+	for (const status of statuses) counts[status]++;
+	return counts;
+};
+/** Present + late, as a whole-number percentage of all records (null when there are none). */
+export const getAttendanceRate = (counts: Record<Status, number>) => {
+	const total = counts.present + counts.late + counts.absent + counts.leave;
+	return total ? Math.round(((counts.present + counts.late) / total) * 100) : null;
+};
+
+export interface PublicSearchResult {
+	students: (Student & { classroomName: string })[];
+	classrooms: { id: string; name: string; room: string }[];
+}
+export interface StudentReport {
+	student: Student & { classroom: { id: string; name: string; room: string } };
+	records: { date: string; period: number; subjectCode: string; status: Status }[];
+}
+export interface ClassroomReport {
+	classroom: { id: string; name: string; room: string; grade: number };
+	students: Student[];
+	sessions: AttendanceSession[];
+}
