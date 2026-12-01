@@ -333,6 +333,17 @@ class AppState {
 		await this.api(`/subjects/${id}`, { method: 'DELETE' });
 		this.subjects = this.subjects.filter((x) => x.id !== id);
 	}
+	/** Excel import (admin): all-or-nothing upsert on the server, then reload everything. */
+	async importStudents(rows: { line: number; classroomId: string; number: number; code: string; prefix: string; firstName: string; lastName: string }[]) {
+		const res = await this.api<{ created: number; updated: number }>('/import/students', { method: 'POST', body: { rows } });
+		await this.loadAll();
+		return res;
+	}
+	async importSubjects(rows: { line: number; grade: number; code: string; name: string }[]) {
+		const res = await this.api<{ created: number; updated: number }>('/import/subjects', { method: 'POST', body: { rows } });
+		this.subjects = await this.api<Subject[]>('/subjects');
+		return res;
+	}
 	async removeTeacher(id: string) {
 		await this.api(`/teachers/${id}`, { method: 'DELETE' });
 		this.teachers = this.teachers.filter((t) => t.id !== id);

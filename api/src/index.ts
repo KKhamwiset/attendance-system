@@ -313,6 +313,109 @@ export const app = new Elysia({ prefix: '/api' })
 		return { ok: true };
 	})
 
+	// ---------- Excel import (admin). The browser parses the sheet; rows arrive already mapped. ----------
+	// All-or-nothing: any invalid row -> 400 listing the rows, nothing written. Upserts, never deletes.
+	.post(
+		'/import/students',
+		async ({ user, body }) => {
+			requireAdmin(user);
+			const rooms = new Set((await prisma.classroom.findMany({ select: { id: true } })).map((c) => c.id));
+			const errors: string[] = [];
+			const seen = new Map<string, number>();
+			body.rows.forEach((r, i) => {
+				const at = `แถว ${r.line ?? i + 1}`;
+				if (!rooms.has(r.classroomId)) errors.push(`${at}: ไม่พบห้อง`);
+				if (!r.code.trim() || !r.firstName.trim() || !r.lastName.trim()) errors.push(`${at}: ข้อมูลไม่ครบ`);
+				const prev = seen.get(r.code.trim());
+				if (prev !== undefined) errors.push(`${at}: รหัสนักเรียนซ้ำกับแถว ${prev}`);
+				seen.set(r.code.trim(), r.line ?? i + 1);
+			});
+			if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
+
+			const existing = new Set(
+				(await prisma.student.findMany({ where: { code: { in: [...seen.keys()] } }, select: { code: true } })).map((s) => s.code)
+			);
+			await prisma.$transaction(
+				async (tx) => {
+					for (const r of body.rows) {
+						const data = {
+							classroomId: r.classroomId,
+							number: r.number,
+							prefix: r.prefix.trim(),
+							firstName: r.firstName.trim(),
+							lastName: r.lastName.trim()
+						};
+						await tx.student.upsert({ where: { code: r.code.trim() }, create: { code: r.code.trim(), ...data }, update: data });
+					}
+				},
+				{ timeout: 60_000 }
+			);
+			const updated = body.rows.filter((r) => existing.has(r.code.trim())).length;
+			return { created: body.rows.length - updated, updated };
+		},
+		{
+			body: t.Object({
+				rows: t.Array(
+					t.Object({
+						line: t.Optional(t.Integer()),
+						classroomId: t.String(),
+						number: t.Integer({ minimum: 1 }),
+						code: t.String({ minLength: 1, maxLength: 30 }),
+						prefix: t.String({ maxLength: 30 }),
+						firstName: t.String({ minLength: 1, maxLength: 100 }),
+						lastName: t.String({ minLength: 1, maxLength: 100 })
+					}),
+					{ minItems: 1, maxItems: 5000 }
+				)
+			})
+		}
+	)
+	.post(
+		'/import/subjects',
+		async ({ user, body }) => {
+			requireAdmin(user);
+			const errors: string[] = [];
+			const seen = new Map<string, number>();
+			const rows = body.rows.map((r, i) => ({ ...r, code: normCode(r.code), name: r.name.trim(), line: r.line ?? i + 1 }));
+			for (const r of rows) {
+				if (!r.code || !r.name) errors.push(`แถว ${r.line}: ข้อมูลไม่ครบ`);
+				const key = `${r.grade}|${r.code}`;
+				const prev = seen.get(key);
+				if (prev !== undefined) errors.push(`แถว ${r.line}: รหัสวิชาซ้ำกับแถว ${prev} ในระดับชั้นเดียวกัน`);
+				seen.set(key, r.line);
+			}
+			if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
+
+			const existing = new Set((await prisma.subject.findMany({ select: { grade: true, code: true } })).map((s) => `${s.grade}|${s.code}`));
+			await prisma.$transaction(
+				async (tx) => {
+					for (const r of rows)
+						await tx.subject.upsert({
+							where: { grade_code: { grade: r.grade, code: r.code } },
+							create: { grade: r.grade, code: r.code, name: r.name },
+							update: { name: r.name }
+						});
+				},
+				{ timeout: 60_000 }
+			);
+			const updated = rows.filter((r) => existing.has(`${r.grade}|${r.code}`)).length;
+			return { created: rows.length - updated, updated };
+		},
+		{
+			body: t.Object({
+				rows: t.Array(
+					t.Object({
+						line: t.Optional(t.Integer()),
+						grade: t.Integer({ minimum: 1, maximum: 6 }),
+						code: t.String({ minLength: 1, maxLength: 20 }),
+						name: t.String({ minLength: 1, maxLength: 200 })
+					}),
+					{ minItems: 1, maxItems: 5000 }
+				)
+			})
+		}
+	)
+
 	// ---------- attendance (one session per classroom + date + period) ----------
 	.get(
 		'/attendance',

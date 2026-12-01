@@ -11,6 +11,7 @@
 		Building2,
 		GraduationCap,
 		BookOpen,
+		FileSpreadsheet,
 		School,
 		LogIn,
 		CircleCheck,
@@ -44,7 +45,8 @@
 				items: [
 					{ href: '/admin/rooms', label: 'จัดการห้องเรียน', icon: Building2 },
 					{ href: '/admin/teachers', label: 'จัดการครู', icon: GraduationCap },
-					{ href: '/admin/subjects', label: 'จัดการรายวิชา', icon: BookOpen }
+					{ href: '/admin/subjects', label: 'จัดการรายวิชา', icon: BookOpen },
+					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet }
 				]
 			});
 		return groups;

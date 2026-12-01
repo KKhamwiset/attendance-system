@@ -73,10 +73,13 @@ service `web` ผูกกับ GitHub branch `main` — push แล้ว depl
 | PUT | `/api/teachers/:id/pin` `{pin}` | แอดมิน |
 | GET | `/api/subjects` | login |
 | POST, PATCH, DELETE | `/api/subjects[/:id]` `{grade, code, name}` | แอดมิน — รหัสวิชาซ้ำไม่ได้ในระดับชั้นเดียวกัน |
+| POST | `/api/import/students` `{rows:[{classroomId, number, code, prefix, firstName, lastName}]}` | แอดมิน — upsert ตามรหัสนักเรียน, แถวผิด 1 แถว = ไม่บันทึกทั้งชุด |
+| POST | `/api/import/subjects` `{rows:[{grade, code, name}]}` | แอดมิน — upsert ตามชั้น + รหัสวิชา |
 | GET | `/api/attendance?date=YYYY-MM-DD` | login (ทุกห้องของวันนั้น) |
 | PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | ครู — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
 
 การเช็คชื่อเก็บเป็น "รอบ" ต่อห้อง + วัน + คาบ (`AttendanceSession`) พร้อมรหัสวิชาที่ครูกรอกและผู้บันทึก ไม่ผูกกับตารางสอน
+นำเข้าจาก Excel (แอดมิน, `/admin/import`): อ่านไฟล์ .xlsx ในเบราว์เซอร์ (`read-excel-file`) → `src/lib/excel-import.ts` หาแถวหัวตาราง (ชื่อคอลัมน์ไทย/อังกฤษ), จับคู่ห้อง ("4/1" = "ม.4/1"), แยก "ชื่อ-สกุล" เป็นคำนำหน้า/ชื่อ/นามสกุล → แสดงตัวอย่าง (ใหม่/อัปเดต/ย้ายห้อง/ผิดพลาด) → ส่งเฉพาะแถวที่ถูกต้อง · ไม่ลบข้อมูลเดิม
 รายวิชา (`Subject`) แยกตามระดับชั้น ม.1–ม.6 — หน้าเช็คชื่อแนะนำรหัสวิชาของระดับชั้นของห้องและแสดงชื่อวิชา แต่พิมพ์รหัสที่ไม่มีในรายการก็บันทึกได้
 
 ## ยังไม่มี
