@@ -76,7 +76,10 @@ function schoolToday() {
 export const TODAY = schoolToday();
 export const TODAY_KEY = toKey(TODAY);
 
-const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change', '/auth/password/change'];
+/** Teacher PIN length (must match PIN_RE in api/src/auth.ts). */
+export const PIN_LENGTH = 4;
+
+const SIGN_IN_PATHS =['/auth/login', '/auth/pin', '/auth/pin/change', '/auth/password/change'];
 
 class ApiError extends Error {
 	constructor(
@@ -276,13 +279,10 @@ class AppState {
 		this.students = this.students.filter((s) => s.classroomId !== id);
 		this.sessions = this.sessions.filter((s) => s.classroomId !== id);
 	}
-	/** Create or edit a teacher. Creating returns the generated PIN (shown to the admin once). */
-	async upsertTeacher(t: { id?: string; name: string }, homeroomClassroomIds: string[]) {
-		const body = { name: t.name, homeroomClassroomIds };
-		const { pin, ...saved } = await this.api<Teacher & { pin?: string }>(t.id ? `/teachers/${t.id}` : '/teachers', {
-			method: t.id ? 'PATCH' : 'POST',
-			body
-		});
+	/** Create (with the admin-chosen 4-digit PIN) or edit a teacher. */
+	async upsertTeacher(t: { id?: string; name: string; pin?: string }, homeroomClassroomIds: string[]) {
+		const body = t.id ? { name: t.name, homeroomClassroomIds } : { name: t.name, pin: t.pin, homeroomClassroomIds };
+		const saved = await this.api<Teacher>(t.id ? `/teachers/${t.id}` : '/teachers', { method: t.id ? 'PATCH' : 'POST', body });
 		this.putTeacher(saved);
 		for (const c of this.classrooms) {
 			const has = c.homeroomTeacherIds.includes(saved.id);
@@ -290,13 +290,10 @@ class AppState {
 			if (want && !has) c.homeroomTeacherIds.push(saved.id);
 			if (!want && has) c.homeroomTeacherIds = c.homeroomTeacherIds.filter((x) => x !== saved.id);
 		}
-		return pin;
 	}
-	/** New random PIN; signs the teacher out of every device. Returns the PIN (shown once). */
-	async resetPin(id: string) {
-		const { pin, ...saved } = await this.api<Teacher & { pin: string }>(`/teachers/${id}/reset-pin`, { method: 'POST' });
-		this.putTeacher(saved);
-		return pin;
+	/** Admin sets a teacher's PIN; clears any lockout and signs the teacher out of every device. */
+	async setPin(id: string, pin: string) {
+		this.putTeacher(await this.api<Teacher>(`/teachers/${id}/pin`, { method: 'PUT', body: { pin } }));
 	}
 	private putTeacher(t: Teacher) {
 		const i = this.teachers.findIndex((x) => x.id === t.id);

@@ -1,12 +1,12 @@
 // Seeds demo data (same data set as the UI prototype).
 // Demo logins (development only):
 //   admin: admin@school.ac.th / admin1234
-//   teachers: pick a name on the login page, PIN 123456
-// With NODE_ENV=production teachers get no PIN (an admin resets each one), so nothing guessable ships.
+//   teachers: pick a name on the login page, PIN 1234
+// With NODE_ENV=production teachers get no PIN (the admin sets each one), so nothing guessable ships.
 import { prisma } from '../src/db';
 
 const ADMIN_PASSWORD = 'admin1234';
-const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '123456';
+const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '1234';
 
 let seed = 42;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;

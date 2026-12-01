@@ -79,15 +79,11 @@ export async function requireManage(user: AuthUser | null, classroomId: string) 
 
 // ---------- PIN ----------
 
-export const PIN_RE = /^\d{6}$/;
+/** 4-digit PIN, chosen by the admin (and changeable by the teacher). Stored only as a hash. */
+export const PIN_RE = /^\d{4}$/;
+export const PIN_MSG = 'PIN ต้องเป็นตัวเลข 4 หลัก';
 const MAX_WRONG_PINS = 5;
 const PIN_LOCK_MS = 15 * 60_000;
-
-/** Random 6-digit PIN (shown to the admin once, stored only as a hash). */
-export function newPin() {
-	const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
-	return String(n).padStart(6, '0');
-}
 
 /**
  * Check a teacher's PIN with lockout: 5 wrong in a row locks that teacher for 15 minutes.

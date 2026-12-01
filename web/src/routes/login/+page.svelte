@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { app, type Teacher } from '#lib/store.svelte.js';
+	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
 	import { School, LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name is preselected next time.
@@ -32,12 +32,12 @@
 		queueMicrotask(() => pinEl?.focus());
 	}
 	function onPinInput() {
-		pin = pin.replace(/\D/g, '').slice(0, 6);
-		if (pin.length === 6 && !busy) submitPin();
+		pin = pin.replace(/\D/g, '').slice(0, PIN_LENGTH);
+		if (pin.length === PIN_LENGTH && !busy) submitPin();
 	}
 	async function submitPin(e?: SubmitEvent) {
 		e?.preventDefault();
-		if (!picked || pin.length !== 6) return;
+		if (!picked || pin.length !== PIN_LENGTH) return;
 		busy = true;
 		error = '';
 		try {
@@ -91,7 +91,7 @@
 		<div class="card p-6">
 			{#if mode === 'teacher'}
 				<h1 class="text-[22px] font-semibold">เข้าสู่ระบบครู</h1>
-				<p class="mt-1 text-[13px] text-slate-500">เลือกชื่อแล้วใส่ PIN 6 หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
+				<p class="mt-1 text-[13px] text-slate-500">เลือกชื่อแล้วใส่ PIN {PIN_LENGTH} หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
 
 				<form class="mt-6 space-y-4" onsubmit={submitPin}>
 					<div>
@@ -129,8 +129,8 @@
 								type="password"
 								inputmode="numeric"
 								autocomplete="off"
-								maxlength="6"
-								placeholder="••••••"
+								maxlength={PIN_LENGTH}
+								placeholder="••••"
 								bind:value={pin}
 								oninput={onPinInput}
 							/>
@@ -140,7 +140,7 @@
 					{#if error}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700" role="alert">{error}</p>{/if}
 
 					{#if picked}
-						<button class="btn-primary h-10 w-full" disabled={busy || pin.length !== 6}>{#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</button>
+						<button class="btn-primary h-10 w-full" disabled={busy || pin.length !== PIN_LENGTH}>{#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</button>
 					{/if}
 				</form>
 				<p class="mt-4 text-center text-[12px] text-slate-500">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>

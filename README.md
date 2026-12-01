@@ -30,14 +30,14 @@ cd web; npm run dev
 
 บัญชีทดสอบ (สร้างจาก `api/prisma/seed.ts`, ใช้เฉพาะ dev):
 - แอดมิน: ลิงก์ "เข้าสู่ระบบผู้ดูแล" → `admin@school.ac.th` / `admin1234`
-- ครู: เลือกชื่อใดก็ได้ → PIN `123456` (บน production seed จะไม่ตั้ง PIN ให้ — แอดมินต้องรีเซ็ต PIN ให้ครูแต่ละคน)
+- ครู: เลือกชื่อใดก็ได้ → PIN `1234` (บน production seed จะไม่ตั้ง PIN ให้ — แอดมินต้องตั้ง PIN ให้ครูแต่ละคน)
 
 ## การเข้าสู่ระบบ
 
-- **ครู:** เลือกชื่อ + PIN 6 หลัก → เครื่องจำไว้ 180 วัน (token เก็บใน browser)
+- **ครู:** เลือกชื่อ + PIN 4 หลัก (แอดมินเป็นคนตั้ง) → เครื่องจำไว้ 180 วัน (token เก็บใน browser)
   - PIN ผิด 5 ครั้งติด → ล็อกครูคนนั้น 15 นาที · ผิดเกิน 30 ครั้ง/15 นาทีจาก IP เดียว → บล็อก IP
   - เปลี่ยน PIN เองได้ (เครื่องอื่นหลุด เครื่องนี้ใช้ต่อ)
-- **แอดมิน:** อีเมล + รหัสผ่าน (7 วัน) · เปลี่ยนรหัสผ่านได้จากเมนูด้านล่างซ้าย (อย่างน้อย 8 ตัว; session แอดมินอื่นหลุด — `User.tokenVersion`) · เพิ่มครู = ระบบสุ่ม PIN ให้ แสดงครั้งเดียว · "รีเซ็ต PIN" = PIN ใหม่ + ปลดล็อก + ทุกเครื่องของครูคนนั้นหลุด (`Teacher.tokenVersion`)
+- **แอดมิน:** อีเมล + รหัสผ่าน (7 วัน) · เปลี่ยนรหัสผ่านได้จากเมนูด้านล่างซ้าย (อย่างน้อย 8 ตัว; session แอดมินอื่นหลุด — `User.tokenVersion`) · เพิ่มครู = แอดมินกรอก PIN เอง · "ตั้ง PIN" (ปุ่มกุญแจ) = PIN ใหม่ที่แอดมินกรอก + ปลดล็อก + ทุกเครื่องของครูคนนั้นหลุด (`Teacher.tokenVersion`)
 
 ## Deploy (Railway)
 
@@ -69,8 +69,8 @@ service `web` ผูกกับ GitHub branch `main` — push แล้ว depl
 | POST, PATCH, DELETE | `/api/students[/:id]` | ครูประจำชั้น / แอดมิน |
 | POST, DELETE | `/api/classrooms[/:id]` | แอดมิน |
 | PATCH | `/api/classrooms/:id` | ครูประจำชั้น (ชื่อ/ระดับ/สถานที่) / แอดมิน (รวมครูประจำชั้น) |
-| POST, PATCH, DELETE | `/api/teachers[/:id]` | แอดมิน (POST คืน `pin` ครั้งเดียว) |
-| POST | `/api/teachers/:id/reset-pin` | แอดมิน (คืน `pin` ครั้งเดียว) |
+| POST, PATCH, DELETE | `/api/teachers[/:id]` | แอดมิน (POST ต้องส่ง `pin` 4 หลัก) |
+| PUT | `/api/teachers/:id/pin` `{pin}` | แอดมิน |
 | GET | `/api/attendance?date=YYYY-MM-DD` | login (ทุกห้องของวันนั้น) |
 | PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | ครู — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
 

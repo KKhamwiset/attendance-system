@@ -9,8 +9,8 @@ import {
 	requireTeacher,
 	requireManage,
 	verifyTeacherPin,
-	newPin,
 	PIN_RE,
+	PIN_MSG,
 	TEACHER_TOKEN_EXP,
 	ADMIN_TOKEN_EXP,
 	clientIp,
@@ -68,7 +68,7 @@ export const app = new Elysia({ prefix: '/api' })
 		},
 		{ body: t.Object({ currentPassword: t.String({ maxLength: 200 }), newPassword: t.String({ maxLength: 200 }) }) }
 	)
-	// Teacher: pick name + 6-digit PIN; the device then stays signed in for ~a term.
+	// Teacher: pick name + 4-digit PIN; the device then stays signed in for ~a term.
 	.post(
 		'/auth/pin',
 		async ({ body, jwt, headers, server, request }) => {
@@ -89,7 +89,7 @@ export const app = new Elysia({ prefix: '/api' })
 		'/auth/pin/change',
 		async ({ user, body, jwt }) => {
 			const u = requireTeacher(user);
-			if (!PIN_RE.test(body.newPin)) throw new HttpError(400, 'PIN ต้องเป็นตัวเลข 6 หลัก');
+			if (!PIN_RE.test(body.newPin)) throw new HttpError(400, PIN_MSG);
 			await verifyTeacherPin(u.teacherId, body.currentPin);
 			const t = await prisma.teacher.update({
 				where: { id: u.teacherId },
@@ -224,22 +224,22 @@ export const app = new Elysia({ prefix: '/api' })
 	})
 
 	// ---------- teachers (admin) ----------
-	// Creating a teacher generates a PIN; it is returned once (the admin hands it to the teacher).
+	// The admin chooses each teacher's 4-digit PIN.
 	.post(
 		'/teachers',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			const pin = newPin();
+			if (!PIN_RE.test(body.pin)) throw new HttpError(400, PIN_MSG);
 			const created = await prisma.teacher.create({
 				data: {
 					name: body.name,
-					pinHash: await Bun.password.hash(pin),
+					pinHash: await Bun.password.hash(body.pin),
 					homerooms: { connect: body.homeroomClassroomIds.map((id) => ({ id })) }
 				}
 			});
-			return { ...teacherDto(created, true), pin };
+			return teacherDto(created, true);
 		},
-		{ body: t.Object({ name: t.String({ minLength: 1 }), homeroomClassroomIds: t.Array(t.String()) }) }
+		{ body: t.Object({ name: t.String({ minLength: 1 }), pin: t.String({ maxLength: 12 }), homeroomClassroomIds: t.Array(t.String()) }) }
 	)
 	.patch(
 		'/teachers/:id',
@@ -261,16 +261,20 @@ export const app = new Elysia({ prefix: '/api' })
 			})
 		}
 	)
-	// New random PIN, clears any lockout, and signs the teacher out of every device.
-	.post('/teachers/:id/reset-pin', async ({ user, params }) => {
-		requireAdmin(user);
-		const pin = newPin();
-		const t = await prisma.teacher.update({
-			where: { id: params.id },
-			data: { pinHash: await Bun.password.hash(pin), pinFailedCount: 0, pinLockedUntil: null, tokenVersion: { increment: 1 } }
-		});
-		return { ...teacherDto(t, true), pin };
-	})
+	// Admin sets a new PIN: clears any lockout and signs the teacher out of every device.
+	.put(
+		'/teachers/:id/pin',
+		async ({ user, params, body }) => {
+			requireAdmin(user);
+			if (!PIN_RE.test(body.pin)) throw new HttpError(400, PIN_MSG);
+			const t = await prisma.teacher.update({
+				where: { id: params.id },
+				data: { pinHash: await Bun.password.hash(body.pin), pinFailedCount: 0, pinLockedUntil: null, tokenVersion: { increment: 1 } }
+			});
+			return teacherDto(t, true);
+		},
+		{ body: t.Object({ pin: t.String({ maxLength: 12 }) }) }
+	)
 	.delete('/teachers/:id', async ({ user, params }) => {
 		requireAdmin(user);
 		await prisma.teacher.delete({ where: { id: params.id } }); // slots get teacherId = null, sessions recordedBy = null
