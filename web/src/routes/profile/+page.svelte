@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { app } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Forbidden from '#lib/components/Forbidden.svelte';
@@ -7,36 +6,16 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
-	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon, Users } from '@lucide/svelte';
+	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon } from '@lucide/svelte';
 
 	const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 	const ALLOWED_AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
-	// Admin can edit either their own profile ('self') or any teacher's profile by teacherId.
-	let targetKey = $state<string>('self');
-
-	$effect(() => {
-		const requestedTeacherId = page.url.searchParams.get('teacherId');
-		if (app.role === 'admin' && requestedTeacherId && app.getTeacher(requestedTeacherId)) {
-			targetKey = requestedTeacherId;
-		} else if (app.role !== 'admin') {
-			targetKey = 'self';
-		}
-	});
-
-	const editingTeacher = $derived(app.role === 'admin' && targetKey !== 'self' ? app.getTeacher(targetKey) : undefined);
-	const isEditingOwnProfile = $derived(!editingTeacher);
-
-	const activeName = $derived(editingTeacher ? editingTeacher.name : (app.user?.name ?? ''));
-	const activeHasAvatar = $derived(editingTeacher ? Boolean(editingTeacher.hasAvatar) : Boolean(app.user?.hasAvatar));
-	const activeAvatarUrl = $derived(
-		editingTeacher
-			? app.getAvatarUrl('TEACHER', editingTeacher.id, editingTeacher.hasAvatar)
-			: app.currentUserAvatarUrl
-	);
-	const activeRoleLabel = $derived(editingTeacher ? 'ครูผู้สอน' : app.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
+	const activeName = $derived(app.user?.name ?? '');
+	const activeHasAvatar = $derived(Boolean(app.user?.hasAvatar));
+	const activeRoleLabel = $derived(app.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
 	const activeHomerooms = $derived.by(() => {
-		const teacherId = editingTeacher ? editingTeacher.id : app.user?.teacherId;
+		const teacherId = app.user?.teacherId;
 		if (!teacherId) return [];
 		return app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	});
@@ -64,12 +43,7 @@
 		if (isSavingName) return;
 		isSavingName = true;
 		try {
-			if (editingTeacher) {
-				const homeroomIds = app.classrooms.filter((c) => c.homeroomTeacherIds.includes(editingTeacher.id)).map((c) => c.id);
-				await app.runAction(() => app.upsertTeacher({ id: editingTeacher.id, name: trimmed }, homeroomIds), 'บันทึกชื่อครูแล้ว');
-			} else {
-				await app.runAction(() => app.updateMyProfile(trimmed), 'บันทึกชื่อโปรไฟล์แล้ว');
-			}
+			await app.runAction(() => app.updateMyProfile(trimmed), 'บันทึกชื่อโปรไฟล์แล้ว');
 		} finally {
 			isSavingName = false;
 		}
@@ -96,11 +70,7 @@
 		}
 		isUploadingAvatar = true;
 		try {
-			if (editingTeacher) {
-				await app.runAction(() => app.uploadTeacherAvatar(editingTeacher.id, file), `อัปโหลดรูปโปรไฟล์ของครู${editingTeacher.name}แล้ว`);
-			} else {
-				await app.runAction(() => app.uploadMyAvatar(file), 'อัปโหลดรูปโปรไฟล์แล้ว');
-			}
+			await app.runAction(() => app.uploadMyAvatar(file), 'อัปโหลดรูปโปรไฟล์แล้ว');
 		} finally {
 			isUploadingAvatar = false;
 			if (fileInput) fileInput.value = '';
@@ -122,16 +92,15 @@
 		if (isRemovingAvatar) return;
 		isRemovingAvatar = true;
 		try {
-			const ok = editingTeacher
-				? await app.runAction(() => app.removeTeacherAvatar(editingTeacher.id), `ลบรูปโปรไฟล์ของครู${editingTeacher.name}แล้ว`)
-				: await app.runAction(() => app.removeMyAvatar(), 'ลบรูปโปรไฟล์แล้ว');
-			if (ok) isRemoveModalOpen = false;
+			if (await app.runAction(() => app.removeMyAvatar(), 'ลบรูปโปรไฟล์แล้ว')) {
+				isRemoveModalOpen = false;
+			}
 		} finally {
 			isRemovingAvatar = false;
 		}
 	}
 
-	// ----- security modals (own profile) -----
+	// ----- security modals -----
 	let isChangePinOpen = $state(false);
 	let isChangePasswordOpen = $state(false);
 </script>
@@ -141,60 +110,22 @@
 {#if !app.user}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
 {:else}
-	<PageHeader
-		title={editingTeacher ? `โปรไฟล์ครู · ${editingTeacher.name}` : 'โปรไฟล์ส่วนตัว'}
-		subtitle={editingTeacher
-			? 'แก้ไขชื่อและรูปโปรไฟล์ของครูด้วยสิทธิ์ผู้ดูแลระบบ'
-			: 'จัดการชื่อที่แสดง รูปโปรไฟล์ และความปลอดภัยของบัญชีคุณ'}
-	/>
-
-	{#if app.role === 'admin'}
-		<section class="card mb-6 p-4 sm:p-5">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="flex items-center gap-2.5">
-					<span class="flex size-9 items-center justify-center rounded-lg bg-mark-50 text-mark-700"><Users size={18} /></span>
-					<div>
-						<p class="text-[15px] font-semibold text-ink">เลือกบัญชีที่ต้องการแก้ไข (สิทธิ์ผู้ดูแลระบบ)</p>
-						<p class="text-[13px] text-ink-faint">ผู้ดูแลสามารถแก้ชื่อและรูปโปรไฟล์ของตนเองหรือของครูทุกคนได้</p>
-					</div>
-				</div>
-				<select
-					aria-label="เลือกบัญชีที่ต้องการแก้ไข"
-					class="input w-full sm:w-72"
-					bind:value={targetKey}
-				>
-					<option value="self">บัญชีของฉัน ({app.user.name} · ผู้ดูแลระบบ)</option>
-					{#each app.teachers as teacher (teacher.id)}
-						<option value={teacher.id}>ครู {teacher.name}</option>
-					{/each}
-				</select>
-			</div>
-		</section>
-	{/if}
+	<PageHeader title="โปรไฟล์ส่วนตัว" subtitle="จัดการชื่อที่แสดง รูปโปรไฟล์ และความปลอดภัยของบัญชีคุณ" />
 
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 		<div class="space-y-6">
 			<!-- Display Name -->
 			<section class="card p-6">
 				<h2 class="text-[20px] font-semibold">ข้อมูลส่วนตัว</h2>
-				<p class="mt-1 text-[14px] text-ink-faint">
-					{editingTeacher ? 'ชื่อนี้จะแสดงในหน้าเข้าสู่ระบบครูและประวัติการเช็คชื่อ' : 'ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ'}
-				</p>
+				<p class="mt-1 text-[14px] text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
 
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
 					<div>
 						<label class="label" for="profile-name">ชื่อ - สกุล</label>
-						<input
-							id="profile-name"
-							class="input"
-							type="text"
-							maxlength={100}
-							required
-							bind:value={displayName}
-						/>
+						<input id="profile-name" class="input" type="text" maxlength={100} required bind:value={displayName} />
 					</div>
 
-					{#if isEditingOwnProfile && app.role === 'admin' && app.user.email}
+					{#if app.role === 'admin' && app.user.email}
 						<div>
 							<p class="label">อีเมลสำหรับเข้าสู่ระบบ</p>
 							<input class="input bg-page text-ink-soft" type="email" value={app.user.email} disabled />
@@ -223,7 +154,7 @@
 				<p class="mt-1 text-[14px] text-ink-faint">รองรับไฟล์ PNG, JPG หรือ WebP ขนาดไม่เกิน 2 MB (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
 
 				<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
-					<UserAvatar src={activeAvatarUrl} name={activeName} size="xl" />
+					<UserAvatar src={app.currentUserAvatarUrl} name={activeName} size="xl" />
 
 					<div class="min-w-0 flex-1 space-y-3">
 						<input
@@ -292,7 +223,7 @@
 		<aside class="space-y-6">
 			<section class="card p-6">
 				<div class="flex items-center gap-4">
-					<UserAvatar src={activeAvatarUrl} name={activeName} size="lg" />
+					<UserAvatar src={app.currentUserAvatarUrl} name={activeName} size="lg" />
 					<div class="min-w-0">
 						<p class="truncate font-display text-[20px] font-semibold text-ink">{activeName}</p>
 						<span class="chip mt-1 bg-mark-50 text-mark-700 ring-mark-400/40">{activeRoleLabel}</span>
@@ -311,29 +242,27 @@
 				{/if}
 			</section>
 
-			{#if isEditingOwnProfile}
-				<section class="card p-6">
-					<div class="flex items-center gap-2 text-[18px] font-semibold text-ink">
-						<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
-					</div>
-					<p class="mt-1 text-[14px] text-ink-faint">
-						{app.role === 'teacher'
-							? 'เมื่อเปลี่ยน PIN เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบทันที'
-							: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
-					</p>
-					<div class="mt-4">
-						{#if app.role === 'teacher'}
-							<button type="button" class="btn-ghost w-full" onclick={() => (isChangePinOpen = true)}>
-								<KeyRound size={16} />เปลี่ยน PIN
-							</button>
-						{:else}
-							<button type="button" class="btn-ghost w-full" onclick={() => (isChangePasswordOpen = true)}>
-								<KeyRound size={16} />เปลี่ยนรหัสผ่าน
-							</button>
-						{/if}
-					</div>
-				</section>
-			{/if}
+			<section class="card p-6">
+				<div class="flex items-center gap-2 text-[18px] font-semibold text-ink">
+					<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
+				</div>
+				<p class="mt-1 text-[14px] text-ink-faint">
+					{app.role === 'teacher'
+						? 'เมื่อเปลี่ยน PIN เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบทันที'
+						: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
+				</p>
+				<div class="mt-4">
+					{#if app.role === 'teacher'}
+						<button type="button" class="btn-ghost w-full" onclick={() => (isChangePinOpen = true)}>
+							<KeyRound size={16} />เปลี่ยน PIN
+						</button>
+					{:else}
+						<button type="button" class="btn-ghost w-full" onclick={() => (isChangePasswordOpen = true)}>
+							<KeyRound size={16} />เปลี่ยนรหัสผ่าน
+						</button>
+					{/if}
+				</div>
+			</section>
 		</aside>
 	</div>
 

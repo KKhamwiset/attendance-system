@@ -14,7 +14,10 @@ export const StudentModel = {
 		classroomId: t.Optional(t.String())
 	}),
 	createBody: studentBase,
-	updateBody: t.Partial(studentBase)
+	updateBody: t.Partial(studentBase),
+	uploadAvatarBody: t.Object({
+		file: t.File({ maxSize: '2m' })
+	})
 };
 
 export type CreateStudentInput = (typeof StudentModel.createBody)['static'];

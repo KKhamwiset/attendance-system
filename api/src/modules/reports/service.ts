@@ -1,5 +1,5 @@
 import { prisma, toDateKey, toDbDate } from '../../shared/db';
-import { sessionInclude, toApiStatus, toSessionDto } from '../../shared/mappers';
+import { sessionInclude, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
 
 export abstract class ReportService {
 	static async search(rawQuery: string) {
@@ -19,14 +19,14 @@ export abstract class ReportService {
 						]
 					}))
 				},
-				include: { classroom: { select: { name: true } } },
+				select: { ...studentSelect, classroom: { select: { name: true } } },
 				orderBy: [{ classroomId: 'asc' }, { number: 'asc' }],
 				take: 30
 			}),
 			prisma.classroom.findMany({ where: { name: { contains: roomSearch } }, orderBy: { name: 'asc' }, take: 20 })
 		]);
 		return {
-			students: students.map(({ classroom, ...student }) => ({ ...student, classroomName: classroom.name })),
+			students: students.map(({ classroom, ...student }) => ({ ...toStudentDto(student), classroomName: classroom.name })),
 			classrooms: classrooms.map((classroom) => ({ id: classroom.id, name: classroom.name, room: classroom.room }))
 		};
 	}
@@ -71,7 +71,7 @@ export abstract class ReportService {
 	static async getStudentReport(studentId: string, fromDate: string, toDate: string) {
 		const student = await prisma.student.findUniqueOrThrow({
 			where: { id: studentId },
-			include: { classroom: { select: { id: true, name: true, room: true } } }
+			select: { ...studentSelect, classroom: { select: { id: true, name: true, room: true } } }
 		});
 		const attendance = await prisma.attendance.findMany({
 			where: { studentId: student.id, session: { date: { gte: toDbDate(fromDate), lte: toDbDate(toDate) } } },
@@ -80,7 +80,7 @@ export abstract class ReportService {
 		});
 		const { classroom, ...studentFields } = student;
 		return {
-			student: { ...studentFields, classroom },
+			student: { ...toStudentDto(studentFields), classroom },
 			records: attendance.map((record) => ({
 				date: toDateKey(record.session.date),
 				period: record.session.period,
@@ -93,7 +93,7 @@ export abstract class ReportService {
 	static async getClassroomReport(classroomId: string, dateKey: string) {
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } });
 		const [students, sessions] = await Promise.all([
-			prisma.student.findMany({ where: { classroomId: classroom.id }, orderBy: { number: 'asc' } }),
+			prisma.student.findMany({ where: { classroomId: classroom.id }, select: studentSelect, orderBy: { number: 'asc' } }),
 			prisma.attendanceSession.findMany({
 				where: { classroomId: classroom.id, date: toDbDate(dateKey) },
 				include: sessionInclude,
@@ -102,7 +102,7 @@ export abstract class ReportService {
 		]);
 		return {
 			classroom: { id: classroom.id, name: classroom.name, room: classroom.room, grade: classroom.grade },
-			students,
+			students: students.map(toStudentDto),
 			sessions: sessions.map(toSessionDto)
 		};
 	}

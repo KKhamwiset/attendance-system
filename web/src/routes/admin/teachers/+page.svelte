@@ -112,7 +112,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th">ครู</th><th class="th">PIN</th><th class="th">ครูประจำชั้น</th><th class="th w-32"></th></tr>
+				<tr><th class="th">ครู</th><th class="th">PIN</th><th class="th">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each app.teachers as teacher (teacher.id)}
@@ -139,28 +139,34 @@
 							</div>
 						</td>
 						<td class="td">
-							<div class="flex justify-end gap-1">
+							<div class="flex justify-end gap-1.5">
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
+									type="button"
+									class="btn-row"
 									onclick={() => openSetPin(teacher)}
-									aria-label="ตั้ง PIN"
-									title="ตั้ง PIN"><KeyRound size={19} /></button
+									aria-label="ตั้ง PIN ของครู {teacher.name}"
 								>
+									<KeyRound size={15} />ตั้ง PIN
+								</button>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
+									type="button"
+									class="btn-row"
 									onclick={() => openEditTeacher(teacher)}
-									aria-label="แก้ไข"
-									title="แก้ไข"><Pencil size={19} /></button
+									aria-label="แก้ไขข้อมูลครู {teacher.name}"
 								>
+									<Pencil size={15} />แก้ไข
+								</button>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
-									aria-label="ลบ"
-									title="ลบ"
+									type="button"
+									class="btn-row-danger"
+									aria-label="ลบครู {teacher.name}"
 									onclick={() => {
 										teacherToDelete = teacher;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={19} /></button
+									}}
 								>
+									<Trash2 size={15} />ลบ
+								</button>
 							</div>
 						</td>
 					</tr>
@@ -189,19 +195,12 @@
 						onchange={handleTeacherAvatarChange}
 					/>
 					<div class="flex flex-wrap gap-2">
-						<button type="button" class="btn-ghost h-9 px-3 text-[13px]" disabled={isUpdatingAvatar} onclick={() => avatarFileInput?.click()}>
+						<button type="button" class="btn-row" disabled={isUpdatingAvatar} onclick={() => avatarFileInput?.click()}>
 							{#if isUpdatingAvatar}<LoaderCircle size={14} class="animate-spin" />{:else}<Upload size={14} />{/if}
 							{editingTeacherRecord.hasAvatar ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
 						</button>
 						{#if editingTeacherRecord.hasAvatar}
-							<button
-								type="button"
-								class="btn h-9 border border-red-200 bg-white px-3 text-[13px] text-red-700 hover:bg-red-50"
-								disabled={isUpdatingAvatar}
-								onclick={removeEditingTeacherAvatar}
-							>
-								ลบรูป
-							</button>
+							<button type="button" class="btn-row-danger" disabled={isUpdatingAvatar} onclick={removeEditingTeacherAvatar}>ลบรูป</button>
 						{/if}
 					</div>
 				</div>

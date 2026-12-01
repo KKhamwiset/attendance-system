@@ -131,6 +131,13 @@
 @utility btn-danger {
 	@apply btn bg-red-600 text-white hover:bg-red-700;
 }
+/* compact table-row actions with explicit icon + text label so users never have to guess */
+@utility btn-row {
+	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-white px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-brand-200 hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-row-danger {
+	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
+}
 @utility input {
 	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
 }

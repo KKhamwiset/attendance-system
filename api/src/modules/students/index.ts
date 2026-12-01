@@ -16,4 +16,8 @@ export const studentController = new Elysia({ prefix: '/students' })
 	)
 	.post('/', ({ user, body }) => StudentService.create(user, body), { body: StudentModel.createBody })
 	.patch('/:id', ({ user, params, body }) => StudentService.update(user, params.id, body), { body: StudentModel.updateBody })
+	.put('/:id/avatar', ({ user, params, body }) => StudentService.uploadAvatar(user, params.id, body.file), {
+		body: StudentModel.uploadAvatarBody
+	})
+	.delete('/:id/avatar', ({ user, params }) => StudentService.removeAvatar(user, params.id))
 	.delete('/:id', ({ user, params }) => StudentService.remove(user, params.id));

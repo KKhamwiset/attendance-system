@@ -58,7 +58,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th w-40">รหัสวิชา</th><th class="th">ชื่อวิชา</th><th class="th w-24"></th></tr>
+				<tr><th class="th w-40">รหัสวิชา</th><th class="th">ชื่อวิชา</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each gradeSubjects as subject (subject.id)}
@@ -66,21 +66,21 @@
 						<td class="td mono font-medium text-ink">{subject.code}</td>
 						<td class="td text-ink-soft">{subject.name}</td>
 						<td class="td">
-							<div class="flex justify-end gap-1">
+							<div class="flex justify-end gap-1.5">
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
+									type="button"
+									class="btn-row"
 									onclick={() => openEditSubject(subject)}
-									aria-label="แก้ไข"
-									title="แก้ไข"><Pencil size={19} /></button
+									aria-label="แก้ไขวิชา {subject.code}"><Pencil size={15} />แก้ไข</button
 								>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
-									aria-label="ลบ"
-									title="ลบ"
+									type="button"
+									class="btn-row-danger"
+									aria-label="ลบวิชา {subject.code}"
 									onclick={() => {
 										subjectToDelete = subject;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={19} /></button
+									}}><Trash2 size={15} />ลบ</button
 								>
 							</div>
 						</td>

@@ -85,27 +85,26 @@
 						<p class="text-[17px] font-semibold text-ink">{classroom.name}</p>
 						<p class="mt-0.5 text-[14px] text-ink-soft">{classroom.room}</p>
 					</div>
-					<div class="flex shrink-0 items-center gap-0.5">
+					<div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
 						<a
 							href="/admin/rooms/{classroom.id}"
-							class="flex size-11 items-center justify-center rounded-lg text-ink-faint hover:bg-page hover:text-ink-soft"
-							title="จัดการรายชื่อนักเรียน"
-							aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={19} /></a
+							class="btn-row"
+							aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} />นักเรียน</a
 						>
 						<button
-							class="flex size-11 items-center justify-center rounded-lg text-ink-faint hover:bg-page hover:text-ink-soft"
+							type="button"
+							class="btn-row"
 							onclick={() => openEditClassroom(classroom)}
-							title="แก้ไข"
-							aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={19} /></button
+							aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} />แก้ไข</button
 						>
 						<button
-							class="flex size-11 items-center justify-center rounded-lg text-ink-faint hover:bg-red-50 hover:text-red-600"
-							title="ลบ"
+							type="button"
+							class="btn-row-danger"
 							aria-label="ลบห้อง {classroom.name}"
 							onclick={() => {
 								classroomToDelete = classroom;
 								isDeleteModalOpen = true;
-							}}><Trash2 size={19} /></button
+							}}><Trash2 size={15} />ลบ</button
 						>
 					</div>
 				</div>
@@ -131,7 +130,7 @@
 	<div class="hidden overflow-x-auto sm:block">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th whitespace-nowrap">ห้อง</th><th class="th whitespace-nowrap">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th whitespace-nowrap">นักเรียน</th><th class="th w-32"></th></tr>
+				<tr><th class="th whitespace-nowrap">ห้อง</th><th class="th whitespace-nowrap">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th whitespace-nowrap">นักเรียน</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each filteredClassrooms as classroom (classroom.id)}
@@ -152,27 +151,26 @@
 							<a href="/admin/rooms/{classroom.id}" class="text-brand-600 hover:underline">{app.getStudentsInClassroom(classroom.id).length} คน</a>
 						</td>
 						<td class="td">
-							<div class="flex justify-end gap-1">
+							<div class="flex justify-end gap-1.5">
 								<a
 									href="/admin/rooms/{classroom.id}"
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
-									title="จัดการรายชื่อนักเรียน"
-									aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={19} /></a
+									class="btn-row"
+									aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} />นักเรียน</a
 								>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
+									type="button"
+									class="btn-row"
 									onclick={() => openEditClassroom(classroom)}
-									title="แก้ไข"
-									aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={19} /></button
+									aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} />แก้ไข</button
 								>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
-									title="ลบ"
+									type="button"
+									class="btn-row-danger"
 									aria-label="ลบห้อง {classroom.name}"
 									onclick={() => {
 										classroomToDelete = classroom;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={19} /></button
+									}}><Trash2 size={15} />ลบ</button
 								>
 							</div>
 						</td>

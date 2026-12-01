@@ -63,7 +63,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th w-24">คาบ</th><th class="th">เวลา</th><th class="th">ความยาว</th><th class="th w-28"></th></tr>
+				<tr><th class="th w-24">คาบ</th><th class="th">เวลา</th><th class="th">ความยาว</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody>
 				{#each sortedPeriods as period, index (period.number)}
@@ -86,22 +86,26 @@
 						</td>
 						<td class="td text-ink-soft">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
 						<td class="td">
-							<div class="flex justify-end gap-1">
+							<div class="flex justify-end gap-1.5">
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink"
+									type="button"
+									class="btn-row"
 									onclick={() => openEditPeriod(period)}
 									aria-label="แก้ไขคาบ {period.number}"
-									title="แก้ไข"><Pencil size={19} /></button
 								>
+									<Pencil size={15} />แก้ไข
+								</button>
 								<button
-									class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
+									type="button"
+									class="btn-row-danger"
 									aria-label="ลบคาบ {period.number}"
-									title="ลบ"
 									onclick={() => {
 										periodToDelete = period;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={19} /></button
+									}}
 								>
+									<Trash2 size={15} />ลบ
+								</button>
 							</div>
 						</td>
 					</tr>

@@ -48,8 +48,9 @@
 			try {
 				localStorage.setItem(LAST_TEACHER_STORAGE_KEY, selectedTeacher.id);
 			} catch {}
-			app.showToast(`ยินดีต้อนรับ ครู${app.user?.name}`);
-			goto('/teacher');
+			const welcomeName = app.user?.name ?? selectedTeacher.name;
+			await goto('/teacher');
+			app.showToast(`ยินดีต้อนรับ ครู${welcomeName}`);
 		} catch (error) {
 			errorMessage = (error as Error).message;
 			pin = '';

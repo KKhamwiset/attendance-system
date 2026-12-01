@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { app, getFullName, type Student } from '#lib/store.svelte.js';
 	import Modal from './Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft } from '@lucide/svelte';
+	import UserAvatar from './UserAvatar.svelte';
+	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft, Upload, LoaderCircle } from '@lucide/svelte';
 
 	let { classroomId, backHref }: { classroomId: string; backHref: string } = $props();
 
@@ -15,6 +16,44 @@
 	// Add / edit student
 	let isStudentModalOpen = $state(false);
 	let studentForm = $state<Omit<Student, 'id'> & { id?: string }>(createEmptyStudent());
+	let studentAvatarInput = $state<HTMLInputElement>();
+	let isUpdatingStudentAvatar = $state(false);
+	const editingStudentRecord = $derived(studentForm.id ? roster.find((student) => student.id === studentForm.id) : undefined);
+
+	async function handleStudentAvatarChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		const studentId = studentForm.id;
+		if (!file || !studentId || isUpdatingStudentAvatar) return;
+		if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+			app.showToast('รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP', 'error');
+			input.value = '';
+			return;
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			app.showToast('ขนาดไฟล์ต้องไม่เกิน 2 MB', 'error');
+			input.value = '';
+			return;
+		}
+		isUpdatingStudentAvatar = true;
+		try {
+			await app.runAction(() => app.uploadStudentAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
+		} finally {
+			isUpdatingStudentAvatar = false;
+			input.value = '';
+		}
+	}
+
+	async function removeEditingStudentAvatar() {
+		const studentId = studentForm.id;
+		if (!studentId || isUpdatingStudentAvatar) return;
+		isUpdatingStudentAvatar = true;
+		try {
+			await app.runAction(() => app.removeStudentAvatar(studentId), 'ลบรูปนักเรียนแล้ว');
+		} finally {
+			isUpdatingStudentAvatar = false;
+		}
+	}
 	function createEmptyStudent() {
 		return { code: '', number: (roster?.length ?? 0) + 1, prefix: 'นาย', firstName: '', lastName: '', classroomId };
 	}
@@ -94,29 +133,40 @@
 		<div class="overflow-x-auto">
 			<table class="w-full">
 				<thead>
-					<tr><th class="th w-1 whitespace-nowrap">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th w-28"></th></tr>
+					<tr><th class="th w-1 whitespace-nowrap">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th text-right">จัดการ</th></tr>
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each filteredRoster as student (student.id)}
 						<tr class="group hover:bg-page/70">
 							<td class="td mono text-ink-faint">{student.number}</td>
 							<td class="td mono text-ink-faint">{student.code}</td>
-							<td class="td font-medium text-ink">{getFullName(student)}</td>
 							<td class="td">
-								<div class="flex justify-end gap-1">
+								<div class="flex items-center gap-3">
+									<UserAvatar src={app.getAvatarUrl('STUDENT', student.id, student.hasAvatar)} name={student.firstName} size="sm" />
+									<span class="font-medium text-ink">{getFullName(student)}</span>
+								</div>
+							</td>
+							<td class="td">
+								<div class="flex justify-end gap-1.5">
 									<button
-										class="rounded-lg p-2.5 text-ink-faint hover:bg-page hover:text-ink-soft"
+										type="button"
+										class="btn-row"
 										onclick={() => openEditStudent(student)}
-										aria-label="แก้ไข"><Pencil size={19} /></button
+										aria-label="แก้ไขข้อมูล {getFullName(student)}"
 									>
+										<Pencil size={15} />แก้ไข
+									</button>
 									<button
-										class="rounded-lg p-2.5 text-ink-faint hover:bg-red-50 hover:text-red-600"
+										type="button"
+										class="btn-row-danger"
 										onclick={() => {
 											studentToDelete = student;
 											isDeleteModalOpen = true;
 										}}
-										aria-label="ลบ"><Trash2 size={19} /></button
+										aria-label="ลบ {getFullName(student)}"
 									>
+										<Trash2 size={15} />ลบ
+									</button>
 								</div>
 							</td>
 						</tr>
@@ -129,6 +179,46 @@
 	</div>
 
 	<Modal bind:open={isStudentModalOpen} title={studentForm.id ? 'แก้ไขข้อมูลนักเรียน' : 'เพิ่มนักเรียน'}>
+		{#if editingStudentRecord}
+			<div class="mb-4 flex items-center gap-4 rounded-xl border border-line bg-page/50 p-3">
+				<UserAvatar
+					src={app.getAvatarUrl('STUDENT', editingStudentRecord.id, editingStudentRecord.hasAvatar)}
+					name={editingStudentRecord.firstName}
+					size="lg"
+				/>
+				<div class="min-w-0 flex-1 space-y-2">
+					<p class="text-[14px] font-medium text-ink">รูปโปรไฟล์นักเรียน</p>
+					<input
+						bind:this={studentAvatarInput}
+						type="file"
+						accept="image/png,image/jpeg,image/webp"
+						class="hidden"
+						onchange={handleStudentAvatarChange}
+					/>
+					<div class="flex flex-wrap gap-2">
+						<button
+							type="button"
+							class="btn-row"
+							disabled={isUpdatingStudentAvatar}
+							onclick={() => studentAvatarInput?.click()}
+						>
+							{#if isUpdatingStudentAvatar}<LoaderCircle size={14} class="animate-spin" />{:else}<Upload size={14} />{/if}
+							{editingStudentRecord.hasAvatar ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
+						</button>
+						{#if editingStudentRecord.hasAvatar}
+							<button
+								type="button"
+								class="btn-row-danger"
+								disabled={isUpdatingStudentAvatar}
+								onclick={removeEditingStudentAvatar}
+							>
+								ลบรูป
+							</button>
+						{/if}
+					</div>
+				</div>
+			</div>
+		{/if}
 		<div class="grid grid-cols-6 gap-4">
 			<div class="col-span-3">
 				<label class="label" for="student-code">รหัสนักเรียน</label><input id="student-code" class="input" bind:value={studentForm.code} placeholder="66xxx" />

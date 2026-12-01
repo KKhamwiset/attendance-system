@@ -103,11 +103,12 @@
 		if (isLoggingOut) return;
 		isLoggingOut = true;
 		try {
-			await app.logout();
 			isLogoutModalOpen = false;
 			isMobileNavOpen = false;
+			// Leave protected routes (/admin, /teacher, /profile) before clearing the user so no Forbidden/login gate flashes.
+			if (page.url.pathname !== '/') await goto('/');
+			await app.logout();
 			app.showToast('ออกจากระบบแล้ว');
-			goto('/');
 		} finally {
 			isLoggingOut = false;
 		}

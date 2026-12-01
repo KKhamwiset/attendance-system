@@ -59,15 +59,17 @@ model Classroom {
 }
 
 model Student {
-  id          String       @id @default(cuid())
-  code        String       @unique
-  number      Int
-  prefix      String
-  firstName   String
-  lastName    String
-  classroomId String
-  classroom   Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  attendance  Attendance[]
+  id             String       @id @default(cuid())
+  code           String       @unique
+  number         Int
+  prefix         String
+  firstName      String
+  lastName       String
+  avatar         Bytes?
+  avatarMimeType String?
+  classroomId    String
+  classroom      Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  attendance     Attendance[]
 
   @@index([classroomId])
 }

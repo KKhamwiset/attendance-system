@@ -102,4 +102,13 @@ export abstract class ProfileService {
 		if (!teacher?.avatar || !teacher.avatarMimeType) throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
 		return { bytes: new Uint8Array(teacher.avatar), mimeType: teacher.avatarMimeType };
 	}
+
+	static async getStudentAvatar(id: string) {
+		const student = await prisma.student.findUnique({
+			where: { id },
+			select: { avatar: true, avatarMimeType: true }
+		});
+		if (!student?.avatar || !student.avatarMimeType) throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		return { bytes: new Uint8Array(student.avatar), mimeType: student.avatarMimeType };
+	}
 }

@@ -5,6 +5,36 @@ import { toDateKey } from './db';
 export const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
 export const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
 export const teacherSelect = { id: true, name: true, pinHash: true, pinLockedUntil: true, avatarMimeType: true } as const;
+export const studentSelect = {
+	id: true,
+	code: true,
+	number: true,
+	prefix: true,
+	firstName: true,
+	lastName: true,
+	classroomId: true,
+	avatarMimeType: true
+} as const;
+
+export const toStudentDto = (student: {
+	id: string;
+	code: string;
+	number: number;
+	prefix: string;
+	firstName: string;
+	lastName: string;
+	classroomId: string;
+	avatarMimeType: string | null;
+}) => ({
+	id: student.id,
+	code: student.code,
+	number: student.number,
+	prefix: student.prefix,
+	firstName: student.firstName,
+	lastName: student.lastName,
+	classroomId: student.classroomId,
+	hasAvatar: Boolean(student.avatarMimeType)
+});
 
 /** Public: id + name + avatar flag (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */
 export const toTeacherDto = (

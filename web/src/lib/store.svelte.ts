@@ -27,6 +27,7 @@ export interface Student {
 	firstName: string;
 	lastName: string;
 	classroomId: string;
+	hasAvatar?: boolean;
 }
 /** A subject of a grade level (ม.1–ม.6); suggestions for the attendance subject code. */
 export interface Subject {
@@ -141,9 +142,9 @@ class AppState {
 	get schoolLogoUrl() {
 		return this.school.hasLogo ? `/api/school/logo?v=${this.schoolLogoVersion}` : null;
 	}
-	getAvatarUrl(role: 'ADMIN' | 'TEACHER', id: string | null | undefined, hasAvatar?: boolean) {
+	getAvatarUrl(role: 'ADMIN' | 'TEACHER' | 'STUDENT', id: string | null | undefined, hasAvatar?: boolean) {
 		if (!id || !hasAvatar) return null;
-		const kind = role === 'ADMIN' ? 'admin' : 'teacher';
+		const kind = role === 'ADMIN' ? 'admin' : role === 'TEACHER' ? 'teacher' : 'student';
 		const version = this.avatarVersions[`${kind}:${id}`] ?? this.initialAvatarVersion;
 		return `/api/profile/avatar/${kind}/${id}?v=${version}`;
 	}
@@ -200,26 +201,30 @@ class AppState {
 			this.isReady = true;
 		}
 	}
-	async loadAll() {
+	async loadAll(activeUser: AuthUser | null = this.user) {
 		const [schedule, periods, school] = await Promise.all([
 			this.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule'),
 			this.request<Period[]>('/periods'),
 			this.request<SchoolInfo>('/school')
 		]);
-		this.teachers = schedule.teachers;
-		this.classrooms = schedule.classrooms;
-		this.periods = periods;
-		this.school = school;
-		if (this.user) {
+		if (activeUser) {
 			const [students, sessions, subjects] = await Promise.all([
 				this.request<Student[]>('/students'),
 				this.request<AttendanceSession[]>(`/attendance?date=${TODAY_KEY}`),
 				this.request<Subject[]>('/subjects')
 			]);
+			this.teachers = schedule.teachers;
+			this.classrooms = schedule.classrooms;
+			this.periods = periods;
+			this.school = school;
 			this.students = students;
 			this.sessions = sessions;
 			this.subjects = subjects;
 		} else {
+			this.teachers = schedule.teachers;
+			this.classrooms = schedule.classrooms;
+			this.periods = periods;
+			this.school = school;
 			this.students = [];
 			this.sessions = [];
 			this.subjects = [];
@@ -249,12 +254,14 @@ class AppState {
 	}
 	private async startSession(token: string) {
 		this.setToken(token);
-		this.user = await this.request<AuthUser>('/auth/me');
-		await this.loadAll();
+		const signedInUser = await this.request<AuthUser>('/auth/me');
+		await this.loadAll(signedInUser);
+		// Commit user only after all session data is loaded so protected pages never flash empty.
+		this.user = signedInUser;
 	}
 	async logout() {
 		this.setToken(null);
-		await this.loadAll();
+		await this.loadAll(null);
 	}
 
 	// ---------- lookups ----------
@@ -310,7 +317,7 @@ class AppState {
 		this.sessions = [...this.sessions.filter((session) => session.id !== savedSession.id), savedSession];
 	}
 	async upsertStudent(student: Omit<Student, 'id'> & { id?: string }) {
-		const { id, ...studentFields } = student;
+		const { id, hasAvatar: _hasAvatar, ...studentFields } = student;
 		const savedStudent = await this.request<Student>(id ? `/students/${id}` : '/students', {
 			method: id ? 'PATCH' : 'POST',
 			body: studentFields
@@ -318,6 +325,20 @@ class AppState {
 		const index = this.students.findIndex((existing) => existing.id === savedStudent.id);
 		if (index >= 0) this.students[index] = savedStudent;
 		else this.students.push(savedStudent);
+		return savedStudent;
+	}
+	async uploadStudentAvatar(studentId: string, file: File) {
+		const savedStudent = await this.uploadFile<Student>(`/students/${studentId}/avatar`, file);
+		const index = this.students.findIndex((existing) => existing.id === savedStudent.id);
+		if (index >= 0) this.students[index] = savedStudent;
+		else this.students.push(savedStudent);
+		this.avatarVersions[`student:${studentId}`] = Date.now();
+	}
+	async removeStudentAvatar(studentId: string) {
+		const savedStudent = await this.request<Student>(`/students/${studentId}/avatar`, { method: 'DELETE' });
+		const index = this.students.findIndex((existing) => existing.id === savedStudent.id);
+		if (index >= 0) this.students[index] = savedStudent;
+		this.avatarVersions[`student:${studentId}`] = Date.now();
 	}
 	async deleteStudent(id: string) {
 		await this.request(`/students/${id}`, { method: 'DELETE' });

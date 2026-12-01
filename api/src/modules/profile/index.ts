@@ -24,4 +24,10 @@ export const profileController = new Elysia({ prefix: '/profile' })
 		return new Response(bytes, {
 			headers: { 'content-type': mimeType, 'cache-control': 'public, max-age=3600' }
 		});
+	})
+	.get('/avatar/student/:id', async ({ params }) => {
+		const { bytes, mimeType } = await ProfileService.getStudentAvatar(params.id);
+		return new Response(bytes, {
+			headers: { 'content-type': mimeType, 'cache-control': 'public, max-age=3600' }
+		});
 	});
