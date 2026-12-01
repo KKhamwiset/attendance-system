@@ -37,6 +37,25 @@
 	--color-mark-500: #cc848b;
 	--color-mark-700: #7a3b41;
 
+	/* attendance status — soft hues that sit with the rose palette (validated: CVD ΔE ≥ 9, normal ΔE ≥ 16).
+	   base = chart marks & dots, 50/100 = tints, ink = text on tints */
+	--color-present: #5cba8d;
+	--color-present-50: #eaf6ef;
+	--color-present-100: #d4eee0;
+	--color-present-ink: #1f6a47;
+	--color-late: #dba43a;
+	--color-late-50: #fcf4e1;
+	--color-late-100: #f7e5bc;
+	--color-late-ink: #7d560a;
+	--color-absent: #e2626f;
+	--color-absent-50: #fdedef;
+	--color-absent-100: #f9d6da;
+	--color-absent-ink: #a42d3c;
+	--color-leave: #5c9fe3;
+	--color-leave-50: #eaf2fc;
+	--color-leave-100: #d3e4f8;
+	--color-leave-ink: #285f9e;
+
 	/* neutrals (neutral #FBF4F2) */
 	--color-page: #fbf4f2;
 	--color-line: #efe0df;
@@ -174,7 +193,7 @@
 }
 /* Loaded content settles in where the skeleton was. */
 @utility reveal {
-	animation: reveal 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: reveal 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes reveal {
 	from {
@@ -185,7 +204,7 @@
 /* Chart marks: bars rise from the baseline, donut segments draw around the ring. */
 @utility bar-rise {
 	transform-origin: bottom;
-	animation: bar-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: bar-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes bar-rise {
 	from {
@@ -193,7 +212,7 @@
 	}
 }
 @utility ring-draw {
-	animation: ring-draw 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: ring-draw 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes ring-draw {
 	from {

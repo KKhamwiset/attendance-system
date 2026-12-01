@@ -13,6 +13,7 @@
 		type ClassroomReport
 	} from '#lib/store.svelte.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
 
 	// ?date=YYYY-MM-DD opens a given day (links from the home page's status board).
@@ -72,7 +73,7 @@
 				aria-label="วันก่อนหน้า"
 				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={18} /></button
 			>
-			<input type="date" class="input w-auto text-[15px]" aria-label="เลือกวันที่" max={TODAY_KEY} bind:value={selectedDate} />
+			<DatePicker bind:value={selectedDate} label="เลือกวันที่" />
 			<button
 				class="btn-ghost w-11 px-0"
 				aria-label="วันถัดไป"

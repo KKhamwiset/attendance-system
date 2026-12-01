@@ -5,7 +5,7 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { app, formatThaiDate, TODAY } from '#lib/store.svelte.js';
+	import { app } from '#lib/store.svelte.js';
 	import {
 		ClipboardCheck,
 		LayoutDashboard,
@@ -25,6 +25,7 @@
 		Clock
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import TodayHeader from '#lib/components/TodayHeader.svelte';
 	import PageSkeleton, { getSkeletonVariant } from '#lib/components/PageSkeleton.svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
@@ -284,9 +285,7 @@
 					>
 						<Menu size={22} />
 					</button>
-					<p class="flex items-center gap-2 text-[16px] text-ink-soft">
-						<span class="size-2 rounded-full bg-mark-400"></span>{formatThaiDate(TODAY)}
-					</p>
+					<TodayHeader />
 				</div>
 			</header>
 			<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8">
@@ -300,7 +299,7 @@
 <div class="fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
 	{#each app.toasts as toast (toast.id)}
 		<div class="flex items-center gap-2.5 rounded-lg bg-brand-900 px-4 py-3 text-[15px] text-white shadow-lg">
-			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-emerald-300" />{:else}<CircleAlert size={17} class="text-red-300" />{/if}
+			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-present-100" />{:else}<CircleAlert size={17} class="text-red-300" />{/if}
 			{toast.message}
 		</div>
 	{/each}

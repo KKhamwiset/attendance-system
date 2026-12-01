@@ -15,6 +15,7 @@
 	} from '#lib/store.svelte.js';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { ArrowLeft, DoorOpen, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
@@ -125,9 +126,9 @@
 				{/each}
 			</div>
 			<span class="flex flex-wrap items-center gap-2 text-[15px] text-ink-faint sm:ml-1">
-				<input type="date" class="input w-auto py-0 text-[15px]" aria-label="ตั้งแต่วันที่" max={TODAY_KEY} bind:value={fromDate} />
+				<DatePicker bind:value={fromDate} max={toDate} label="ตั้งแต่วันที่" align="left" />
 				ถึง
-				<input type="date" class="input w-auto py-0 text-[15px]" aria-label="ถึงวันที่" max={TODAY_KEY} bind:value={toDate} />
+				<DatePicker bind:value={toDate} min={fromDate} label="ถึงวันที่" />
 			</span>
 			{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 		</div>

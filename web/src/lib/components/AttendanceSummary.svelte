@@ -239,13 +239,13 @@
 						{#each breakdownRows as row (row.key)}
 							{@const isLowest = lowestRate !== null && row.rate === lowestRate}
 							<button
-								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest ? 'border-red-200 bg-red-50/40' : 'border-line'}"
+								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest ? 'border-absent/40 bg-absent-50/60' : 'border-line'}"
 								onclick={() => (scope = row.scopeValue!)}
 								title="ดู{scope === 'all' ? 'ระดับ' : 'ห้อง'} {row.label}"
 							>
 								<span class="font-display text-[18px] font-semibold text-ink">{row.label}</span>
 								<StatusDonut counts={row.counts} size={120} showLegend={false} />
-								<span class="text-[14px] {isLowest ? 'text-red-700' : 'text-ink-faint'}">ขาด {row.counts.absent} ครั้ง</span>
+								<span class="text-[14px] {isLowest ? 'text-absent-ink' : 'text-ink-faint'}">ขาด {row.counts.absent} ครั้ง</span>
 							</button>
 						{/each}
 					</div>

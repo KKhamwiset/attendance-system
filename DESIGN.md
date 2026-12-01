@@ -176,7 +176,7 @@ Every proportion is sized for real classroom ergonomics across phones, tablets, 
 - dusty rose (`#d89aa0`) with dark wine ink (`#3b1f22`) exclusively marks active location, current period, and primary actions.
 - High-legibility classroom scale: `16px` Thai body copy with relaxed `1.625` line height and `44px` control heights across every interactive primitive.
 - Wine (`#8c474e`) handles structural selection (active periods, active tab badges, links, focus outlines) without competing with rose CTAs.
-- Semantic four-status attendance encoding (emerald present, amber late, red absent, sky leave) paired with subtle row tints and tabular figures.
+- Semantic four-status attendance encoding (soft green present, soft yellow late, soft red absent, soft blue leave) paired with subtle row tints and tabular figures.
 
 ## Colors
 
@@ -224,7 +224,7 @@ A grounded deep-wine and warm-neutral palette punctuated by high-contrast dusty 
 
 **The Dark-On-Rose Rule.** Never place white text on Dusty Rose (`#d89aa0` or `#cc848b`). Always pair rose fills with Wine Ink (`#3b1f22`) text and icons at `600` weight.
 
-**The Four-Status Signal Rule.** Attendance states always map to the same four hues across toggles, dots, proportional bars, and report cells: Emerald (`มา`), Amber (`สาย`), Red (`ขาด`), and Sky (`ลา`). Never swap or reuse these hues for unrelated categories inside attendance views.
+**The Four-Status Signal Rule.** Attendance states always map to the same four hues across toggles, dots, proportional bars, and report cells: soft Green `#5cba8d` (`มา`), soft Yellow `#dba43a` (`สาย`), soft Red `#e2626f` (`ขาด`), and soft Blue `#5c9fe3` (`ลา`) — tokens `present`/`late`/`absent`/`leave` with `-50`/`-100` tints and `-ink` text. Never swap or reuse these hues for unrelated categories inside attendance views.
 
 ## Typography
 
@@ -350,4 +350,4 @@ The signature classroom workflow uniting period selection, fast roll call, and l
 - **Don't** shrink operational controls below `44px` height or body/roster text back to the rejected `13–14px` pale-gray SaaS density.
 - **Don't** render the dark sidebar rail on public guest report pages; keep public lookup frictionless with the `72px` top bar and `1100px` reading container.
 - **Don't** mix raw un-tokenized cool-slate grays (`slate-300`) or navy-tinted shadows (`rgba(20,38,64,...)`) into the deep-wine neutral system — stick to the `ink`, `line`, and `rgba(74,35,39,...)` scale.
-- **Don't** reassign the four semantic attendance hues (emerald, amber, red, sky) to arbitrary decorative tags inside roll-call or report views.
+- **Don't** reassign the four semantic attendance hues (present, late, absent, leave) to arbitrary decorative tags inside roll-call or report views.

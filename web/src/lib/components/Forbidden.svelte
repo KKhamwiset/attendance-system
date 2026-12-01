@@ -5,7 +5,7 @@
 </script>
 
 <div class="card mx-auto mt-16 max-w-md p-8 text-center">
-	<div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+	<div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-late-50 text-late-ink">
 		<ShieldAlert size={24} />
 	</div>
 	<h2 class="text-[18px] font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>

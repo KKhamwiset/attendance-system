@@ -8,12 +8,12 @@
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
-		present: 'bg-emerald-600 text-white',
-		late: 'bg-mark-400 text-ink font-semibold',
-		absent: 'bg-red-600 text-white',
-		leave: 'bg-sky-600 text-white'
+		present: 'bg-present-100 text-present-ink ring-2 ring-present ring-inset font-semibold',
+		late: 'bg-late-100 text-late-ink ring-2 ring-late ring-inset font-semibold',
+		absent: 'bg-absent-100 text-absent-ink ring-2 ring-absent ring-inset font-semibold',
+		leave: 'bg-leave-100 text-leave-ink ring-2 ring-leave ring-inset font-semibold'
 	};
-	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-red-50/50', late: 'bg-mark-50/60', leave: 'bg-sky-50/50' };
+	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-absent-50/70', late: 'bg-late-50/70', leave: 'bg-leave-50/70' };
 	const currentPeriodNumber = getCurrentPeriod();
 
 	const classroomId = $derived(page.url.searchParams.get('room') ?? '');
@@ -110,7 +110,7 @@
 					</p>
 				</div>
 				{#if savedSession && !hasUnsavedChanges}
-					<span class="chip bg-emerald-50 text-emerald-700 ring-emerald-200"
+					<span class="chip bg-present-50 text-present-ink ring-present/40"
 						><CircleCheck size={12} />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</span
 					>
 				{:else if hasUnsavedChanges}
@@ -139,7 +139,7 @@
 								<span class="block text-[15px] font-semibold">{period.number}</span>
 								<span class="mono block text-[12px] {isSelected ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
 								{#if isChecked}<span
-										class="absolute top-1 right-1 size-1.5 rounded-full {isSelected ? 'bg-white' : 'bg-emerald-500'}"
+										class="absolute top-1 right-1 size-1.5 rounded-full {isSelected ? 'bg-white' : 'bg-present'}"
 										aria-label="เช็คแล้ว"
 									></span>{/if}
 								{#if period.number === currentPeriodNumber}<span

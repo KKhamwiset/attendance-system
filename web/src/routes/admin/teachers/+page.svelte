@@ -92,7 +92,7 @@
 							{:else if teacher.locked}
 								<span class="chip bg-red-50 text-red-700 ring-red-200">ถูกล็อก (ใส่ PIN ผิด)</span>
 							{:else}
-								<span class="chip bg-emerald-50 text-emerald-700 ring-emerald-200">ตั้งแล้ว</span>
+								<span class="chip bg-present-50 text-present-ink ring-present/40">ตั้งแล้ว</span>
 							{/if}
 						</td>
 						<td class="td">

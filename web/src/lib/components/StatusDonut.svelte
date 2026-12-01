@@ -6,10 +6,10 @@
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const STROKE_CLASS: Record<Status, string> = {
-		present: 'stroke-emerald-500',
-		late: 'stroke-amber-500',
-		absent: 'stroke-red-600',
-		leave: 'stroke-sky-500'
+		present: 'stroke-present',
+		late: 'stroke-late',
+		absent: 'stroke-absent',
+		leave: 'stroke-leave'
 	};
 	const RADIUS = 80;
 	const STROKE_WIDTH = 28;

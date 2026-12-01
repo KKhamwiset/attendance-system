@@ -36,7 +36,7 @@
 					{@const session = app.getSession(classroom.id, period.number)}
 					<li
 						class="flex h-9 items-center justify-center rounded-md text-[13px] font-medium {session
-							? 'bg-emerald-600 text-white'
+							? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset'
 							: 'bg-page text-ink-faint'} {period.number === currentPeriodNumber ? 'ring-2 ring-mark-400 ring-offset-1' : ''}"
 						title={session
 							? `คาบ ${period.number} · ${session.subjectCode} · เช็คโดย ${session.recordedBy ?? '—'}`

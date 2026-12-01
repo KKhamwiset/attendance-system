@@ -2,6 +2,7 @@
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
 	import { app, addDaysToDateKey, formatThaiDate, fromDateKey, getCurrentPeriod, TODAY_KEY, type PublicOverview } from '#lib/store.svelte.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
 
 	let boardDate = $state(TODAY_KEY);
@@ -79,19 +80,19 @@
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 		<div>
 			<h2 id="board-title" class="text-[20px] font-semibold">สถานะการเช็คชื่อรายห้อง</h2>
-			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประส้ม = เลยเวลาแล้วแต่ยังไม่เช็ค</p>
+			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค</p>
 		</div>
 		<div class="flex items-center gap-1">
 			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
-			<input type="date" class="input w-auto" bind:value={boardDate} max={TODAY_KEY} aria-label="วันที่" />
+			<DatePicker bind:value={boardDate} label="วันที่" />
 			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(1)} disabled={boardDate >= TODAY_KEY} aria-label="วันถัดไป"><ChevronRight size={18} /></button>
 		</div>
 	</div>
 
 	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-[15px]">
 		<span class="font-medium text-ink">{formatThaiDate(fromDateKey(boardDate))}</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-emerald-700"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-amber-400"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
+		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-present"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
+		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-late"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
 		<span class="flex items-center gap-2"><span class="size-3 rounded-sm border-2 border-line-strong bg-white"></span>ยังไม่เช็คเลย <b class="figure">{roomSummary.none}</b> ห้อง</span>
 		{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 	</div>
@@ -131,7 +132,7 @@
 										<td class="px-1 py-2 text-center">
 											<span
 												class="mx-auto flex h-9 max-w-20 items-center justify-center rounded-md text-[13px] font-medium
-												{session ? 'bg-emerald-700 text-white' : isOverdue ? 'border border-dashed border-amber-400 text-amber-700' : 'border border-line text-ink-faint'}"
+												{session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
 												title={session
 													? `คาบ ${period.number} · ${session.subjectCode}${session.recordedBy ? ` · ครู${session.recordedBy}` : ''}`
 													: `คาบ ${period.number} · ยังไม่เช็คชื่อ`}
@@ -142,12 +143,12 @@
 									{/each}
 									<td class="px-4 py-2 text-right">
 										{#if getOverdueCount(classroom.id)}
-											<span class="chip bg-amber-50 text-amber-800 ring-amber-300">{getOverdueCount(classroom.id)} คาบ</span>
+											<span class="chip bg-late-50 text-late-ink ring-late/50">{getOverdueCount(classroom.id)} คาบ</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
 									</td>
 									<td class="px-4 py-2 text-right">
 										{#if absentByRoom.get(classroom.id)}
-											<span class="figure text-[17px] text-red-600">{absentByRoom.get(classroom.id)}</span>
+											<span class="figure text-[17px] text-absent-ink">{absentByRoom.get(classroom.id)}</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
 									</td>
 								</tr>

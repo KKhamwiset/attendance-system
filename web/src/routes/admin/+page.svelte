@@ -175,9 +175,9 @@
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
-							<span class="chip bg-emerald-50 text-emerald-700 ring-emerald-200 tabular-nums">มา {item.presentOrLate}/{item.total}</span>
+							<span class="chip bg-present-50 text-present-ink ring-present/40 tabular-nums">มา {item.presentOrLate}/{item.total}</span>
 							{#if item.absentCount > 0}
-								<span class="chip bg-red-50 text-red-700 ring-red-200 tabular-nums">ขาด {item.absentCount}</span>
+								<span class="chip bg-absent-50 text-absent-ink ring-absent/40 tabular-nums">ขาด {item.absentCount}</span>
 							{/if}
 							<ChevronRight size={16} class="text-ink-faint" />
 						</div>

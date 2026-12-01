@@ -1,0 +1,52 @@
+<script lang="ts">
+	// Header date: a small calendar leaf, the full Thai date, and where the school day is right now (live).
+	import { app, TODAY, toDateKey } from '#lib/store.svelte.js';
+
+	let now = $state(new Date());
+	$effect(() => {
+		const timer = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(timer);
+	});
+
+	const weekday = TODAY.toLocaleDateString('th-TH', { weekday: 'long' });
+	const dayMonthYear = TODAY.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+	const shortMonth = TODAY.toLocaleDateString('th-TH', { month: 'short' });
+
+	const sortedPeriods = $derived([...app.periods].sort((first, second) => first.start.localeCompare(second.start)));
+	/** What the school day is doing at this minute. */
+	const dayState = $derived.by(() => {
+		if (toDateKey(now) !== toDateKey(TODAY)) return { tone: 'quiet', text: 'วันหยุด · แสดงข้อมูลวันเรียนถัดไป' } as const;
+		const time = now.toTimeString().slice(0, 5);
+		const running = sortedPeriods.find((period) => time >= period.start && time < period.end);
+		if (running) return { tone: 'live', text: `คาบ ${running.number} · ถึง ${running.end}` } as const;
+		const next = sortedPeriods.find((period) => time < period.start);
+		if (!next) return { tone: 'quiet', text: sortedPeriods.length ? 'เลิกเรียนแล้ว' : 'ยังไม่ได้ตั้งคาบเรียน' } as const;
+		return { tone: 'quiet', text: next === sortedPeriods[0] ? `ก่อนเข้าเรียน · คาบ 1 เริ่ม ${next.start}` : `พัก · คาบ ${next.number} เริ่ม ${next.start}` } as const;
+	});
+</script>
+
+<div class="flex min-w-0 items-center gap-3">
+	<!-- calendar leaf -->
+	<span class="flex w-11 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-white text-center shadow-[0_1px_2px_rgba(74,35,39,0.08)]" aria-hidden="true">
+		<span class="bg-rail py-px text-[11px] leading-4 font-medium text-rail-text">{shortMonth}</span>
+		<span class="font-display text-[19px] leading-7 font-semibold text-ink">{TODAY.getDate()}</span>
+	</span>
+	<span class="min-w-0 leading-tight">
+		<span class="block text-[13px] text-ink-faint">{weekday}</span>
+		<span class="block truncate font-display text-[17px] font-semibold text-ink">{dayMonthYear}</span>
+	</span>
+	<span
+		class="ml-1 hidden items-center gap-2 rounded-full px-3 py-1 text-[14px] font-medium sm:inline-flex {dayState.tone === 'live'
+			? 'bg-mark-50 text-ink ring-1 ring-mark-300'
+			: 'bg-page text-ink-soft'}"
+		aria-live="polite"
+	>
+		{#if dayState.tone === 'live'}
+			<span class="relative flex size-2">
+				<span class="absolute inset-0 animate-ping rounded-full bg-mark-400 opacity-60 motion-reduce:hidden"></span>
+				<span class="relative size-2 rounded-full bg-mark-500"></span>
+			</span>
+		{/if}
+		{dayState.text}
+	</span>
+</div>

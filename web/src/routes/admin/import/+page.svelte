@@ -128,7 +128,7 @@
 
 	const STATUS_LABEL = { new: 'ใหม่', update: 'อัปเดต', move: 'ย้ายห้อง', error: 'ผิดพลาด' } as const;
 	const STATUS_CHIP_CLASS = {
-		new: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+		new: 'bg-present-50 text-present-ink ring-present/40',
 		update: 'bg-page text-ink-soft ring-line-strong',
 		move: 'bg-mark-50 text-mark-700 ring-mark-400/40',
 		error: 'bg-red-50 text-red-700 ring-red-200'
@@ -200,7 +200,7 @@
 		</section>
 
 		{#if importResult}
-			<section class="card border-emerald-200 bg-emerald-50/50 p-5 text-[15px] text-emerald-800" role="status">
+			<section class="card border-present/40 bg-present-50/60 p-5 text-[15px] text-present-ink" role="status">
 				<p class="font-semibold">นำเข้าเรียบร้อย</p>
 				<p class="mt-1">{`เพิ่มใหม่ ${importResult.created} · อัปเดต ${importResult.updated}`}{importResult.skipped ? ` · ข้าม ${importResult.skipped} แถวที่ผิดพลาด` : ''}</p>
 			</section>
