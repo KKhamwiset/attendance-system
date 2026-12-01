@@ -37,7 +37,7 @@ cd web; npm run dev
 - **ครู:** เลือกชื่อ + PIN 6 หลัก → เครื่องจำไว้ 180 วัน (token เก็บใน browser)
   - PIN ผิด 5 ครั้งติด → ล็อกครูคนนั้น 15 นาที · ผิดเกิน 30 ครั้ง/15 นาทีจาก IP เดียว → บล็อก IP
   - เปลี่ยน PIN เองได้ (เครื่องอื่นหลุด เครื่องนี้ใช้ต่อ)
-- **แอดมิน:** อีเมล + รหัสผ่าน (7 วัน) · เพิ่มครู = ระบบสุ่ม PIN ให้ แสดงครั้งเดียว · "รีเซ็ต PIN" = PIN ใหม่ + ปลดล็อก + ทุกเครื่องของครูคนนั้นหลุด (`Teacher.tokenVersion`)
+- **แอดมิน:** อีเมล + รหัสผ่าน (7 วัน) · เปลี่ยนรหัสผ่านได้จากเมนูด้านล่างซ้าย (อย่างน้อย 8 ตัว; session แอดมินอื่นหลุด — `User.tokenVersion`) · เพิ่มครู = ระบบสุ่ม PIN ให้ แสดงครั้งเดียว · "รีเซ็ต PIN" = PIN ใหม่ + ปลดล็อก + ทุกเครื่องของครูคนนั้นหลุด (`Teacher.tokenVersion`)
 
 ## Deploy (Railway)
 
@@ -62,6 +62,7 @@ service `web` ผูกกับ GitHub branch `main` — push แล้ว depl
 | POST | `/api/auth/login` `{email, password}` | - (แอดมิน) |
 | POST | `/api/auth/pin` `{teacherId, pin}` | - (ครู) |
 | POST | `/api/auth/pin/change` `{currentPin, newPin}` | ครู |
+| POST | `/api/auth/password/change` `{currentPassword, newPassword}` | แอดมิน |
 | GET | `/api/auth/me` | login |
 | GET | `/api/schedule` | สาธารณะ (รายชื่อครูมีแค่ id + ชื่อ) |
 | GET | `/api/students?classroomId=` | login |

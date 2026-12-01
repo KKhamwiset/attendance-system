@@ -47,9 +47,26 @@ export const app = new Elysia({ prefix: '/api' })
 				recordIpFail(ip);
 				throw new HttpError(401, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
 			}
-			return { token: await jwt.sign({ sub: u.id, kind: 'admin', exp: ADMIN_TOKEN_EXP }) };
+			return { token: await jwt.sign({ sub: u.id, kind: 'admin', v: u.tokenVersion, exp: ADMIN_TOKEN_EXP }) };
 		},
 		{ body: t.Object({ email: t.String(), password: t.String() }) }
+	)
+	// Admin changes own password; every other admin session is signed out, this one gets a fresh token.
+	.post(
+		'/auth/password/change',
+		async ({ user, body, jwt }) => {
+			const a = requireAdmin(user);
+			if (body.newPassword.length < 8) throw new HttpError(400, 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+			const u = await prisma.user.findUniqueOrThrow({ where: { id: a.id } });
+			if (!(await Bun.password.verify(body.currentPassword, u.passwordHash))) throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
+			if (await Bun.password.verify(body.newPassword, u.passwordHash)) throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+			const updated = await prisma.user.update({
+				where: { id: u.id },
+				data: { passwordHash: await Bun.password.hash(body.newPassword), tokenVersion: { increment: 1 } }
+			});
+			return { token: await jwt.sign({ sub: updated.id, kind: 'admin', v: updated.tokenVersion, exp: ADMIN_TOKEN_EXP }) };
+		},
+		{ body: t.Object({ currentPassword: t.String({ maxLength: 200 }), newPassword: t.String({ maxLength: 200 }) }) }
 	)
 	// Teacher: pick name + 6-digit PIN; the device then stays signed in for ~a term.
 	.post(

@@ -76,7 +76,7 @@ function schoolToday() {
 export const TODAY = schoolToday();
 export const TODAY_KEY = toKey(TODAY);
 
-const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change'];
+const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change', '/auth/password/change'];
 
 class ApiError extends Error {
 	constructor(
@@ -186,6 +186,14 @@ class AppState {
 	/** Teacher changes own PIN; other devices are signed out, this one keeps going with a new token. */
 	async changePin(currentPin: string, newPin: string) {
 		const { token } = await this.api<{ token: string }>('/auth/pin/change', { method: 'POST', body: { currentPin, newPin } });
+		this.setToken(token);
+	}
+	/** Admin changes own password; other admin sessions are signed out, this one keeps going with a new token. */
+	async changePassword(currentPassword: string, newPassword: string) {
+		const { token } = await this.api<{ token: string }>('/auth/password/change', {
+			method: 'POST',
+			body: { currentPassword, newPassword }
+		});
 		this.setToken(token);
 	}
 	private async startSession(token: string) {

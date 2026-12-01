@@ -25,6 +25,8 @@ model User {
   email        String   @unique
   passwordHash String
   role         Role
+  /// Bumped on password change so every admin token issued before stops working.
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
 }
 

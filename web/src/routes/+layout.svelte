@@ -20,10 +20,12 @@
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
+	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 
 	let { children }: LayoutProps = $props();
 	let mobileNav = $state(false);
 	let pinOpen = $state(false);
+	let pwOpen = $state(false);
 
 	const nav = $derived.by(() => {
 		const groups: { title: string; items: { href: string; label: string; icon: any }[] }[] = [];
@@ -122,7 +124,7 @@
 							{#if app.role === 'teacher'}
 								<button class="block text-[11px] text-slate-500 hover:text-brand-700 hover:underline" onclick={() => (pinOpen = true)}>เปลี่ยน PIN</button>
 							{:else}
-								<span class="block truncate text-[11px] text-slate-500">{app.user?.email}</span>
+								<button class="block max-w-full truncate text-left text-[11px] text-slate-500 hover:text-brand-700 hover:underline" onclick={() => (pwOpen = true)}>เปลี่ยนรหัสผ่าน</button>
 							{/if}
 						</span>
 						<button onclick={logout} class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ออกจากระบบ" title="ออกจากระบบ">
@@ -137,6 +139,7 @@
 			</div>
 		</aside>
 		{#if app.role === 'teacher'}<ChangePinModal bind:open={pinOpen} />{/if}
+		{#if app.role === 'admin'}<ChangePasswordModal bind:open={pwOpen} />{/if}
 		{#if mobileNav}
 			<button class="fixed inset-0 z-20 bg-brand-900/30 lg:hidden" aria-label="ปิดเมนู" onclick={() => (mobileNav = false)}></button>
 		{/if}

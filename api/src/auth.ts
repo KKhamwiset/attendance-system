@@ -30,7 +30,8 @@ export const ADMIN_TOKEN_EXP = '7d';
 /**
  * Adds `jwt` and the current `user` (or null) to every request context.
  * Teacher tokens: { sub: teacherId, kind: 'teacher', v: tokenVersion } — rejected once the
- * teacher's tokenVersion moves on (PIN reset/change). Admin tokens: { sub: userId, kind: 'admin' }.
+ * teacher's tokenVersion moves on (PIN reset/change). Admin tokens: { sub: userId, kind: 'admin', v } — same idea,
+ * bumped on password change.
  */
 export const auth = new Elysia({ name: 'auth' })
 	.use(jwt({ name: 'jwt', secret, exp: ADMIN_TOKEN_EXP }))
@@ -45,7 +46,9 @@ export const auth = new Elysia({ name: 'auth' })
 			return { user: ok ? ({ id: t.id, role: 'TEACHER', teacherId: t.id, name: t.name, email: '' } as AuthUser) : null };
 		}
 		const u = await prisma.user.findUnique({ where: { id: payload.sub } });
-		return { user: u?.role === 'ADMIN' ? ({ id: u.id, role: 'ADMIN', teacherId: null, name: 'ผู้ดูแลระบบ', email: u.email } as AuthUser) : null };
+		// Tokens from before versioning carry no `v`: treat as 0 so they stay valid until the first password change.
+		const ok = u?.role === 'ADMIN' && (payload.v ?? 0) === u.tokenVersion;
+		return { user: ok ? ({ id: u.id, role: 'ADMIN', teacherId: null, name: 'ผู้ดูแลระบบ', email: u.email } as AuthUser) : null };
 	});
 
 export function requireUser(user: AuthUser | null): AuthUser {
