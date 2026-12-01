@@ -2,7 +2,7 @@
 	import { app, type Classroom } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, Check } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, Search, Check, Users } from '@lucide/svelte';
 
 	let grade = $state(0);
 	let q = $state('');
@@ -72,7 +72,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th">ห้อง</th><th class="th">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th">นักเรียน</th><th class="th w-28"></th></tr>
+				<tr><th class="th">ห้อง</th><th class="th">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th">นักเรียน</th><th class="th w-32"></th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each list as c (c.id)}
@@ -89,9 +89,10 @@
 								{/each}
 							</div>
 						</td>
-						<td class="td tabular-nums">{app.studentsOf(c.id).length}</td>
+						<td class="td tabular-nums"><a href="/admin/rooms/{c.id}" class="text-brand-600 hover:underline">{app.studentsOf(c.id).length} คน</a></td>
 						<td class="td">
 							<div class="flex justify-end gap-1">
+								<a href="/admin/rooms/{c.id}" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="จัดการรายชื่อนักเรียน" aria-label="จัดการรายชื่อนักเรียน"><Users size={16} /></a>
 								<button class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onclick={() => openEdit(c)} title="แก้ไข"><Pencil size={16} /></button>
 								<button
 									class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"

@@ -70,6 +70,17 @@ model Student {
   @@index([classroomId])
 }
 
+/// Subject list per grade level (ม.1–ม.6), kept by the admin. Teachers type a subject code when taking
+/// attendance; this list only suggests codes and shows names (AttendanceSession.subjectCode stays free text).
+model Subject {
+  id    String @id @default(cuid())
+  grade Int
+  code  String
+  name  String
+
+  @@unique([grade, code])
+}
+
 /// One teaching period in the weekly timetable. day: 1 = Monday ... 5 = Friday.
 model ScheduleSlot {
   id          String    @id @default(cuid())

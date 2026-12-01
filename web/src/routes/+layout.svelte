@@ -10,6 +10,7 @@
 		Users,
 		Building2,
 		GraduationCap,
+		BookOpen,
 		School,
 		LogIn,
 		CircleCheck,
@@ -42,7 +43,8 @@
 				title: 'ผู้ดูแลระบบ',
 				items: [
 					{ href: '/admin/rooms', label: 'จัดการห้องเรียน', icon: Building2 },
-					{ href: '/admin/teachers', label: 'จัดการครู', icon: GraduationCap }
+					{ href: '/admin/teachers', label: 'จัดการครู', icon: GraduationCap },
+					{ href: '/admin/subjects', label: 'จัดการรายวิชา', icon: BookOpen }
 				]
 			});
 		return groups;

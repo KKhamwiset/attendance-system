@@ -23,13 +23,15 @@ import { Prisma } from './generated/prisma/client';
 const StatusT = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
 const DateT = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
 const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
-const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
+/** Subject codes are compared as typed but trimmed, without inner spaces, and with Latin letters upper-cased. */
+const normCode = (s: string) => s.replace(/\s+/g, '').toUpperCase();
+const sessionInclude ={ records: true, recordedBy: { select: { name: true } } } as const;
 
 export const app = new Elysia({ prefix: '/api' })
 	.onError(({ error, status }) => {
 		if (error instanceof HttpError) return status(error.code, { message: error.message });
 		if (error instanceof Prisma.PrismaClientKnownRequestError) {
-			if (error.code === 'P2002') return status(409, { message: 'ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น รหัส ชื่อห้อง หรืออีเมล)' });
+			if (error.code === 'P2002') return status(409, { message: 'ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น รหัสนักเรียน ชื่อห้อง หรือรหัสวิชาในระดับชั้นเดียวกัน)' });
 			if (error.code === 'P2025') return status(404, { message: 'ไม่พบข้อมูล' });
 		}
 	})
@@ -281,6 +283,36 @@ export const app = new Elysia({ prefix: '/api' })
 		return { ok: true };
 	})
 
+	// ---------- subjects (per grade; admin edits, teachers get suggestions) ----------
+	.get('/subjects', async ({ user }) => {
+		requireUser(user);
+		return prisma.subject.findMany({ orderBy: [{ grade: 'asc' }, { code: 'asc' }] });
+	})
+	.post(
+		'/subjects',
+		async ({ user, body }) => {
+			requireAdmin(user);
+			return prisma.subject.create({ data: { grade: body.grade, code: normCode(body.code), name: body.name.trim() } });
+		},
+		{ body: t.Object({ grade: t.Integer({ minimum: 1, maximum: 6 }), code: t.String({ minLength: 1, maxLength: 20 }), name: t.String({ minLength: 1 }) }) }
+	)
+	.patch(
+		'/subjects/:id',
+		async ({ user, params, body }) => {
+			requireAdmin(user);
+			return prisma.subject.update({
+				where: { id: params.id },
+				data: { ...(body.code && { code: normCode(body.code) }), ...(body.name && { name: body.name.trim() }) }
+			});
+		},
+		{ body: t.Object({ code: t.Optional(t.String({ minLength: 1, maxLength: 20 })), name: t.Optional(t.String({ minLength: 1 })) }) }
+	)
+	.delete('/subjects/:id', async ({ user, params }) => {
+		requireAdmin(user);
+		await prisma.subject.delete({ where: { id: params.id } });
+		return { ok: true };
+	})
+
 	// ---------- attendance (one session per classroom + date + period) ----------
 	.get(
 		'/attendance',
@@ -301,7 +333,7 @@ export const app = new Elysia({ prefix: '/api' })
 			const date = toDate(body.date);
 			const weekday = date.getUTCDay();
 			if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
-			const subjectCode = body.subjectCode.trim().toUpperCase();
+			const subjectCode = normCode(body.subjectCode);
 			if (!subjectCode) throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
 
 			const ids = Object.keys(body.records);

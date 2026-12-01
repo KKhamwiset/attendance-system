@@ -34,7 +34,22 @@ const FIRST_F = ['ณัฐธิดา', 'พิมพ์ชนก', 'ชนิ
 const LAST = ['สุขสวัสดิ์', 'ทองดี', 'มีสุข', 'แสงทอง', 'วงศ์สวัสดิ์', 'ศรีวงศ์', 'จันทร์เพ็ญ', 'พรหมสุวรรณ', 'บุญเรือง', 'รัตนพันธ์', 'อินทร์แก้ว', 'เพชรรัตน์'];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 
+/** Demo subject list per grade (ม.4 → x31101, ม.5 → x32101, ม.6 → x33101). */
+const SUBJECT_BASE = [
+	['ท', 'ภาษาไทย'],
+	['ค', 'คณิตศาสตร์'],
+	['ว', 'วิทยาศาสตร์'],
+	['ส', 'สังคมศึกษา'],
+	['พ', 'สุขศึกษาและพลศึกษา'],
+	['ศ', 'ศิลปะ'],
+	['ง', 'การงานอาชีพ'],
+	['อ', 'ภาษาอังกฤษ']
+] as const;
+const demoSubjects = (grades: number[]) =>
+	grades.flatMap((grade) => SUBJECT_BASE.map(([p, name]) => ({ grade, code: `${p}3${grade - 3}101`, name: `${name} ${grade - 3}` })));
+
 async function main() {
+	await prisma.subject.deleteMany();
 	await prisma.attendanceSession.deleteMany();
 	await prisma.scheduleSlot.deleteMany();
 	await prisma.student.deleteMany();
@@ -100,8 +115,10 @@ async function main() {
 		await prisma.scheduleSlot.createMany({ data: slots });
 	}
 
+	const { count: subjects } = await prisma.subject.createMany({ data: demoSubjects([...new Set(CLASSES.map((c) => c.grade))]) });
+
 	const [students, slots] = await Promise.all([prisma.student.count(), prisma.scheduleSlot.count()]);
-	console.log(`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${students} students, ${slots} slots`);
+	console.log(`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${students} students, ${slots} slots, ${subjects} subjects`);
 }
 
 main()

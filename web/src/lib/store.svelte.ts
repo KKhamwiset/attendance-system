@@ -27,6 +27,13 @@ export interface Student {
 	lastName: string;
 	classroomId: string;
 }
+/** A subject of a grade level (ม.1–ม.6); suggestions for the attendance subject code. */
+export interface Subject {
+	id: string;
+	grade: number;
+	code: string;
+	name: string;
+}
 /** One attendance check of a classroom for one period (see api/src/mappers.ts sessionDto). */
 export interface AttendanceSession {
 	id: string;
@@ -76,6 +83,9 @@ function schoolToday() {
 export const TODAY = schoolToday();
 export const TODAY_KEY = toKey(TODAY);
 
+/** Same normalisation as the API's normCode: no spaces, Latin letters upper-cased. */
+export const normCode = (s: string) => s.replace(/\s+/g, '').toUpperCase();
+
 /** Teacher PIN length (must match PIN_RE in api/src/auth.ts). */
 export const PIN_LENGTH = 4;
 
@@ -105,6 +115,7 @@ class AppState {
 	teachers = $state<Teacher[]>([]);
 	classrooms = $state<Classroom[]>([]);
 	students = $state<Student[]>([]);
+	subjects = $state<Subject[]>([]);
 	/** Today's attendance sessions (all rooms). */
 	sessions = $state<AttendanceSession[]>([]);
 	toasts = $state<{ id: number; text: string; tone: 'ok' | 'err' }[]>([]);
@@ -165,15 +176,18 @@ class AppState {
 		this.teachers = s.teachers;
 		this.classrooms = s.classrooms;
 		if (this.user) {
-			const [students, sessions] = await Promise.all([
+			const [students, sessions, subjects] = await Promise.all([
 				this.api<Student[]>('/students'),
-				this.api<AttendanceSession[]>(`/attendance?date=${TODAY_KEY}`)
+				this.api<AttendanceSession[]>(`/attendance?date=${TODAY_KEY}`),
+				this.api<Subject[]>('/subjects')
 			]);
 			this.students = students;
 			this.sessions = sessions;
+			this.subjects = subjects;
 		} else {
 			this.students = [];
 			this.sessions = [];
+			this.subjects = [];
 		}
 	}
 	/** Admin sign-in. */
@@ -222,6 +236,14 @@ class AppState {
 	canManage(classroomId: string) {
 		if (this.role === 'admin') return true;
 		return this.role === 'teacher' && !!this.classroom(classroomId)?.homeroomTeacherIds.includes(this.currentTeacherId);
+	}
+	subjectsOf(grade: number) {
+		return this.subjects.filter((s) => s.grade === grade).sort((a, b) => a.code.localeCompare(b.code, 'th'));
+	}
+	/** The grade's subject with this code (codes compared like the API: no spaces, upper-case). */
+	subjectByCode(grade: number, code: string) {
+		const c = normCode(code);
+		return c ? this.subjects.find((s) => s.grade === grade && s.code === c) : undefined;
 	}
 	/** Today's session for a classroom + period, if it has been checked. */
 	session(classroomId: string, period: number) {
@@ -299,6 +321,17 @@ class AppState {
 		const i = this.teachers.findIndex((x) => x.id === t.id);
 		if (i >= 0) this.teachers[i] = t;
 		else this.teachers.push(t);
+	}
+	async upsertSubject(s: Omit<Subject, 'id'> & { id?: string }) {
+		const saved = await this.api<Subject>(s.id ? `/subjects/${s.id}` : '/subjects', {
+			method: s.id ? 'PATCH' : 'POST',
+			body: s.id ? { code: s.code, name: s.name } : { grade: s.grade, code: s.code, name: s.name }
+		});
+		this.subjects = [...this.subjects.filter((x) => x.id !== saved.id), saved];
+	}
+	async removeSubject(id: string) {
+		await this.api(`/subjects/${id}`, { method: 'DELETE' });
+		this.subjects = this.subjects.filter((x) => x.id !== id);
 	}
 	async removeTeacher(id: string) {
 		await this.api(`/teachers/${id}`, { method: 'DELETE' });

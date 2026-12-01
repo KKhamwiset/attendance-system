@@ -38,6 +38,18 @@
 		return c;
 	});
 
+	// Subject suggestions come from the room's grade (admin keeps the list); typing filters by code or name.
+	const gradeSubjects = $derived(cls ? app.subjectsOf(cls.grade) : []);
+	const matched = $derived(cls ? app.subjectByCode(cls.grade, subjectCode) : undefined);
+	const suggestions = $derived.by(() => {
+		const q = subjectCode.trim().toLowerCase();
+		return q ? gradeSubjects.filter((s) => s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)) : gradeSubjects;
+	});
+	function pickSubject(code: string) {
+		subjectCode = code;
+		dirty = true;
+	}
+
 	function pickPeriod(no: number) {
 		if (no === period) return;
 		if (dirty && !confirm('มีการแก้ไขที่ยังไม่บันทึก ต้องการเปลี่ยนคาบหรือไม่?')) return;
@@ -99,7 +111,7 @@
 				{/if}
 			</div>
 
-			<div class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_200px]">
+			<div class="mt-4 grid gap-4">
 				<div>
 					<p class="label">คาบ</p>
 					<div class="grid grid-cols-7 overflow-hidden rounded-lg border border-line-strong" role="radiogroup" aria-label="เลือกคาบ">
@@ -124,15 +136,33 @@
 				</div>
 				<div>
 					<label class="label" for="subject">รหัสวิชา</label>
-					<input
-						id="subject"
-						class="input mono h-11 uppercase"
-						placeholder="เช่น ค31101"
-						maxlength="20"
-						autocomplete="off"
-						bind:value={subjectCode}
-						oninput={() => (dirty = true)}
-					/>
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+						<input
+							id="subject"
+							class="input mono h-11 w-40 uppercase"
+							placeholder="เช่น ค31101"
+							maxlength="20"
+							autocomplete="off"
+							bind:value={subjectCode}
+							oninput={() => (dirty = true)}
+						/>
+						{#if matched}
+							<span class="text-[14px] font-medium text-slate-800">{matched.name}</span>
+						{:else if subjectCode.trim() && gradeSubjects.length}
+							<span class="text-[12px] text-slate-500">ไม่มีในรายวิชาของ ม.{cls.grade} — บันทึกได้ตามที่พิมพ์</span>
+						{/if}
+					</div>
+					{#if !matched && suggestions.length}
+						<div class="mt-2 flex flex-wrap gap-1.5" aria-label="รายวิชาของ ม.{cls.grade}">
+							{#each suggestions as s (s.id)}
+								<button
+									type="button"
+									class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[12px] text-slate-600 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
+									onclick={() => pickSubject(s.code)}><span class="mono font-medium text-slate-800">{s.code}</span> {s.name}</button
+								>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</div>
 
