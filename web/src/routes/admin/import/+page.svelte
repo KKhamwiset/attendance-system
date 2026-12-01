@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { app } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { parseStudents, parseSubjects, type Sheet, type StudentImportRow, type SubjectImportRow } from '#lib/excel-import.js';
+	import { parseStudents, parseSubjects, parsePeriods, type Sheet, type StudentImportRow, type SubjectImportRow, type PeriodImportRow } from '#lib/excel-import.js';
 	import { Download, FileSpreadsheet, Upload, LoaderCircle, CircleAlert } from '@lucide/svelte';
 
-	type ImportKind = 'students' | 'subjects';
-	let importKind = $state<ImportKind>('students');
+	type ImportKind = 'students' | 'subjects' | 'periods';
+	const requestedKind = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('type');
+	let importKind = $state<ImportKind>(requestedKind === 'subjects' || requestedKind === 'periods' ? requestedKind : 'students');
 	let fileName = $state('');
 	let sheet = $state<Sheet | null>(null);
 	let readErrorMessage = $state('');
@@ -48,8 +49,9 @@
 	// Re-parsed whenever the sheet, the data it's matched against, or the fallback grade changes.
 	const parsedStudents = $derived(sheet && importKind === 'students' ? parseStudents(sheet, app.classrooms, app.students) : null);
 	const parsedSubjects = $derived(sheet && importKind === 'subjects' ? parseSubjects(sheet, app.subjects, fallbackGrade) : null);
-	const parseResult = $derived(parsedStudents ?? parsedSubjects);
-	const previewRows = $derived((parseResult?.rows ?? []) as (StudentImportRow | SubjectImportRow)[]);
+	const parsedPeriods = $derived(sheet && importKind === 'periods' ? parsePeriods(sheet, app.periods) : null);
+	const parseResult = $derived(parsedStudents ?? parsedSubjects ?? parsedPeriods);
+	const previewRows = $derived((parseResult?.rows ?? []) as (StudentImportRow | SubjectImportRow | PeriodImportRow)[]);
 	const statusCounts = $derived.by(() => {
 		const counts = { new: 0, update: 0, move: 0, error: 0 };
 		for (const row of previewRows) counts[row.status]++;
@@ -77,6 +79,9 @@
 						lastName: row.lastName
 					}))
 				);
+			} else if (parsedPeriods) {
+				const validRows = parsedPeriods.rows.filter((row) => row.status !== 'error');
+				serverResult = await app.importPeriods(validRows.map((row) => ({ line: row.line, number: row.number, start: row.start, end: row.end })));
 			} else {
 				const validRows = parsedSubjects!.rows.filter((row) => row.status !== 'error');
 				serverResult = await app.importSubjects(validRows.map((row) => ({ line: row.line, grade: row.grade!, code: row.code, name: row.name })));
@@ -105,6 +110,12 @@
 				[firstRoomName, 2, '67002', 'นางสาว', 'สมหญิง', 'รักเรียน'].map(toCell),
 				[secondRoomName, 1, '67003', 'นาย', 'ธนกร', 'มีสุข'].map(toCell)
 			]).toFile('แม่แบบ-นักเรียน.xlsx');
+		} else if (importKind === 'periods') {
+			const examplePeriods = app.periods.length ? app.periods : [{ number: 1, start: '08:30', end: '09:20' }, { number: 2, start: '09:20', end: '10:10' }];
+			await writeXlsxFile([
+				['คาบ', 'เวลาเริ่ม', 'เวลาสิ้นสุด'].map(toHeaderCell),
+				...examplePeriods.map((period) => [period.number, period.start, period.end].map(toCell))
+			]).toFile('แม่แบบ-คาบเรียน.xlsx');
 		} else {
 			await writeXlsxFile([
 				['ระดับชั้น', 'รหัสวิชา', 'ชื่อวิชา'].map(toHeaderCell),
@@ -127,7 +138,7 @@
 <PageHeader title="นำเข้าจาก Excel" subtitle="เพิ่มหรืออัปเดตข้อมูลทีละมากๆ จากไฟล์ .xlsx — ดูตัวอย่างก่อนนำเข้าทุกครั้ง ระบบไม่ลบข้อมูลเดิม" />
 
 <div class="tab-strip mb-6" role="tablist" aria-label="ประเภทข้อมูล">
-	{#each [['students', 'รายชื่อนักเรียน', app.students.length], ['subjects', 'รายวิชา', app.subjects.length]] as [kindKey, label, existingCount]}
+	{#each [['students', 'รายชื่อนักเรียน', app.students.length], ['subjects', 'รายวิชา', app.subjects.length], ['periods', 'คาบเรียน', app.periods.length]] as [kindKey, label, existingCount]}
 		{@const isSelected = importKind === kindKey}
 		<button role="tab" aria-selected={isSelected} onclick={() => switchImportKind(kindKey as ImportKind)} class="tab {isSelected ? 'tab-active' : ''}">
 			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>
@@ -148,6 +159,13 @@
 					<li>ห้องต้องมีอยู่ในระบบแล้ว เขียน "ม.4/1" หรือ "4/1" ก็ได้</li>
 					<li>รหัสนักเรียนที่มีอยู่แล้ว = อัปเดตข้อมูล (ย้ายห้องได้)</li>
 					<li>ไม่มีเลขที่ = เรียงให้ตามลำดับในไฟล์</li>
+				</ul>
+			{:else if importKind === 'periods'}
+				<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">คอลัมน์: <b>คาบ</b>, <b>เวลาเริ่ม</b>, <b>เวลาสิ้นสุด</b> (เช่น 08:30)</p>
+				<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
+					<li>คาบที่มีอยู่แล้ว = แก้เวลา · คาบใหม่ = เพิ่ม</li>
+					<li>คาบที่ไม่อยู่ในไฟล์ยังอยู่เหมือนเดิม (ลบได้ที่หน้าคาบเรียน)</li>
+					<li>เวลาแต่ละคาบห้ามทับกัน</li>
 				</ul>
 			{:else}
 				<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">คอลัมน์: ระดับชั้น (ม.1–ม.6), <b>รหัสวิชา</b>, <b>ชื่อวิชา</b></p>
@@ -227,6 +245,8 @@
 							<th class="th w-24">สถานะ</th>
 							{#if importKind === 'students'}
 								<th class="th">ห้อง</th><th class="th whitespace-nowrap">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th>
+							{:else if importKind === 'periods'}
+								<th class="th">คาบ</th><th class="th">เวลาเริ่ม</th><th class="th">เวลาสิ้นสุด</th>
 							{:else}
 								<th class="th">ชั้น</th><th class="th">รหัสวิชา</th><th class="th">ชื่อวิชา</th>
 							{/if}
@@ -242,6 +262,10 @@
 									<td class="td mono">{row.number}</td>
 									<td class="td mono">{row.code || '—'}</td>
 									<td class="td min-w-48">{row.prefix}{row.firstName} {row.lastName}</td>
+								{:else if 'start' in row}
+									<td class="td mono">{Number.isNaN(row.number) ? '—' : row.number}</td>
+									<td class="td mono">{row.start || '—'}</td>
+									<td class="td mono">{row.end || '—'}</td>
 								{:else}
 									<td class="td">{row.grade ? `ม.${row.grade}` : '—'}</td>
 									<td class="td mono">{row.code || '—'}</td>

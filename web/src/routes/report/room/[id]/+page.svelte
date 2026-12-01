@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import {
 		app,
-		PERIODS,
 		STATUS,
 		STATUS_CELL_CLASS,
 		TODAY_KEY,
@@ -15,7 +14,9 @@
 	} from '#lib/store.svelte.js';
 	import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
 
-	let selectedDate = $state(TODAY_KEY);
+	// ?date=YYYY-MM-DD opens a given day (links from the home page's status board).
+	const requestedDate = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('date');
+	let selectedDate = $state(requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= TODAY_KEY ? requestedDate : TODAY_KEY);
 	let report = $state<ClassroomReport | null>(null);
 	let isLoading = $state(true);
 	let errorMessage = $state('');
@@ -59,7 +60,7 @@
 			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 				<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 				<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
-				<span>เช็คแล้ว {report.sessions.length}/{PERIODS.length} คาบ</span>
+				<span>เช็คแล้ว {report.sessions.length}/{app.periods.length} คาบ</span>
 			</p>
 		</div>
 		<!-- Day picker -->
@@ -95,7 +96,7 @@
 					<tr>
 						<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
 						<th class="th sticky left-0 z-[1] bg-[#f7f8f9] align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
-						{#each PERIODS as period}
+						{#each app.periods as period}
 							{@const session = sessionByPeriod.get(period.number)}
 							<th class="th text-center align-top whitespace-nowrap">
 								<span class="block text-ink-soft">คาบ {period.number}</span>
@@ -115,7 +116,7 @@
 							<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-[#f7f8f9] md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
 								<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
 							</td>
-							{#each PERIODS as period}
+							{#each app.periods as period}
 								{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
 								<td class="px-1 py-1.5 text-center">
 									{#if status}
@@ -129,7 +130,7 @@
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={PERIODS.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<tr><td colspan={app.periods.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 					{/each}
 				</tbody>
 				{#if report.students.length}
@@ -137,7 +138,7 @@
 						<tr class="border-t border-line-strong bg-page/60">
 							<td></td>
 							<td class="td sticky left-0 z-[1] bg-[#f7f8f9] text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
-							{#each PERIODS as period}
+							{#each app.periods as period}
 								{@const presentCount = countPresent(period.number)}
 								<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
 							{/each}

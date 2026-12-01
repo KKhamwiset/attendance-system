@@ -58,15 +58,12 @@ export interface Toast {
 	kind: 'success' | 'error';
 }
 
-export const PERIODS = [
-	{ number: 1, start: '08:30', end: '09:20' },
-	{ number: 2, start: '09:20', end: '10:10' },
-	{ number: 3, start: '10:20', end: '11:10' },
-	{ number: 4, start: '11:10', end: '12:00' },
-	{ number: 5, start: '13:00', end: '13:50' },
-	{ number: 6, start: '13:50', end: '14:40' },
-	{ number: 7, start: '14:40', end: '15:30' }
-];
+/** One period of the school day (same every weekday); times are "HH:MM". Edited by the admin. */
+export interface Period {
+	number: number;
+	start: string;
+	end: string;
+}
 
 export const STATUS: Record<Status, { label: string; shortLabel: string; dotClass: string }> = {
 	present: { label: 'มาเรียน', shortLabel: 'มา', dotClass: 'bg-emerald-500' },
@@ -124,6 +121,8 @@ class AppState {
 	classrooms = $state<Classroom[]>([]);
 	students = $state<Student[]>([]);
 	subjects = $state<Subject[]>([]);
+	/** The school day's periods, loaded for everyone (public). */
+	periods = $state<Period[]>([]);
 	/** Today's attendance sessions (all rooms). */
 	sessions = $state<AttendanceSession[]>([]);
 	toasts = $state<Toast[]>([]);
@@ -178,9 +177,13 @@ class AppState {
 		}
 	}
 	async loadAll() {
-		const schedule = await this.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule');
+		const [schedule, periods] = await Promise.all([
+			this.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule'),
+			this.request<Period[]>('/periods')
+		]);
 		this.teachers = schedule.teachers;
 		this.classrooms = schedule.classrooms;
+		this.periods = periods;
 		if (this.user) {
 			const [students, sessions, subjects] = await Promise.all([
 				this.request<Student[]>('/students'),
@@ -367,15 +370,31 @@ class AppState {
 		this.subjects = await this.request<Subject[]>('/subjects');
 		return result;
 	}
+	async importPeriods(rows: { line: number; number: number; start: string; end: string }[]) {
+		const result = await this.request<{ created: number; updated: number }>('/import/periods', { method: 'POST', body: { rows } });
+		this.periods = await this.request<Period[]>('/periods');
+		return result;
+	}
+	/** Add a period or change its times (admin). */
+	async savePeriod(period: Period) {
+		await this.request(`/periods/${period.number}`, { method: 'PUT', body: { start: period.start, end: period.end } });
+		this.periods = await this.request<Period[]>('/periods');
+	}
+	async deletePeriod(periodNumber: number) {
+		await this.request(`/periods/${periodNumber}`, { method: 'DELETE' });
+		this.periods = this.periods.filter((period) => period.number !== periodNumber);
+	}
 }
 
 export const app = new AppState();
 
-export const getPeriod = (periodNumber: number) => PERIODS.find((period) => period.number === periodNumber)!;
+/** The period's times; a period removed from the timetable shows "–" instead of breaking old records. */
+export const getPeriod = (periodNumber: number): Period =>
+	app.periods.find((period) => period.number === periodNumber) ?? { number: periodNumber, start: '–', end: '–' };
 /** Period number running right now (by the device clock), or undefined outside class time. */
 export const getCurrentPeriod = () => {
 	const currentTime = new Date().toTimeString().slice(0, 5);
-	return PERIODS.find((period) => currentTime >= period.start && currentTime < period.end)?.number;
+	return app.periods.find((period) => currentTime >= period.start && currentTime < period.end)?.number;
 };
 export const getFullName = (student: Student) => `${student.prefix}${student.firstName} ${student.lastName}`;
 
@@ -431,4 +450,11 @@ export interface ClassroomReport {
 	classroom: { id: string; name: string; room: string; grade: number };
 	students: Student[];
 	sessions: AttendanceSession[];
+}
+
+/** GET /public/overview: per-room per-day status counts over a range, plus which room-periods were checked on one date. */
+export interface PublicOverview {
+	statusCounts: { classroomId: string; date: string; status: Status; count: number }[];
+	checkedPeriodCounts: { classroomId: string; date: string; count: number }[];
+	checkedOnDate: { classroomId: string; period: number; subjectCode: string; recordedBy: string | null }[];
 }

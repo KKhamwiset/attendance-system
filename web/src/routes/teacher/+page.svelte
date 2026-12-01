@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app, PERIODS, getPeriod, getCurrentPeriod, formatThaiDate, TODAY } from '#lib/store.svelte.js';
+	import { app, getPeriod, getCurrentPeriod, formatThaiDate, TODAY } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { MapPin, Users } from '@lucide/svelte';
 
@@ -15,7 +15,7 @@
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 	{#each sortedClassrooms as classroom (classroom.id)}
-		{@const checkedPeriodCount = PERIODS.filter((period) => app.getSession(classroom.id, period.number)).length}
+		{@const checkedPeriodCount = app.periods.filter((period) => app.getSession(classroom.id, period.number)).length}
 		<a href="/teacher/attendance?room={classroom.id}" class="card group block p-5 transition-shadow hover:shadow-md">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
@@ -28,11 +28,11 @@
 						<span class="flex items-center gap-1"><Users size={13} />{app.getStudentsInClassroom(classroom.id).length} คน</span>
 					</p>
 				</div>
-				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{PERIODS.length}</span>
+				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{app.periods.length}</span>
 			</div>
 			<!-- today's periods: filled = checked, marigold ring = running now -->
 			<ol class="mt-4 grid grid-cols-7 gap-1.5" aria-label="คาบที่เช็คแล้ววันนี้">
-				{#each PERIODS as period}
+				{#each app.periods as period}
 					{@const session = app.getSession(classroom.id, period.number)}
 					<li
 						class="flex h-9 items-center justify-center rounded-md text-[13px] font-medium {session

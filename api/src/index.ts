@@ -23,6 +23,25 @@ import { Prisma } from './generated/prisma/client';
 
 const StatusSchema = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
 const DateSchema = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
+/** 24-hour "HH:MM". */
+const TimeSchema = t.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' });
+
+/** Period number from the URL: a whole number 1–20. */
+function parsePeriodNumber(value: string) {
+	const number = Number(value);
+	if (!Number.isInteger(number) || number < 1 || number > 20) throw new HttpError(400, 'เลขคาบต้องเป็น 1–20');
+	return number;
+}
+
+/** Each period must start before it ends, and no two periods may overlap. */
+function assertValidPeriods(periods: { number: number; start: string; end: string }[]) {
+	const sorted = [...periods].sort((first, second) => first.start.localeCompare(second.start));
+	for (const period of sorted)
+		if (period.start >= period.end) throw new HttpError(400, `คาบ ${period.number}: เวลาเริ่มต้องก่อนเวลาสิ้นสุด`);
+	for (let index = 1; index < sorted.length; index++)
+		if (sorted[index]!.start < sorted[index - 1]!.end)
+			throw new HttpError(400, `คาบ ${sorted[index]!.number} เวลาทับกับคาบ ${sorted[index - 1]!.number}`);
+}
 const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
 const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
 /** Subject codes are stored without spaces and with Latin letters upper-cased. */
@@ -289,6 +308,55 @@ export const app = new Elysia({ prefix: '/api' })
 		return { ok: true };
 	})
 
+	// ---------- periods (public read; admin edits the school day's times) ----------
+	.get('/periods', () => prisma.period.findMany({ orderBy: { number: 'asc' } }))
+	.put(
+		'/periods/:number',
+		async ({ user, params, body }) => {
+			requireAdmin(user);
+			const number = parsePeriodNumber(params.number);
+			const others = (await prisma.period.findMany()).filter((period) => period.number !== number);
+			assertValidPeriods([...others, { number, start: body.start, end: body.end }]);
+			return prisma.period.upsert({ where: { number }, create: { number, ...body }, update: body });
+		},
+		{ body: t.Object({ start: TimeSchema, end: TimeSchema }) }
+	)
+	.delete('/periods/:number', async ({ user, params }) => {
+		requireAdmin(user);
+		await prisma.period.delete({ where: { number: parsePeriodNumber(params.number) } });
+		return { ok: true };
+	})
+	.post(
+		'/import/periods',
+		async ({ user, body }) => {
+			requireAdmin(user);
+			const existingNumbers = new Set((await prisma.period.findMany({ select: { number: true } })).map((period) => period.number));
+			// The imported rows replace the times of those periods; periods not in the file keep theirs.
+			const imported = new Map(body.rows.map((row) => [row.number, row]));
+			const merged = [...(await prisma.period.findMany()).filter((period) => !imported.has(period.number)), ...imported.values()];
+			assertValidPeriods(merged);
+			await prisma.$transaction(
+				body.rows.map((row) =>
+					prisma.period.upsert({
+						where: { number: row.number },
+						create: { number: row.number, start: row.start, end: row.end },
+						update: { start: row.start, end: row.end }
+					})
+				)
+			);
+			const updatedCount = body.rows.filter((row) => existingNumbers.has(row.number)).length;
+			return { created: body.rows.length - updatedCount, updated: updatedCount };
+		},
+		{
+			body: t.Object({
+				rows: t.Array(t.Object({ line: t.Optional(t.Integer()), number: t.Integer({ minimum: 1, maximum: 20 }), start: TimeSchema, end: TimeSchema }), {
+					minItems: 1,
+					maxItems: 20
+				})
+			})
+		}
+	)
+
 	// ---------- subjects (per grade; admin edits, teachers get suggestions) ----------
 	.get('/subjects', async ({ user }) => {
 		requireUser(user);
@@ -469,6 +537,46 @@ export const app = new Elysia({ prefix: '/api' })
 		},
 		{ query: t.Object({ q: t.String({ maxLength: 100 }) }) }
 	)
+	// Whole-school picture for the home page: status counts per room per day over a range (the browser rolls them up
+	// by room / grade / school), plus which room-periods were checked on `date`.
+	.get(
+		'/public/overview',
+		async ({ query }) => {
+			const from = toDbDate(query.from);
+			const to = toDbDate(query.to);
+			const [statusRows, sessionRows, checkedOnDate] = await Promise.all([
+				prisma.$queryRaw<{ classroomId: string; date: Date; status: string; count: bigint }[]>`
+					SELECT s."classroomId", s."date", a."status", COUNT(*) AS "count"
+					FROM "Attendance" a JOIN "AttendanceSession" s ON s."id" = a."sessionId"
+					WHERE s."date" BETWEEN ${from} AND ${to}
+					GROUP BY s."classroomId", s."date", a."status"`,
+				prisma.$queryRaw<{ classroomId: string; date: Date; count: bigint }[]>`
+					SELECT "classroomId", "date", COUNT(*) AS "count" FROM "AttendanceSession"
+					WHERE "date" BETWEEN ${from} AND ${to}
+					GROUP BY "classroomId", "date"`,
+				prisma.attendanceSession.findMany({
+					where: { date: toDbDate(query.date) },
+					select: { classroomId: true, period: true, subjectCode: true, recordedBy: { select: { name: true } } }
+				})
+			]);
+			return {
+				statusCounts: statusRows.map((row) => ({
+					classroomId: row.classroomId,
+					date: toDateKey(row.date),
+					status: toApiStatus(row.status as Parameters<typeof toApiStatus>[0]),
+					count: Number(row.count)
+				})),
+				checkedPeriodCounts: sessionRows.map((row) => ({ classroomId: row.classroomId, date: toDateKey(row.date), count: Number(row.count) })),
+				checkedOnDate: checkedOnDate.map((session) => ({
+					classroomId: session.classroomId,
+					period: session.period,
+					subjectCode: session.subjectCode,
+					recordedBy: session.recordedBy?.name ?? null
+				}))
+			};
+		},
+		{ query: t.Object({ from: DateSchema, to: DateSchema, date: DateSchema }) }
+	)
 	.get(
 		'/public/students/:id',
 		async ({ params, query }) => {
@@ -537,6 +645,7 @@ export const app = new Elysia({ prefix: '/api' })
 			if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
 			const subjectCode = normalizeSubjectCode(body.subjectCode);
 			if (!subjectCode) throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
+			if (!(await prisma.period.count({ where: { number: body.period } }))) throw new HttpError(400, `ไม่มีคาบ ${body.period} ในตารางเวลา`);
 
 			const studentIds = Object.keys(body.records);
 			const studentsInRoom = await prisma.student.count({ where: { id: { in: studentIds }, classroomId: body.classroomId } });
@@ -566,7 +675,7 @@ export const app = new Elysia({ prefix: '/api' })
 			body: t.Object({
 				classroomId: t.String(),
 				date: DateSchema,
-				period: t.Integer({ minimum: 1, maximum: 7 }),
+				period: t.Integer({ minimum: 1, maximum: 20 }),
 				subjectCode: t.String({ maxLength: 20 }),
 				records: t.Record(t.String(), StatusSchema)
 			})

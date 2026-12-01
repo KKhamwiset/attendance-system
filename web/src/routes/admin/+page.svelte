@@ -1,7 +1,6 @@
 <script lang="ts">
 	import {
 		app,
-		PERIODS,
 		STATUS,
 		TODAY,
 		countStatuses,
@@ -33,7 +32,7 @@
 	const todayStatuses = $derived(app.sessions.flatMap((session) => Object.values(session.records)));
 	const todayCounts = $derived(countStatuses(todayStatuses));
 	const todayAttendanceRate = $derived(getAttendanceRate(todayCounts));
-	const totalPossibleSessions = $derived(app.classrooms.length * PERIODS.length);
+	const totalPossibleSessions = $derived(app.classrooms.length * app.periods.length);
 	const checkedRoomIds = $derived(new Set(app.sessions.map((session) => session.classroomId)));
 
 	// Attention items for the school office
@@ -66,10 +65,10 @@
 
 	type RoomFilter = 'all' | 'unchecked' | 'issues';
 	let roomFilter = $state<RoomFilter>('all');
-	const uncheckedRoomsCount = $derived(classroomRows.filter((row) => row.checkedCount < PERIODS.length).length);
+	const uncheckedRoomsCount = $derived(classroomRows.filter((row) => row.checkedCount < app.periods.length).length);
 	const roomsWithIssuesCount = $derived(classroomRows.filter((row) => row.absentCount > 0 || row.lateCount > 0).length);
 	const filteredRoomRows = $derived.by(() => {
-		if (roomFilter === 'unchecked') return classroomRows.filter((row) => row.checkedCount < PERIODS.length);
+		if (roomFilter === 'unchecked') return classroomRows.filter((row) => row.checkedCount < app.periods.length);
 		if (roomFilter === 'issues') return classroomRows.filter((row) => row.absentCount > 0 || row.lateCount > 0);
 		return classroomRows;
 	});
@@ -267,10 +266,10 @@
 						<a href="/report/room/{row.classroom.id}" class="text-[17px] font-semibold text-ink hover:text-brand-700 hover:underline">{row.classroom.name}</a>
 						<p class="mt-0.5 text-[14px] text-ink-faint">{row.classroom.room} · {row.studentCount} คน</p>
 					</div>
-					<span class="mono shrink-0 text-[14px] font-medium text-ink-soft">{row.checkedCount}/{PERIODS.length} คาบ</span>
+					<span class="mono shrink-0 text-[14px] font-medium text-ink-soft">{row.checkedCount}/{app.periods.length} คาบ</span>
 				</div>
 				<div class="mt-2.5 grid grid-cols-7 gap-1.5" aria-label="คาบที่เช็คแล้ว">
-					{#each PERIODS as period}
+					{#each app.periods as period}
 						{@const session = row.sessionsByPeriod.get(period.number)}
 						<span
 							title={session ? `คาบ ${period.number} · ${session.subjectCode} (${session.recordedBy ?? '—'})` : `คาบ ${period.number} · ยังไม่เช็ค`}
@@ -317,7 +316,7 @@
 						<td class="td whitespace-nowrap text-ink-soft">{row.classroom.room}</td>
 						<td class="td">
 							<div class="flex items-center gap-1.5">
-								{#each PERIODS as period}
+								{#each app.periods as period}
 									{@const session = row.sessionsByPeriod.get(period.number)}
 									<span
 										title={session ? `คาบ ${period.number} · ${session.subjectCode} (${session.recordedBy ?? '—'})` : `คาบ ${period.number} · ยังไม่เช็ค`}
@@ -330,7 +329,7 @@
 								{/each}
 							</div>
 						</td>
-						<td class="td mono whitespace-nowrap text-ink-soft">{row.checkedCount}/{PERIODS.length}</td>
+						<td class="td mono whitespace-nowrap text-ink-soft">{row.checkedCount}/{app.periods.length}</td>
 						<td class="td whitespace-nowrap">
 							{#if row.absentCount > 0 || row.lateCount > 0}
 								<div class="flex items-center gap-1.5">

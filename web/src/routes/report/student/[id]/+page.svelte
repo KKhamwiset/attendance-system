@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import {
 		app,
-		PERIODS,
 		STATUS,
 		STATUS_CELL_CLASS,
 		TODAY_KEY,
@@ -139,7 +138,7 @@
 				<thead>
 					<tr>
 						<th class="th sticky left-0 z-[1] w-40 bg-[#f7f8f9] whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
-						{#each PERIODS as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
+						{#each app.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
@@ -148,7 +147,7 @@
 							<td class="td sticky left-0 z-[1] bg-white text-[15px] whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
 								>{formatShortThaiDate(day.date)}</td
 							>
-							{#each PERIODS as period}
+							{#each app.periods as period}
 								{@const record = day.byPeriod.get(period.number)}
 								<td class="px-1 py-1.5 text-center">
 									{#if record}
@@ -163,7 +162,7 @@
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={PERIODS.length + 1} class="px-5 py-12 text-center text-[15px] text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
+						<tr><td colspan={app.periods.length + 1} class="px-5 py-12 text-center text-[15px] text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
 					{/each}
 				</tbody>
 			</table>

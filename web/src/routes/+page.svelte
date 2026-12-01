@@ -2,6 +2,8 @@
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
 	import { replaceState } from '$app/navigation';
 	import { app, type PublicSearchResult } from '#lib/store.svelte.js';
+	import AttendanceSummary from '#lib/components/AttendanceSummary.svelte';
+	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
 	import { Search, X, LoaderCircle, UserRound, DoorOpen, ChevronRight } from '@lucide/svelte';
 
 	// Read ?q from the address bar: when coming back with the Back button, `page.url` can still be the previous page's URL.
@@ -33,17 +35,14 @@
 		return () => clearTimeout(timer);
 	});
 
-	const GRADES = [1, 2, 3, 4, 5, 6];
-	const getClassroomsInGrade = (grade: number) =>
-		app.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
 	const hasNoResults = $derived(!!searchResult && !searchResult.students.length && !searchResult.classrooms.length);
 </script>
 
 <svelte:head><title>รายงานการเช็คชื่อ · ระบบเช็คชื่อนักเรียน</title></svelte:head>
 
-<section class="mx-auto max-w-2xl pt-6 pb-10 text-center sm:pt-12">
+<section class="mx-auto max-w-2xl pt-4 pb-8 text-center sm:pt-8">
 	<h1 class="text-[34px] leading-tight font-semibold sm:text-[40px]">ดูรายงานการเช็คชื่อ</h1>
-	<p class="mt-3 text-[17px] text-balance text-ink-faint">ค้นหานักเรียนด้วยชื่อหรือรหัสนักเรียน หรือเลือกห้องเรียนด้านล่าง — เปิดดูได้ทุกคน ไม่ต้องเข้าสู่ระบบ</p>
+	<p class="mt-3 text-[17px] text-balance text-ink-faint">ค้นหานักเรียนด้วยชื่อหรือรหัสนักเรียน หรือดูภาพรวมทั้งโรงเรียนด้านล่าง — เปิดดูได้ทุกคน ไม่ต้องเข้าสู่ระบบ</p>
 
 	<div class="relative mt-8">
 		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
@@ -116,26 +115,8 @@
 {/if}
 
 {#if !searchResult}
-	<section class="pb-8">
-		<h2 class="mb-4 text-[20px] font-semibold">ห้องเรียนทั้งหมด</h2>
-		<div class="space-y-5">
-			{#if !app.classrooms.length}<p class="text-[15px] text-ink-faint">ยังไม่มีห้องเรียนในระบบ</p>{/if}
-			{#each GRADES as grade}
-				{@const classrooms = getClassroomsInGrade(grade)}
-				{#if classrooms.length}
-					<div>
-						<p class="mb-2 text-[15px] font-medium text-ink-faint">มัธยมศึกษาปีที่ {grade}</p>
-						<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-							{#each classrooms as classroom (classroom.id)}
-								<a href="/report/room/{classroom.id}" class="card group px-4 py-3 transition-shadow hover:shadow-md">
-									<span class="block font-display text-[20px] font-semibold text-ink group-hover:text-brand-700">{classroom.name}</span>
-									<span class="block truncate text-[14px] text-ink-faint">{classroom.room}</span>
-								</a>
-							{/each}
-						</div>
-					</div>
-				{/if}
-			{/each}
-		</div>
-	</section>
+	<div class="space-y-8 pb-10">
+		<AttendanceSummary />
+		<CheckStatusBoard />
+	</div>
 {/if}

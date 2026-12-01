@@ -22,7 +22,8 @@
 		Menu,
 		ChevronDown,
 		LogOut,
-		LoaderCircle
+		LoaderCircle,
+		Clock
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
@@ -67,6 +68,7 @@
 						alertCount: app.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
 					},
 					{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
+					{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length },
 					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet }
 				]
 			});

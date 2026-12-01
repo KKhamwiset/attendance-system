@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { app, PERIODS, getPeriod, getCurrentPeriod, STATUS, TODAY, formatThaiDate, getFullName, type Status } from '#lib/store.svelte.js';
+	import { app, getPeriod, getCurrentPeriod, STATUS, TODAY, formatThaiDate, getFullName, type Status } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { ArrowLeft, CheckCheck, Save, CircleCheck, MapPin, Users } from '@lucide/svelte';
@@ -23,7 +23,7 @@
 	// Default period (no ?period): the one running now, else the first not yet checked. Picked once so saving doesn't jump.
 	const defaultPeriodNumber = (() => {
 		const roomFromUrl = page.url.searchParams.get('room') ?? '';
-		return currentPeriodNumber ?? PERIODS.find((period) => !app.getSession(roomFromUrl, period.number))?.number ?? 1;
+		return currentPeriodNumber ?? app.periods.find((period) => !app.getSession(roomFromUrl, period.number))?.number ?? 1;
 	})();
 	const selectedPeriodNumber = $derived(Number(page.url.searchParams.get('period')) || defaultPeriodNumber);
 	const savedSession = $derived(classroom ? app.getSession(classroom.id, selectedPeriodNumber) : undefined);
@@ -124,7 +124,7 @@
 				<div>
 					<p class="label">คาบ</p>
 					<div class="grid grid-cols-7 overflow-hidden rounded-lg border border-line-strong" role="radiogroup" aria-label="เลือกคาบ">
-						{#each PERIODS as period, index}
+						{#each app.periods as period, index}
 							{@const isChecked = !!app.getSession(classroom.id, period.number)}
 							{@const isSelected = period.number === selectedPeriodNumber}
 							<button
