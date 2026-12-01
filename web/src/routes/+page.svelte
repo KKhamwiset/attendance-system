@@ -48,7 +48,7 @@
 		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
-			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-[0_2px_8px_rgba(20,38,64,0.06)]"
+			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-[0_2px_8px_rgba(74,35,39,0.08)]"
 			placeholder="เช่น สมชาย, 66001, ม.4/1"
 			aria-label="ค้นหานักเรียนหรือห้องเรียน"
 			bind:value={searchText}
@@ -83,7 +83,7 @@
 									<span class="block text-[17px] font-medium text-ink">ห้อง {classroom.name}</span>
 									<span class="block text-[14px] text-ink-faint">{classroom.room}</span>
 								</span>
-								<ChevronRight size={18} class="text-slate-300" />
+								<ChevronRight size={18} class="text-ink-faint/50" />
 							</a>
 						</li>
 					{/each}
@@ -104,7 +104,7 @@
 									<span class="block truncate text-[17px] font-medium text-ink">{student.prefix}{student.firstName} {student.lastName}</span>
 									<span class="block text-[14px] text-ink-faint"><span class="mono">{student.code}</span> · ห้อง {student.classroomName} · เลขที่ {student.number}</span>
 								</span>
-								<ChevronRight size={18} class="text-slate-300" />
+								<ChevronRight size={18} class="text-ink-faint/50" />
 							</a>
 						</li>
 					{/each}

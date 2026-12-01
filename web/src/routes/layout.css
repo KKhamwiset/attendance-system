@@ -2,8 +2,8 @@
 
 /*
   Design system — "operations console" (from the user's pinned CRM reference)
-  Shell: charcoal-green sidebar, amber marks the active place and the primary action,
-  light gray page, white bordered cards, small gray labels over bold values, green "done" pills.
+  Shell: deep-wine sidebar, dusty rose marks the active place and the primary action,
+  warm off-white page, white bordered cards, small gray labels over bold values, green "done" pills.
   Scale: 16px body and 44px controls — the previous 13–14px UI was too small to read.
   Type: Anuphan (headings, figures) · IBM Plex Sans Thai (UI/body) · IBM Plex Mono (times, codes)
 */
@@ -12,36 +12,38 @@
 	--font-display: 'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-	/* charcoal green — sidebar, selection, links */
-	--color-brand-50: #eef3f1;
-	--color-brand-100: #dbe6e1;
-	--color-brand-200: #b8cdc4;
-	--color-brand-500: #4a7867;
-	--color-brand-600: #2f5e4f;
-	--color-brand-700: #254b3f;
-	--color-brand-900: #1d2826;
+	/* Rose palette (user-supplied): primary #F3D9DA · secondary #D89AA0 · accent #7A3B41 · neutral #FBF4F2 */
 
-	/* the rail */
-	--color-rail: #2c3836;
-	--color-rail-hover: #364442;
-	--color-rail-text: #e6ecea;
-	--color-rail-muted: #9eafa9;
-	--color-rail-line: #3b4846;
+	/* wine (accent #7A3B41) — selection, links, focus, active tab */
+	--color-brand-50: #fbeeee;
+	--color-brand-100: #f3d9da;
+	--color-brand-200: #e6b9bd;
+	--color-brand-500: #a65a61;
+	--color-brand-600: #8c474e;
+	--color-brand-700: #7a3b41;
+	--color-brand-900: #4a2327;
 
-	/* amber — active place, primary action, "now" */
-	--color-mark-50: #fef7e0;
-	--color-mark-300: #f9d672;
-	--color-mark-400: #f5c342;
-	--color-mark-500: #eab21f;
-	--color-mark-700: #7d5a00;
+	/* the rail — deep wine */
+	--color-rail: #7a3b41;
+	--color-rail-hover: #8a4950;
+	--color-rail-text: #fbf4f2;
+	--color-rail-muted: #e6c4c7;
+	--color-rail-line: #91535a;
 
-	/* neutrals */
-	--color-page: #f1f3f4;
-	--color-line: #e2e6e8;
-	--color-line-strong: #cbd2d5;
-	--color-ink: #1d2826;
-	--color-ink-soft: #55625f;
-	--color-ink-faint: #5e6c69;
+	/* dusty rose (secondary #D89AA0) — active place, primary action, "now" */
+	--color-mark-50: #fbeef0;
+	--color-mark-300: #e8bcc0;
+	--color-mark-400: #d89aa0;
+	--color-mark-500: #cc848b;
+	--color-mark-700: #7a3b41;
+
+	/* neutrals (neutral #FBF4F2) */
+	--color-page: #fbf4f2;
+	--color-line: #efe0df;
+	--color-line-strong: #dcc5c6;
+	--color-ink: #3b1f22;
+	--color-ink-soft: #6b4a4d;
+	--color-ink-faint: #7a5b5e;
 }
 
 @layer base {
@@ -90,12 +92,12 @@
 }
 
 @utility card {
-	@apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(29,40,38,0.04),0_2px_8px_-2px_rgba(29,40,38,0.06)];
+	@apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(74,35,39,0.04),0_2px_8px_-2px_rgba(74,35,39,0.06)];
 }
 @utility btn {
 	@apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
-/* amber, dark text — the reference's primary action */
+/* dusty rose, dark wine text — the reference's primary action */
 @utility btn-primary {
 	@apply btn bg-mark-400 font-semibold text-ink hover:bg-mark-500;
 }
@@ -126,7 +128,7 @@
 }
 /* tab strip with count chips */
 @utility tab-strip {
-	@apply inline-flex flex-wrap gap-1 rounded-xl bg-[#e7eaec] p-1;
+	@apply inline-flex flex-wrap gap-1 rounded-xl bg-brand-100/70 p-1;
 }
 @utility tab {
 	@apply inline-flex h-10 items-center gap-2 rounded-lg border border-transparent px-3.5 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;

@@ -137,7 +137,7 @@
 			<table class="w-full min-w-[640px]">
 				<thead>
 					<tr>
-						<th class="th sticky left-0 z-[1] w-40 bg-[#f7f8f9] whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
+						<th class="th sticky left-0 z-[1] w-40 bg-[#fdf8f7] whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
 						{#each app.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
 					</tr>
 				</thead>

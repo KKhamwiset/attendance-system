@@ -15,7 +15,7 @@
 				<div class="flex size-12 items-center justify-center rounded-xl bg-brand-50 font-display text-[20px] font-semibold text-brand-700">
 					{classroom.name.replace('ม.', '')}
 				</div>
-				<ChevronRight size={18} class="text-slate-300 transition-colors group-hover:text-brand-500" />
+				<ChevronRight size={18} class="text-ink-faint/50 transition-colors group-hover:text-brand-500" />
 			</div>
 			<h2 class="mt-4 font-semibold text-ink">ห้อง {classroom.name}</h2>
 			<div class="mt-2 space-y-1 text-[15px] text-ink-faint">
