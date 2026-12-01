@@ -1,0 +1,15 @@
+import { t } from 'elysia';
+import { DateSchema, StatusSchema } from '../../shared/schemas';
+
+export const AttendanceModel = {
+	listQuery: t.Object({ date: DateSchema }),
+	saveBody: t.Object({
+		classroomId: t.String(),
+		date: DateSchema,
+		period: t.Integer({ minimum: 1, maximum: 20 }),
+		subjectCode: t.String({ maxLength: 20 }),
+		records: t.Record(t.String(), StatusSchema)
+	})
+};
+
+export type SaveAttendanceInput = (typeof AttendanceModel.saveBody)['static'];

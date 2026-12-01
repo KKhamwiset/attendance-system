@@ -30,6 +30,7 @@
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 
 	let { children }: LayoutProps = $props();
 	let isMobileNavOpen = $state(false);
@@ -70,7 +71,8 @@
 					},
 					{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
 					{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length },
-					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet }
+					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet },
+					{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School }
 				]
 			});
 		groups.push({ title: 'รายงาน', items: [{ href: '/', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });
@@ -111,7 +113,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={app.schoolLogoUrl ?? favicon} />
 </svelte:head>
 
 {#if !app.isReady}
@@ -146,12 +148,8 @@
 	<div class="flex min-h-screen flex-col">
 		<header class="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
 			<div class="mx-auto flex h-[72px] w-full max-w-[1100px] items-center justify-between gap-4 px-4 sm:px-8">
-				<a href="/" class="flex items-center gap-3">
-					<span class="flex size-10 items-center justify-center rounded-xl bg-rail text-mark-400"><School size={21} /></span>
-					<span class="leading-tight">
-						<span class="block font-display text-[19px] font-semibold text-ink">เช็คชื่อ</span>
-						<span class="block text-[14px] text-ink-faint">โรงเรียนตัวอย่างวิทยา</span>
-					</span>
+				<a href="/" class="flex min-w-0 items-center gap-3">
+					<SchoolBrand variant="light" />
 				</a>
 				<a href="/login" class="btn-ghost"><LogIn size={15} /><span class="hidden sm:inline">เข้าสู่ระบบสำหรับครู</span><span class="sm:hidden">ครู</span></a>
 			</div>
@@ -168,12 +166,8 @@
 				? 'translate-x-0 shadow-2xl'
 				: '-translate-x-full'}"
 		>
-			<a href="/" class="flex h-[72px] items-center gap-3 px-6">
-				<span class="flex size-10 items-center justify-center rounded-xl bg-mark-400 text-ink"><School size={21} /></span>
-				<span class="leading-tight">
-					<span class="block font-display text-[19px] font-semibold text-white">เช็คชื่อ</span>
-					<span class="block text-[13px] text-rail-muted">โรงเรียนตัวอย่างวิทยา</span>
-				</span>
+			<a href="/" class="flex h-[72px] min-w-0 items-center gap-3 px-6">
+				<SchoolBrand variant="dark" />
 			</a>
 			<nav class="flex-1 space-y-4 overflow-y-auto px-4 pt-3 pb-6" aria-label="เมนูหลัก">
 				{#each navGroups as navGroup}

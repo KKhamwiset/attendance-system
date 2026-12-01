@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
-	import { School, LoaderCircle, Search, X } from '@lucide/svelte';
+	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import { LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name is preselected next time.
 	const LAST_TEACHER_STORAGE_KEY = 'last-teacher';
@@ -62,12 +63,8 @@
 
 <div class="flex min-h-screen items-center justify-center p-6">
 	<div class="w-full max-w-sm">
-		<a href="/" class="mb-8 inline-flex items-center gap-3">
-			<span class="flex size-10 items-center justify-center rounded-xl bg-rail text-mark-400"><School size={21} /></span>
-			<span class="leading-tight">
-				<span class="block font-display text-[19px] font-semibold text-ink">เช็คชื่อ</span>
-				<span class="block text-[14px] text-ink-faint">โรงเรียนตัวอย่างวิทยา</span>
-			</span>
+		<a href="/" class="mb-8 inline-flex max-w-full items-center gap-3">
+			<SchoolBrand variant="light" />
 		</a>
 
 		<div class="card p-6">

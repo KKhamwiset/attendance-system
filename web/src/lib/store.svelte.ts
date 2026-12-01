@@ -64,6 +64,10 @@ export interface Period {
 	start: string;
 	end: string;
 }
+export interface SchoolInfo {
+	name: string;
+	hasLogo: boolean;
+}
 
 export const STATUS: Record<Status, { label: string; shortLabel: string; dotClass: string }> = {
 	present: { label: 'มาเรียน', shortLabel: 'มา', dotClass: 'bg-present' },
@@ -123,9 +127,16 @@ class AppState {
 	subjects = $state<Subject[]>([]);
 	/** The school day's periods, loaded for everyone (public). */
 	periods = $state<Period[]>([]);
+	/** School name and logo status, loaded for everyone (public). */
+	school = $state<SchoolInfo>({ name: 'โรงเรียนตัวอย่างวิทยา', hasLogo: false });
+	schoolLogoVersion = $state(Date.now());
 	/** Today's attendance sessions (all rooms). */
 	sessions = $state<AttendanceSession[]>([]);
 	toasts = $state<Toast[]>([]);
+
+	get schoolLogoUrl() {
+		return this.school.hasLogo ? `/api/school/logo?v=${this.schoolLogoVersion}` : null;
+	}
 
 	get role(): Role {
 		return !this.user ? 'guest' : this.user.role === 'ADMIN' ? 'admin' : 'teacher';
@@ -177,13 +188,15 @@ class AppState {
 		}
 	}
 	async loadAll() {
-		const [schedule, periods] = await Promise.all([
+		const [schedule, periods, school] = await Promise.all([
 			this.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule'),
-			this.request<Period[]>('/periods')
+			this.request<Period[]>('/periods'),
+			this.request<SchoolInfo>('/school')
 		]);
 		this.teachers = schedule.teachers;
 		this.classrooms = schedule.classrooms;
 		this.periods = periods;
+		this.school = school;
 		if (this.user) {
 			const [students, sessions, subjects] = await Promise.all([
 				this.request<Student[]>('/students'),
@@ -383,6 +396,31 @@ class AppState {
 	async deletePeriod(periodNumber: number) {
 		await this.request(`/periods/${periodNumber}`, { method: 'DELETE' });
 		this.periods = this.periods.filter((period) => period.number !== periodNumber);
+	}
+	async updateSchoolName(name: string) {
+		this.school = await this.request<SchoolInfo>('/school', { method: 'PUT', body: { name } });
+	}
+	async uploadSchoolLogo(file: File) {
+		const formData = new FormData();
+		formData.append('file', file);
+		const response = await fetch('/api/school/logo', {
+			method: 'PUT',
+			headers: { ...(this.token && { authorization: `Bearer ${this.token}` }) },
+			body: formData
+		});
+		const data = response.headers.get('content-type')?.includes('json') ? await response.json() : await response.text();
+		if (!response.ok) {
+			if (response.status === 401 && this.token) this.setToken(null);
+			const message = typeof data === 'object' && data?.message ? data.message : `เกิดข้อผิดพลาด (${response.status})`;
+			throw new ApiError(response.status, message);
+		}
+		this.school = { ...this.school, hasLogo: true };
+		this.schoolLogoVersion = Date.now();
+	}
+	async removeSchoolLogo() {
+		await this.request('/school/logo', { method: 'DELETE' });
+		this.school = { ...this.school, hasLogo: false };
+		this.schoolLogoVersion = Date.now();
 	}
 }
 

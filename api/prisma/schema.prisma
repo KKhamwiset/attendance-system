@@ -129,3 +129,10 @@ model Attendance {
 
   @@unique([sessionId, studentId])
 }
+
+model School {
+  id           String  @id @default(cuid())
+  name         String
+  logo         Bytes?
+  logoMimeType String?
+}

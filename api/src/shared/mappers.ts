@@ -1,6 +1,9 @@
 // Shape DB rows into the JSON the web app expects.
-import type { AttendanceStatus } from './generated/prisma/client';
+import type { AttendanceStatus } from '../generated/prisma/client';
 import { toDateKey } from './db';
+
+export const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
+export const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
 
 /** Public: id + name (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */
 export const toTeacherDto = (

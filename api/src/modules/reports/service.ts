@@ -1,0 +1,109 @@
+import { prisma, toDateKey, toDbDate } from '../../shared/db';
+import { sessionInclude, toApiStatus, toSessionDto } from '../../shared/mappers';
+
+export abstract class ReportService {
+	static async search(rawQuery: string) {
+		const searchText = rawQuery.trim();
+		if (!searchText) return { students: [], classrooms: [] };
+		// Every word must match the student's first name, last name, or code ("สมชาย ใจดี" matches both names).
+		const words = searchText.split(/\s+/).slice(0, 4);
+		const roomSearch = searchText.replace(/\s+/g, '').replace(/^ม\.?/, '');
+		const [students, classrooms] = await Promise.all([
+			prisma.student.findMany({
+				where: {
+					AND: words.map((word) => ({
+						OR: [
+							{ firstName: { contains: word, mode: 'insensitive' as const } },
+							{ lastName: { contains: word, mode: 'insensitive' as const } },
+							{ code: { contains: word, mode: 'insensitive' as const } }
+						]
+					}))
+				},
+				include: { classroom: { select: { name: true } } },
+				orderBy: [{ classroomId: 'asc' }, { number: 'asc' }],
+				take: 30
+			}),
+			prisma.classroom.findMany({ where: { name: { contains: roomSearch } }, orderBy: { name: 'asc' }, take: 20 })
+		]);
+		return {
+			students: students.map(({ classroom, ...student }) => ({ ...student, classroomName: classroom.name })),
+			classrooms: classrooms.map((classroom) => ({ id: classroom.id, name: classroom.name, room: classroom.room }))
+		};
+	}
+
+	// Whole-school picture for the home page: status counts per room per day over a range (the browser rolls them up
+	// by room / grade / school), plus which room-periods were checked on `date`.
+	static async getOverview(fromDate: string, toDate: string, dateKey: string) {
+		const from = toDbDate(fromDate);
+		const to = toDbDate(toDate);
+		const [statusRows, sessionRows, checkedOnDate] = await Promise.all([
+			prisma.$queryRaw<{ classroomId: string; date: Date; status: string; count: bigint }[]>`
+				SELECT s."classroomId", s."date", a."status", COUNT(*) AS "count"
+				FROM "Attendance" a JOIN "AttendanceSession" s ON s."id" = a."sessionId"
+				WHERE s."date" BETWEEN ${from} AND ${to}
+				GROUP BY s."classroomId", s."date", a."status"`,
+			prisma.$queryRaw<{ classroomId: string; date: Date; count: bigint }[]>`
+				SELECT "classroomId", "date", COUNT(*) AS "count" FROM "AttendanceSession"
+				WHERE "date" BETWEEN ${from} AND ${to}
+				GROUP BY "classroomId", "date"`,
+			prisma.attendanceSession.findMany({
+				where: { date: toDbDate(dateKey) },
+				select: { classroomId: true, period: true, subjectCode: true, recordedBy: { select: { name: true } } }
+			})
+		]);
+		return {
+			statusCounts: statusRows.map((row) => ({
+				classroomId: row.classroomId,
+				date: toDateKey(row.date),
+				status: toApiStatus(row.status as Parameters<typeof toApiStatus>[0]),
+				count: Number(row.count)
+			})),
+			checkedPeriodCounts: sessionRows.map((row) => ({ classroomId: row.classroomId, date: toDateKey(row.date), count: Number(row.count) })),
+			checkedOnDate: checkedOnDate.map((session) => ({
+				classroomId: session.classroomId,
+				period: session.period,
+				subjectCode: session.subjectCode,
+				recordedBy: session.recordedBy?.name ?? null
+			}))
+		};
+	}
+
+	static async getStudentReport(studentId: string, fromDate: string, toDate: string) {
+		const student = await prisma.student.findUniqueOrThrow({
+			where: { id: studentId },
+			include: { classroom: { select: { id: true, name: true, room: true } } }
+		});
+		const attendance = await prisma.attendance.findMany({
+			where: { studentId: student.id, session: { date: { gte: toDbDate(fromDate), lte: toDbDate(toDate) } } },
+			include: { session: { select: { date: true, period: true, subjectCode: true } } },
+			orderBy: [{ session: { date: 'desc' } }, { session: { period: 'asc' } }]
+		});
+		const { classroom, ...studentFields } = student;
+		return {
+			student: { ...studentFields, classroom },
+			records: attendance.map((record) => ({
+				date: toDateKey(record.session.date),
+				period: record.session.period,
+				subjectCode: record.session.subjectCode,
+				status: toApiStatus(record.status)
+			}))
+		};
+	}
+
+	static async getClassroomReport(classroomId: string, dateKey: string) {
+		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } });
+		const [students, sessions] = await Promise.all([
+			prisma.student.findMany({ where: { classroomId: classroom.id }, orderBy: { number: 'asc' } }),
+			prisma.attendanceSession.findMany({
+				where: { classroomId: classroom.id, date: toDbDate(dateKey) },
+				include: sessionInclude,
+				orderBy: { period: 'asc' }
+			})
+		]);
+		return {
+			classroom: { id: classroom.id, name: classroom.name, room: classroom.room, grade: classroom.grade },
+			students,
+			sessions: sessions.map(toSessionDto)
+		};
+	}
+}

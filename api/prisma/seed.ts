@@ -3,7 +3,7 @@
 //   admin: admin@school.ac.th / admin1234
 //   teachers: pick a name on the login page, PIN 1234
 // With NODE_ENV=production teachers get no PIN (the admin sets each one), so nothing guessable ships.
-import { prisma } from '../src/db';
+import { prisma } from '../src/shared/db';
 
 const ADMIN_PASSWORD = 'admin1234';
 const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '1234';
