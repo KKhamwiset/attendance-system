@@ -1,9 +1,10 @@
 <script lang="ts" module>
-	export type SkeletonVariant = 'home' | 'report' | 'table' | 'dashboard' | 'summary' | 'board';
+	export type SkeletonVariant = 'home' | 'report' | 'table' | 'dashboard' | 'summary' | 'board' | 'teacher-login' | 'admin-login';
 
 	/** Pick the skeleton that matches a route's real layout. */
 	export function getSkeletonVariant(routeId: string | null): SkeletonVariant {
 		if (routeId === '/') return 'home';
+		if (routeId === '/login') return 'teacher-login';
 		if (routeId?.startsWith('/report/')) return 'report';
 		if (routeId === '/admin') return 'dashboard';
 		return 'table';
@@ -85,9 +86,58 @@
 	</div>
 {/snippet}
 
+{#snippet signInCard(isTeacher: boolean)}
+	<!-- same footprint as the sign-in pages: logo row, then the form card -->
+	<div class="flex min-h-screen items-center justify-center p-6">
+		<div class="w-full max-w-sm">
+			<div class="mb-8 flex items-center gap-3">
+				<span class="flex size-10 items-center justify-center rounded-xl bg-rail"></span>
+				<span class="space-y-1.5">
+					<span class="skeleton block h-5 w-20"></span>
+					<span class="skeleton block h-3.5 w-32"></span>
+				</span>
+			</div>
+			<div class="card p-6">
+				<div class="skeleton h-8 w-48"></div>
+				<div class="skeleton mt-3 h-4 w-full"></div>
+				<div class="skeleton mt-2 h-4 w-3/5"></div>
+				<div class="mt-6 space-y-4">
+					{#if isTeacher}
+						<div>
+							<div class="skeleton mb-2 h-4 w-16"></div>
+							<div class="skeleton h-11 rounded-lg"></div>
+							<div class="mt-2 divide-y divide-line border-y border-line">
+								{#each [62, 48, 70, 55, 44] as width}
+									<div class="flex h-12 items-center px-3.5"><div class="skeleton h-4" style="width:{width}%"></div></div>
+								{/each}
+							</div>
+						</div>
+					{:else}
+						{#each ['w-12', 'w-16'] as labelWidth}
+							<div>
+								<div class="skeleton mb-2 h-4 {labelWidth}"></div>
+								<div class="skeleton h-11 rounded-lg"></div>
+							</div>
+						{/each}
+						<div class="skeleton h-11 rounded-lg bg-mark-300/50"></div>
+					{/if}
+				</div>
+				{#if isTeacher}<div class="skeleton mx-auto mt-5 h-3.5 w-52"></div>{/if}
+			</div>
+			{#if isTeacher}
+				<div class="skeleton mx-auto mt-5 h-3.5 w-28"></div>
+			{:else}
+				<div class="mt-5 flex justify-between"><div class="skeleton h-3.5 w-24"></div><div class="skeleton h-3.5 w-24"></div></div>
+			{/if}
+		</div>
+	</div>
+{/snippet}
+
 <div aria-busy="true" aria-label="กำลังโหลด">
 	<span class="sr-only">กำลังโหลดข้อมูล…</span>
-	{#if variant === 'home'}
+	{#if variant === 'teacher-login' || variant === 'admin-login'}
+		{@render signInCard(variant === 'teacher-login')}
+	{:else if variant === 'home'}
 		<div class="mx-auto flex max-w-2xl flex-col items-center gap-3 pt-4 pb-8 sm:pt-8">
 			<div class="skeleton h-11 w-80 max-w-full"></div>
 			<div class="skeleton h-4 w-96 max-w-full"></div>

@@ -117,13 +117,9 @@
 {#if !app.isReady}
 	<!-- First load: the shell's own shape (sidebar when a sign-in is saved, top bar for visitors) with the page's skeleton -->
 	{#if isLoginPage}
-		<div class="flex min-h-screen items-center justify-center px-4">
-			<div class="card w-full max-w-md space-y-4 p-6" aria-busy="true">
-				<div class="skeleton h-7 w-48"></div>
-				<div class="skeleton h-4 w-full"></div>
-				{#each { length: 4 } as _}<div class="skeleton h-11 rounded-lg"></div>{/each}
-			</div>
-		</div>
+		<PageSkeleton variant="teacher-login" />
+	{:else if (page.route.id ?? '').startsWith('/admin') && !app.token}
+		<PageSkeleton variant="admin-login" />
 	{:else if app.token}
 		<div class="flex min-h-screen">
 			<aside class="fixed inset-y-0 left-0 hidden w-[272px] flex-col gap-3 bg-rail px-4 pt-4 lg:flex" aria-hidden="true">

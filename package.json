@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.36"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
