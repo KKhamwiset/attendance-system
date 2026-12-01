@@ -132,8 +132,9 @@ class AppState {
 	periods = $state<Period[]>([]);
 	/** School name and logo status, loaded for everyone (public). */
 	school = $state<SchoolInfo>({ name: 'โรงเรียนตัวอย่างวิทยา', hasLogo: false });
-	schoolLogoVersion = $state(Date.now());
-	private initialAvatarVersion = Date.now();
+	/** Bumped after an upload; a fixed start value lets the browser cache logo and avatars between visits. */
+	schoolLogoVersion = $state(1);
+	private initialAvatarVersion = 1;
 	avatarVersions = $state<Record<string, number>>({});
 	/** Today's attendance sessions (all rooms). */
 	sessions = $state<AttendanceSession[]>([]);

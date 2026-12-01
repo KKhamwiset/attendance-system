@@ -64,7 +64,7 @@
 	subtitle={currentPeriod ? `${formatThaiDate(TODAY)} · คาบ ${currentPeriod.number} (${currentPeriod.start}–${currentPeriod.end})` : formatThaiDate(TODAY)}
 >
 	{#snippet actions()}
-		<a href="/" class="btn-ghost"><ExternalLink size={16} />รายงานสาธารณะ</a>
+		<a href="/search" class="btn-ghost"><ExternalLink size={16} />รายงานสาธารณะ</a>
 		<a href="/admin/import" class="btn-primary"><FileSpreadsheet size={16} />นำเข้าจาก Excel</a>
 	{/snippet}
 </PageHeader>

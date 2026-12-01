@@ -1,9 +1,10 @@
 <script lang="ts" module>
-	export type SkeletonVariant = 'home' | 'report' | 'table' | 'dashboard' | 'summary' | 'board' | 'teacher-login' | 'admin-login';
+	export type SkeletonVariant = 'home' | 'report' | 'table' | 'dashboard' | 'summary' | 'board' | 'teacher-login' | 'admin-login' | 'landing';
 
 	/** Pick the skeleton that matches a route's real layout. */
 	export function getSkeletonVariant(routeId: string | null): SkeletonVariant {
-		if (routeId === '/') return 'home';
+		if (routeId === '/') return 'landing';
+		if (routeId === '/search') return 'home';
 		if (routeId === '/login') return 'teacher-login';
 		if (routeId?.startsWith('/report/')) return 'report';
 		if (routeId === '/admin') return 'dashboard';
@@ -88,10 +89,10 @@
 
 {#snippet signInCard(isTeacher: boolean)}
 	<!-- same footprint as the sign-in pages: logo row, then the form card -->
-	<div class="flex min-h-screen items-center justify-center p-6">
+	<div class="sheet-page">
 		<div class="w-full max-w-sm">
 			<div class="mb-8 flex items-center gap-3">
-				<span class="flex size-10 items-center justify-center rounded-xl bg-rail"></span>
+				<span class="flex size-10 items-center justify-center rounded-xl bg-mark-300"></span>
 				<span class="space-y-1.5">
 					<span class="skeleton block h-5 w-20"></span>
 					<span class="skeleton block h-3.5 w-32"></span>
@@ -135,7 +136,34 @@
 
 <div aria-busy="true" aria-label="กำลังโหลด">
 	<span class="sr-only">กำลังโหลดข้อมูล…</span>
-	{#if variant === 'teacher-login' || variant === 'admin-login'}
+	{#if variant === 'landing'}
+		<!-- same footprint as the landing: brand row, title, two door cards -->
+		<div class="frame">
+			<div class="sheet flex flex-col">
+				<div class="flex h-[72px] items-center justify-between px-5 sm:px-8">
+					<div class="flex items-center gap-3"><span class="size-10 rounded-xl bg-mark-300"></span><span class="skeleton h-5 w-24"></span></div>
+					<span class="skeleton h-10 w-28 rounded-full"></span>
+				</div>
+				<div class="mx-auto w-full max-w-[1100px] px-5 pt-6 sm:px-8 sm:pt-10">
+					<div class="mx-auto mb-10 flex flex-col items-center gap-3">
+						<div class="skeleton h-12 w-80 max-w-full"></div>
+						<div class="skeleton h-5 w-48"></div>
+					</div>
+					<div class="grid gap-6 md:grid-cols-2">
+						{#each [0, 1] as _}
+							<div class="card space-y-4 p-7">
+								<div class="skeleton h-5 w-40"></div>
+								<div class="skeleton h-9 w-56"></div>
+								<div class="skeleton h-4 w-full"></div>
+								<div class="skeleton h-4 w-4/5"></div>
+								<div class="skeleton h-12 w-52 rounded-full"></div>
+							</div>
+						{/each}
+					</div>
+				</div>
+			</div>
+		</div>
+	{:else if variant === 'teacher-login' || variant === 'admin-login'}
 		{@render signInCard(variant === 'teacher-login')}
 	{:else if variant === 'home'}
 		<div class="mx-auto flex max-w-2xl flex-col items-center gap-3 pt-4 pb-8 sm:pt-8">

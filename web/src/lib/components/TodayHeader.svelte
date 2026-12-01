@@ -27,8 +27,8 @@
 
 <div class="flex min-w-0 items-center gap-3">
 	<!-- calendar leaf -->
-	<span class="flex w-11 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-white text-center shadow-[0_1px_2px_rgba(74,35,39,0.08)]" aria-hidden="true">
-		<span class="bg-rail py-px text-[11px] leading-4 font-medium text-rail-text">{shortMonth}</span>
+	<span class="flex w-11 shrink-0 flex-col overflow-hidden rounded-lg border border-ink bg-white text-center shadow-[0_1px_2px_rgba(41,28,70,0.08)]" aria-hidden="true">
+		<span class="border-b border-ink bg-mark-400 py-px text-[11px] leading-4 font-semibold text-ink">{shortMonth}</span>
 		<span class="font-display text-[19px] leading-7 font-semibold text-ink">{TODAY.getDate()}</span>
 	</span>
 	<span class="min-w-0 leading-tight">

@@ -134,7 +134,7 @@
 					{#if app.schoolLogoUrl}
 						<img src={app.schoolLogoUrl} alt={app.school.name} class="size-full object-contain" />
 					{:else}
-						<span class="flex size-14 items-center justify-center rounded-xl bg-rail text-mark-400">
+						<span class="flex size-14 items-center justify-center rounded-xl bg-mark-400 text-ink">
 							<School size={28} />
 						</span>
 					{/if}

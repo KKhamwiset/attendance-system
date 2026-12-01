@@ -77,7 +77,7 @@
 			sideOffset={8}
 			collisionPadding={12}
 			align={align === 'left' ? 'start' : 'end'}
-			class="reveal z-50 w-[320px] rounded-xl border border-line bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(74,35,39,0.28)] outline-none"
+			class="reveal z-50 w-[320px] rounded-xl border border-line bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(41,28,70,0.28)] outline-none"
 		>
 			<Calendar.Root
 				type="single"
@@ -141,7 +141,7 @@
 													class="inline-flex size-9 w-full cursor-pointer items-center justify-center rounded-lg text-[14px] font-medium text-ink tabular-nums transition-colors
 													hover:bg-mark-50 hover:text-mark-700
 													data-[today]:font-semibold data-[today]:ring-1 data-[today]:ring-mark-400/70
-													data-[selected]:bg-mark-400 data-[selected]:font-semibold data-[selected]:text-white data-[selected]:ring-0
+													data-[selected]:bg-mark-400 data-[selected]:font-semibold data-[selected]:text-ink data-[selected]:ring-0
 													data-[outside-month]:opacity-35
 													data-[disabled]:pointer-events-none data-[disabled]:opacity-25"
 												/>

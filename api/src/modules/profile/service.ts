@@ -34,19 +34,8 @@ export abstract class ProfileService {
 			};
 		}
 
-		const updated = await prisma.teacher.update({
-			where: { id: user.id },
-			data: { name },
-			select: { id: true, name: true, avatarMimeType: true }
-		});
-		return {
-			id: updated.id,
-			role: 'TEACHER',
-			teacherId: updated.id,
-			name: updated.name,
-			email: '',
-			hasAvatar: Boolean(updated.avatarMimeType)
-		};
+		// Teacher names show as "เช็คโดย" on reports, so only the admin renames teachers (PATCH /teachers/:id).
+		throw new HttpError(403, 'ชื่อครูแก้ได้โดยผู้ดูแลระบบเท่านั้น');
 	}
 
 	static async uploadOwnAvatar(user: AuthUser, file: File): Promise<AuthUser> {

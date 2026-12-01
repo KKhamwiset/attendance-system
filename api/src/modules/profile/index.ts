@@ -25,9 +25,11 @@ export const profileController = new Elysia({ prefix: '/profile' })
 			headers: { 'content-type': mimeType, 'cache-control': 'public, max-age=3600' }
 		});
 	})
-	.get('/avatar/student/:id', async ({ params }) => {
+	// Student photos are of minors: signed-in staff only (student ids appear in the public search, so no open URL).
+	.get('/avatar/student/:id', async ({ user, params }) => {
+		requireUser(user);
 		const { bytes, mimeType } = await ProfileService.getStudentAvatar(params.id);
 		return new Response(bytes, {
-			headers: { 'content-type': mimeType, 'cache-control': 'public, max-age=3600' }
+			headers: { 'content-type': mimeType, 'cache-control': 'private, max-age=3600' }
 		});
 	});

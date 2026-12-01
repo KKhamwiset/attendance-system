@@ -37,7 +37,7 @@ Room-first, period-by-period attendance: any teacher picks a room, the current p
 ## Brand Commitments
 
 - School name shown: "โรงเรียนตัวอย่างวิทยา"; product name "เช็คชื่อ".
-- Palette (Dec 2026, user-supplied): primary #F3D9DA, secondary #D89AA0, accent #7A3B41, neutral #FBF4F2 — wine sidebar, dusty-rose primary action on a warm off-white page; layout still follows the earlier CRM-dashboard reference (dark sidebar, white cards). Absent and danger use red so they never read as the brand pink. See DESIGN.md.
+- Palette (Dec 2026, user-supplied, Dopely 525): pink #E06FB2 (primary action, active place; night-purple text, never white), night purple #291C46 (sidebar, ink), violet #553D82 (links, selection), lavender #EFE5F4 (page). Absent uses orange-red #d9483b so it never reads as the brand pink. See DESIGN.md.
 
 ## Evidence on Hand
 

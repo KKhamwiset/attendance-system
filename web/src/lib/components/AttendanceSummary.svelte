@@ -211,7 +211,7 @@
 								{#if hoveredDay}
 									{@const dayRate = getAttendanceRate(hoveredDay.counts)}
 									<div
-										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-rail px-3 py-2.5 text-[13px] text-white shadow-lg"
+										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-ink px-3 py-2.5 text-[13px] text-white shadow-lg"
 										style="left:clamp(6rem, {((chartDays.indexOf(hoveredDay) + 0.5) / chartDays.length) * 100}%, calc(100% - 6rem))"
 									>
 										<p class="font-semibold">{formatShortThaiDate(hoveredDay.date)}</p>

@@ -119,6 +119,14 @@
 				<h2 class="text-[20px] font-semibold">ข้อมูลส่วนตัว</h2>
 				<p class="mt-1 text-[14px] text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
 
+				{#if app.role === 'teacher'}
+					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
+					<div class="mt-5">
+						<p class="label">ชื่อ - สกุล</p>
+						<input class="input bg-page text-ink-soft" type="text" value={activeName} disabled />
+						<p class="mt-2 text-[14px] text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
+					</div>
+				{:else}
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
 					<div>
 						<label class="label" for="profile-name">ชื่อ - สกุล</label>
@@ -146,6 +154,7 @@
 						{/if}
 					</div>
 				</form>
+				{/if}
 			</section>
 
 			<!-- Profile Picture -->

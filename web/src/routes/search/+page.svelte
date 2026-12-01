@@ -1,0 +1,122 @@
+<script lang="ts">
+	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
+	import { replaceState } from '$app/navigation';
+	import { app, type PublicSearchResult } from '#lib/store.svelte.js';
+	import AttendanceSummary from '#lib/components/AttendanceSummary.svelte';
+	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
+	import { Search, X, LoaderCircle, UserRound, DoorOpen, ChevronRight } from '@lucide/svelte';
+
+	// Read ?q from the address bar: when coming back with the Back button, `page.url` can still be the previous page's URL.
+	const initialSearch = typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('q') ?? '');
+	let searchText = $state(initialSearch);
+	let searchResult = $state<PublicSearchResult | null>(null);
+	let isSearching = $state(false);
+	let searchError = $state('');
+
+	// Search as you type (debounced); the text is kept in the URL so "Back" from a report returns to the results.
+	$effect(() => {
+		const query = searchText.trim();
+		const timer = setTimeout(async () => {
+			replaceState(query ? `?q=${encodeURIComponent(query)}` : '/search', {});
+			if (!query) {
+				searchResult = null;
+				return;
+			}
+			isSearching = true;
+			searchError = '';
+			try {
+				searchResult = await app.request<PublicSearchResult>(`/public/search?q=${encodeURIComponent(query)}`);
+			} catch (error) {
+				searchError = (error as Error).message;
+			} finally {
+				isSearching = false;
+			}
+		}, 250);
+		return () => clearTimeout(timer);
+	});
+
+	const hasNoResults = $derived(!!searchResult && !searchResult.students.length && !searchResult.classrooms.length);
+</script>
+
+<svelte:head><title>รายงานการเช็คชื่อ · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+
+<section class="mx-auto max-w-2xl pt-4 pb-8 text-center sm:pt-8">
+	<h1 class="text-[34px] leading-tight font-semibold sm:text-[40px]">ดูรายงานการเช็คชื่อ</h1>
+	<p class="mt-3 text-[17px] text-balance text-ink-faint">ค้นหานักเรียนด้วยชื่อหรือรหัสนักเรียน หรือดูภาพรวมทั้งโรงเรียนด้านล่าง — เปิดดูได้ทุกคน ไม่ต้องเข้าสู่ระบบ</p>
+
+	<div class="relative mt-8">
+		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
+		<!-- svelte-ignore a11y_autofocus -->
+		<input
+			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-[0_2px_8px_rgba(41,28,70,0.08)]"
+			placeholder="เช่น สมชาย, 66001, ม.4/1"
+			aria-label="ค้นหานักเรียนหรือห้องเรียน"
+			bind:value={searchText}
+			autofocus
+		/>
+		{#if isSearching}
+			<LoaderCircle size={18} class="absolute top-1/2 right-4 -translate-y-1/2 animate-spin text-ink-faint" />
+		{:else if searchText}
+			<button class="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-ink-faint hover:text-ink-soft" onclick={() => (searchText = '')} aria-label="ล้างคำค้นหา">
+				<X size={18} />
+			</button>
+		{/if}
+	</div>
+</section>
+
+{#if searchError}
+	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-red-50 px-4 py-3 text-[15px] text-red-700" role="alert">{searchError}</p>
+{:else if searchResult}
+	<section class="mx-auto mb-12 max-w-2xl space-y-6" aria-live="polite">
+		{#if hasNoResults}
+			<p class="card px-5 py-10 text-center text-[16px] text-ink-faint">ไม่พบนักเรียนหรือห้องที่ตรงกับ “{searchText.trim()}”</p>
+		{/if}
+		{#if searchResult.classrooms.length}
+			<div>
+				<h2 class="mb-2 px-1 text-[15px] font-medium text-ink-faint">ห้องเรียน</h2>
+				<ul class="card divide-y divide-line overflow-hidden">
+					{#each searchResult.classrooms as classroom (classroom.id)}
+						<li>
+							<a href="/report/room/{classroom.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-page">
+								<span class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><DoorOpen size={17} /></span>
+								<span class="min-w-0 flex-1">
+									<span class="block text-[17px] font-medium text-ink">ห้อง {classroom.name}</span>
+									<span class="block text-[14px] text-ink-faint">{classroom.room}</span>
+								</span>
+								<ChevronRight size={18} class="text-ink-faint/50" />
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if searchResult.students.length}
+			<div>
+				<h2 class="mb-2 px-1 text-[15px] font-medium text-ink-faint">
+					นักเรียน{#if searchResult.students.length === 30}<span class="text-ink-faint"> · แสดง 30 คนแรก พิมพ์ให้ละเอียดขึ้นเพื่อหาคนที่ต้องการ</span>{/if}
+				</h2>
+				<ul class="card divide-y divide-line overflow-hidden">
+					{#each searchResult.students as student (student.id)}
+						<li>
+							<a href="/report/student/{student.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-page">
+								<span class="flex size-9 items-center justify-center rounded-full bg-page text-ink-faint"><UserRound size={17} /></span>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-[17px] font-medium text-ink">{student.prefix}{student.firstName} {student.lastName}</span>
+									<span class="block text-[14px] text-ink-faint"><span class="mono">{student.code}</span> · ห้อง {student.classroomName} · เลขที่ {student.number}</span>
+								</span>
+								<ChevronRight size={18} class="text-ink-faint/50" />
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</section>
+{/if}
+
+{#if !searchResult}
+	<div class="space-y-8 pb-10">
+		<AttendanceSummary />
+		<CheckStatusBoard />
+	</div>
+{/if}

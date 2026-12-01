@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LoginBackdrop from '#lib/components/LoginBackdrop.svelte';
 	import type { LayoutProps } from './$types';
 	import { app } from '#lib/store.svelte.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
@@ -38,13 +39,14 @@
 {#if app.role === 'admin'}
 	{@render children()}
 {:else}
-	<div class="flex min-h-screen items-center justify-center p-6">
-		<div class="w-full max-w-sm">
+	<div class="sheet-page">
+		<LoginBackdrop />
+		<div class="relative z-10 w-full max-w-sm">
 			<a href="/" class="mb-8 inline-flex max-w-full items-center gap-3">
 				<SchoolBrand variant="light" />
 			</a>
 
-			<div class="card p-6">
+			<div class="card lift p-6">
 				<h1 class="text-[26px] font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
 				<p class="mt-1 text-[15px] text-ink-faint">กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ</p>
 

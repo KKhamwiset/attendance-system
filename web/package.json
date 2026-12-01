@@ -33,5 +33,10 @@
 	"dependencies": {
 		"@internationalized/date": "^3.12.4",
 		"bits-ui": "^2.22.0"
+	},
+	"overrides": {
+		"runed": {
+			"@sveltejs/kit": "$@sveltejs/kit"
+		}
 	}
 }

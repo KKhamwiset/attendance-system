@@ -77,7 +77,7 @@
 					{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School }
 				]
 			});
-		groups.push({ title: 'รายงาน', items: [{ href: '/', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });
+		groups.push({ title: 'รายงาน', items: [{ href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });
 		if (app.user) {
 			groups.push({ title: 'บัญชีของฉัน', items: [{ href: '/profile', label: 'โปรไฟล์ส่วนตัว', icon: UserRound }] });
 		}
@@ -91,7 +91,7 @@
 
 	const isActive = (href: string) => {
 		const routeId = page.route.id ?? '';
-		if (href === '/') return routeId === '/' || routeId.startsWith('/report');
+		if (href === '/search') return routeId === '/search' || routeId.startsWith('/report');
 		if (href === '/teacher') return routeId === '/teacher' || routeId === '/teacher/attendance';
 		if (href === '/admin') return routeId === '/admin';
 		return routeId.startsWith(href);
@@ -115,6 +115,8 @@
 	}
 
 	const isLoginPage = $derived(page.route.id === '/login');
+	/** The landing page draws its own full-screen scene, like the sign-in pages. */
+	const isLanding = $derived(page.route.id === '/');
 	const isAdminLoginGate = $derived((page.route.id ?? '').startsWith('/admin') && app.role !== 'admin');
 </script>
 
@@ -124,35 +126,37 @@
 
 {#if !app.isReady}
 	<!-- First load: the shell's own shape (sidebar when a sign-in is saved, top bar for visitors) with the page's skeleton -->
-	{#if isLoginPage}
+	{#if isLanding}
+		<PageSkeleton variant="landing" />
+	{:else if isLoginPage}
 		<PageSkeleton variant="teacher-login" />
 	{:else if (page.route.id ?? '').startsWith('/admin') && !app.token}
 		<PageSkeleton variant="admin-login" />
 	{:else if app.token}
-		<div class="flex min-h-screen">
-			<aside class="fixed inset-y-0 left-0 hidden w-[272px] flex-col gap-3 bg-rail px-4 pt-4 lg:flex" aria-hidden="true">
+		<div class="frame"><div class="sheet flex overflow-clip">
+			<aside class="hidden w-[272px] shrink-0 flex-col gap-3 border-r border-ink bg-rail px-4 pt-4 lg:flex" aria-hidden="true">
 				<div class="mb-4 flex h-14 items-center gap-3 px-2">
-					<span class="size-10 rounded-xl bg-white/15"></span><span class="h-5 w-28 rounded bg-white/15"></span>
+					<span class="size-10 rounded-xl bg-mark-300"></span><span class="h-5 w-28 rounded bg-page"></span>
 				</div>
-				{#each { length: 6 } as _}<div class="h-12 rounded-lg bg-white/[0.07]"></div>{/each}
+				{#each { length: 6 } as _}<div class="h-12 rounded-full bg-page"></div>{/each}
 			</aside>
-			<div class="flex min-w-0 flex-1 flex-col lg:pl-[272px]">
-				<div class="h-16 border-b border-line bg-white/95"></div>
+			<div class="flex min-w-0 flex-1 flex-col">
+				<div class="h-16 border-b border-ink"></div>
 				<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8"><PageSkeleton variant={getSkeletonVariant(page.route.id)} /></main>
 			</div>
-		</div>
+		</div></div>
 	{:else}
-		<div class="flex min-h-screen flex-col">
-			<div class="h-[72px] border-b border-line bg-white/90"></div>
+		<div class="frame"><div class="sheet flex flex-col overflow-clip">
+			<div class="h-[72px] border-b border-ink"></div>
 			<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8"><PageSkeleton variant={getSkeletonVariant(page.route.id)} /></main>
-		</div>
+		</div></div>
 	{/if}
-{:else if isLoginPage || isAdminLoginGate}
+{:else if isLoginPage || isAdminLoginGate || isLanding}
 	{@render children()}
 {:else if app.role === 'guest'}
 	<!-- Visitors: public reports only, so a simple top bar instead of the sidebar -->
-	<div class="flex min-h-screen flex-col">
-		<header class="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
+	<div class="frame"><div class="sheet flex flex-col overflow-clip">
+		<header class="sticky top-0 z-10 rounded-t-2xl border-b border-ink bg-white/95 backdrop-blur">
 			<div class="mx-auto flex h-[72px] w-full max-w-[1100px] items-center justify-between gap-4 px-4 sm:px-8">
 				<a href="/" class="flex min-w-0 items-center gap-3">
 					<SchoolBrand variant="light" />
@@ -163,12 +167,14 @@
 		<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8">
 			{#key page.url.pathname}<div class="reveal">{@render children()}</div>{/key}
 		</main>
-	</div>
+	</div></div>
 {:else}
-	<div class="flex min-h-screen">
-		<!-- Dark rail: grouped nav, amber active pill, count badges -->
+	<!-- the pink frame's top edge stays put while the sheet scrolls under the sticky header -->
+	<div class="pointer-events-none fixed inset-x-0 top-0 z-20 hidden h-4 bg-frame sm:block"></div>
+	<div class="frame"><div class="sheet flex overflow-clip">
+		<!-- Rail: part of the white sheet, black rule on its edge, pink pill for the current place -->
 		<aside
-			class="fixed inset-y-0 left-0 z-30 flex w-[272px] flex-col bg-rail text-rail-text transition-transform lg:translate-x-0 {isMobileNavOpen
+			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform lg:sticky lg:top-4 lg:z-auto lg:h-[calc(100dvh-2rem)] lg:translate-x-0 lg:rounded-l-2xl lg:border-r lg:border-ink {isMobileNavOpen
 				? 'translate-x-0 shadow-2xl'
 				: '-translate-x-full'}"
 		>
@@ -195,8 +201,8 @@
 											href={navItem.href}
 											onclick={() => (isMobileNavOpen = false)}
 											aria-current={isCurrent ? 'page' : undefined}
-											class="flex h-12 items-center gap-3 rounded-lg px-3 text-[16px] transition-colors {isCurrent
-												? 'bg-mark-400 font-semibold text-white'
+											class="flex h-12 items-center gap-3 rounded-full px-4 text-[16px] transition-colors {isCurrent
+												? 'bg-mark-400 font-semibold text-ink'
 												: 'text-rail-text hover:bg-rail-hover'}"
 										>
 											<navItem.icon size={20} strokeWidth={isCurrent ? 2.3 : 1.9} />
@@ -208,8 +214,8 @@
 											{:else if navItem.count}
 												<span
 													class="flex min-w-6 items-center justify-center rounded-full px-1.5 text-[13px] font-semibold {isCurrent
-														? 'bg-white/20 text-white'
-														: 'bg-white/10 text-rail-text'}">{navItem.count}</span
+														? 'bg-brand-600 text-white'
+														: 'bg-page text-rail-text ring-1 ring-ink/15'}">{navItem.count}</span
 												>
 											{/if}
 										</a>
@@ -236,7 +242,7 @@
 								tone="rail"
 							/>
 							<span class="min-w-0 flex-1 leading-tight">
-								<span class="block truncate text-[16px] font-medium text-white"
+								<span class="block truncate text-[16px] font-semibold text-rail-text"
 									>{app.role === 'admin' ? app.user.name : `ครู ${app.currentTeacher.name}`}</span
 								>
 								<span class="mt-0.5 block text-[13px] text-rail-muted">แก้ไขโปรไฟล์</span>
@@ -244,24 +250,12 @@
 						</a>
 						<button
 							onclick={() => (isLogoutModalOpen = true)}
-							class="flex size-10 shrink-0 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-white"
+							class="flex size-10 shrink-0 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-rail-text"
 							aria-label="ออกจากระบบ"
 							title="ออกจากระบบ"
 						>
 							<LogOut size={19} />
 						</button>
-					</div>
-					<div class="mt-1 px-2">
-						{#if app.role === 'teacher'}
-							<button class="block text-[13px] text-rail-muted hover:text-white hover:underline" onclick={() => (isChangePinOpen = true)}
-								>เปลี่ยน PIN</button
-							>
-						{:else}
-							<button
-								class="block max-w-full truncate text-left text-[13px] text-rail-muted hover:text-white hover:underline"
-								onclick={() => (isChangePasswordOpen = true)}>เปลี่ยนรหัสผ่าน</button
-							>
-						{/if}
 					</div>
 				{/if}
 			</div>
@@ -284,8 +278,8 @@
 		{/if}
 
 		<!-- Main -->
-		<div class="flex min-w-0 flex-1 flex-col lg:pl-[272px]">
-			<header class="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-line bg-white/95 px-4 backdrop-blur sm:px-8">
+		<div class="flex min-w-0 flex-1 flex-col">
+			<header class="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-ink bg-white/95 px-4 backdrop-blur sm:top-4 sm:px-8 lg:rounded-tr-2xl">
 				<div class="flex items-center gap-3">
 					<button
 						class="flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-page lg:hidden"
@@ -301,7 +295,7 @@
 				{#key page.url.pathname}<div class="reveal">{@render children()}</div>{/key}
 			</main>
 		</div>
-	</div>
+	</div></div>
 {/if}
 
 <!-- Toasts -->

@@ -11,11 +11,35 @@
 		tone?: 'brand' | 'rail';
 	} = $props();
 
+	import { app } from '#lib/store.svelte.js';
+
 	let hasError = $state(false);
+	/** What the <img> shows: the URL itself, or a blob URL for photos that need the sign-in token. */
+	let imageUrl = $state<string | null>(null);
 
 	$effect(() => {
-		void src;
 		hasError = false;
+		imageUrl = null;
+		if (!src) return;
+		// Student photos are private: an <img> can't send the Authorization header, so fetch them with it.
+		if (!src.includes('/avatar/student/')) {
+			imageUrl = src;
+			return;
+		}
+		let objectUrl: string | null = null;
+		let isCurrent = true;
+		fetch(src, { headers: app.token ? { authorization: `Bearer ${app.token}` } : {} })
+			.then((response) => (response.ok ? response.blob() : Promise.reject()))
+			.then((blob) => {
+				if (!isCurrent) return;
+				objectUrl = URL.createObjectURL(blob);
+				imageUrl = objectUrl;
+			})
+			.catch(() => isCurrent && (hasError = true));
+		return () => {
+			isCurrent = false;
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+		};
 	});
 
 	const sizeClass = $derived(
@@ -28,17 +52,17 @@
 					: 'size-10 text-[16px]'
 	);
 	const fallbackClass = $derived(
-		tone === 'rail' ? 'bg-brand-500 text-white ring-1 ring-white/15' : 'bg-brand-100 text-brand-700 ring-1 ring-brand-200/70'
+		tone === 'rail' ? 'bg-mark-300 text-ink ring-1 ring-ink' : 'bg-brand-100 text-brand-700 ring-1 ring-brand-200/70'
 	);
 	const initial = $derived(name.trim().slice(0, 1) || '?');
 </script>
 
-{#if src && !hasError}
+{#if imageUrl && !hasError}
 	<img
-		{src}
+		src={imageUrl}
 		alt={name || 'รูปโปรไฟล์'}
 		onerror={() => (hasError = true)}
-		class="shrink-0 rounded-full object-cover {sizeClass} {tone === 'rail' ? 'ring-2 ring-white/25' : 'ring-1 ring-line'}"
+		class="shrink-0 rounded-full object-cover {sizeClass} {tone === 'rail' ? 'ring-1 ring-ink' : 'ring-1 ring-line'}"
 	/>
 {:else}
 	<span class="flex shrink-0 items-center justify-center rounded-full font-display font-semibold {sizeClass} {fallbackClass}">

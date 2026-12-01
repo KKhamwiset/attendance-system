@@ -17,16 +17,16 @@
 		src={app.schoolLogoUrl}
 		alt={app.school.name}
 		onerror={() => (hasImageError = true)}
-		class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 {variant === 'dark' ? 'ring-1 ring-white/20' : 'ring-1 ring-line'}"
+		class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 {'ring-1 ring-ink'}"
 	/>
 {:else}
 	<span
-		class="flex size-10 shrink-0 items-center justify-center rounded-xl {variant === 'dark' ? 'bg-mark-400 text-white' : 'bg-rail text-mark-400'}"
+		class="flex size-10 shrink-0 items-center justify-center rounded-xl 'bg-mark-400 text-ink ring-1 ring-ink'"
 	>
 		<School size={21} />
 	</span>
 {/if}
 <span class="min-w-0 leading-tight">
-	<span class="block font-display text-[19px] font-semibold {variant === 'dark' ? 'text-white' : 'text-ink'}">เช็คชื่อ</span>
+	<span class="block font-display text-[19px] font-semibold {variant === 'dark' ? 'text-rail-text' : 'text-ink'}">เช็คชื่อ</span>
 	<span class="block truncate {variant === 'dark' ? 'text-[13px] text-rail-muted' : 'text-[14px] text-ink-faint'}">{app.school.name}</span>
 </span>

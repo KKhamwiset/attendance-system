@@ -12,32 +12,34 @@
 	--font-display: 'Pridi', Georgia, serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-	/* Rose palette (user-supplied): primary #F3D9DA · secondary #D89AA0 · accent #7A3B41 · neutral #FBF4F2 */
+	/* Blush editorial (user reference): white sheet on a pink frame, black ink + 1px black rules, pink pills and blocks.
+	   Text on every pink is ink (#141414): 6.2:1 on the frame, 6.8:1 on the button pink. */
+	--color-frame: #df768a;
 
-	/* wine (accent #7A3B41) — selection, links, focus, active tab */
-	--color-brand-50: #fbeeee;
-	--color-brand-100: #f3d9da;
-	--color-brand-200: #e6b9bd;
-	--color-brand-500: #a65a61;
-	--color-brand-600: #8c474e;
-	--color-brand-700: #7a3b41;
-	--color-brand-900: #4a2327;
+	/* ink as the structural colour — links, focus, active tab, rules */
+	--color-brand-50: #fdf2f5;
+	--color-brand-100: #fbe1e9;
+	--color-brand-200: #f4bccb;
+	--color-brand-500: #3d3d3d;
+	--color-brand-600: #141414;
+	--color-brand-700: #141414;
+	--color-brand-900: #141414;
 
-	/* the rail — deep wine */
-	--color-rail: #7a3b41;
-	--color-rail-hover: #8a4950;
-	--color-rail-text: #fbf4f2;
-	--color-rail-muted: #e6c4c7;
-	--color-rail-line: #91535a;
+	/* the rail — part of the white sheet, divided from the work area by a black rule */
+	--color-rail: #ffffff;
+	--color-rail-hover: #fdeef3;
+	--color-rail-text: #141414;
+	--color-rail-muted: #555555;
+	--color-rail-line: #141414;
 
-	/* dusty rose (#D96B8A) — active place, primary action, "now" */
-	--color-mark-50: #fdf3f6;
-	--color-mark-300: #f3ccd8;
-	--color-mark-400: #d96b8a;
-	--color-mark-500: #c25575;
-	--color-mark-700: #8f3550;
+	/* pink — primary action, active place, "now", soft blocks */
+	--color-mark-50: #fdecf1;
+	--color-mark-300: #f7c3d1;
+	--color-mark-400: #e47f96;
+	--color-mark-500: #ec9aad;
+	--color-mark-700: #a33a55;
 
-	/* attendance status — soft hues that sit with the rose palette (validated: CVD ΔE ≥ 9, normal ΔE ≥ 16).
+	/* attendance status — soft hues; absent sits ≥ ΔE 15 from the pink primary (validated: CVD ΔE ≥ 9, normal ΔE ≥ 16).
 	   base = chart marks & dots, 50/100 = tints, ink = text on tints */
 	--color-present: #5cba8d;
 	--color-present-50: #eaf6ef;
@@ -47,22 +49,22 @@
 	--color-late-50: #fcf4e1;
 	--color-late-100: #f7e5bc;
 	--color-late-ink: #7d560a;
-	--color-absent: #e2626f;
-	--color-absent-50: #fdedef;
-	--color-absent-100: #f9d6da;
-	--color-absent-ink: #a42d3c;
+	--color-absent: #d9483b;
+	--color-absent-50: #fdecea;
+	--color-absent-100: #f9d3cf;
+	--color-absent-ink: #a12a1f;
 	--color-leave: #5c9fe3;
 	--color-leave-50: #eaf2fc;
 	--color-leave-100: #d3e4f8;
 	--color-leave-ink: #285f9e;
 
-	/* neutrals (neutral #FBF4F2) */
-	--color-page: #fbf4f2;
-	--color-line: #efe0df;
-	--color-line-strong: #dcc5c6;
-	--color-ink: #3b1f22;
-	--color-ink-soft: #6b4a4d;
-	--color-ink-faint: #7a5b5e;
+	/* neutrals: in-sheet tint, hairlines, ink */
+	--color-page: #fbf5f7;
+	--color-line: #eee2e6;
+	--color-line-strong: #d8c7cd;
+	--color-ink: #141414;
+	--color-ink-soft: #474747;
+	--color-ink-faint: #666666;
 }
 
 @layer base {
@@ -72,7 +74,7 @@
 		scrollbar-color: var(--color-line-strong) transparent;
 	}
 	body {
-		@apply bg-page font-sans text-base leading-relaxed text-ink antialiased;
+		@apply bg-frame font-sans text-base leading-relaxed text-ink antialiased;
 		caret-color: var(--color-brand-600);
 	}
 	::selection {
@@ -116,30 +118,30 @@
 }
 
 @utility card {
-	@apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(74,35,39,0.04),0_2px_8px_-2px_rgba(74,35,39,0.06)];
+	@apply rounded-lg border border-ink bg-white;
 }
 @utility btn {
-	@apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
-/* dusty rose primary action */
+/* pink pill, black text — the reference's "Explore" button */
 @utility btn-primary {
-	@apply btn bg-mark-400 font-semibold text-white hover:bg-mark-500;
+	@apply btn bg-mark-400 font-semibold text-ink hover:bg-mark-500;
 }
 @utility btn-ghost {
-	@apply btn border border-line-strong bg-white text-ink hover:border-ink-faint hover:bg-page;
+	@apply btn border border-ink bg-white text-ink hover:bg-mark-50;
 }
 @utility btn-danger {
 	@apply btn bg-red-600 text-white hover:bg-red-700;
 }
 /* compact table-row actions with explicit icon + text label so users never have to guess */
 @utility btn-row {
-	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-white px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-brand-200 hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-row-danger {
-	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility input {
-	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
+	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-3 focus:ring-mark-300;
 }
 @utility label {
 	@apply mb-1.5 block text-sm font-medium text-ink-soft;
@@ -159,19 +161,19 @@
 }
 /* tab strip with count chips */
 @utility tab-strip {
-	@apply inline-flex flex-wrap gap-1 rounded-xl bg-brand-100/70 p-1;
+	@apply inline-flex flex-wrap gap-1 rounded-full border border-ink bg-white p-1;
 }
 @utility tab {
-	@apply inline-flex h-10 items-center gap-2 rounded-lg border border-transparent px-3.5 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
+	@apply inline-flex h-9 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
 }
 @utility tab-active {
-	@apply border-brand-500 bg-white text-brand-700 shadow-sm;
+	@apply bg-mark-400 font-semibold text-ink;
 }
 @utility count {
 	@apply inline-flex min-w-6 items-center justify-center rounded-md bg-black/5 px-1.5 text-[12px] font-semibold text-ink-soft tabular-nums;
 }
 @utility count-active {
-	@apply bg-brand-600 text-white;
+	@apply bg-ink text-white;
 }
 @utility figure {
 	@apply font-display font-semibold tracking-tight text-ink tabular-nums;
@@ -229,5 +231,31 @@
 @media (prefers-reduced-motion: reduce) {
 	.skeleton::after {
 		display: none;
+	}
+}
+
+/* the shell: a white sheet with a black rule, inset on the pink frame (reference) */
+@utility frame {
+	@apply min-h-screen bg-frame p-2.5 sm:p-4;
+}
+@utility sheet {
+	@apply min-h-[calc(100dvh-1.25rem)] rounded-2xl border border-ink bg-white sm:min-h-[calc(100dvh-2rem)];
+}
+/* a single centred screen (sign-in) drawn as the white sheet on the pink frame */
+@utility sheet-page {
+	@apply relative m-2.5 flex min-h-[calc(100dvh-1.25rem)] items-center overflow-hidden justify-center rounded-2xl border border-ink bg-white p-6 sm:m-4 sm:min-h-[calc(100dvh-2rem)];
+}
+/* the sign-in card rises off the sheet: a crisp ink edge underneath plus a soft drop shadow */
+@utility lift {
+	box-shadow:
+		0 2px 0 var(--color-ink),
+		0 30px 60px -20px rgba(20, 20, 20, 0.35),
+		0 12px 24px -12px rgba(223, 118, 138, 0.45);
+	animation: lift-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+}
+@keyframes lift-in {
+	from {
+		opacity: 0;
+		transform: translateY(28px) scale(0.98);
 	}
 }
