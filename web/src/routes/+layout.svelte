@@ -19,9 +19,11 @@
 		LoaderCircle
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 
 	let { children }: LayoutProps = $props();
 	let mobileNav = $state(false);
+	let pinOpen = $state(false);
 
 	const nav = $derived.by(() => {
 		const groups: { title: string; items: { href: string; label: string; icon: any }[] }[] = [];
@@ -117,7 +119,11 @@
 						</span>
 						<span class="min-w-0 flex-1 leading-tight">
 							<span class="block truncate text-[13px] font-medium text-slate-800">{app.role === 'admin' ? 'ผู้ดูแลระบบ' : `ครู${app.me.name}`}</span>
-							<span class="block truncate text-[11px] text-slate-500">{app.user?.email}</span>
+							{#if app.role === 'teacher'}
+								<button class="block text-[11px] text-slate-500 hover:text-brand-700 hover:underline" onclick={() => (pinOpen = true)}>เปลี่ยน PIN</button>
+							{:else}
+								<span class="block truncate text-[11px] text-slate-500">{app.user?.email}</span>
+							{/if}
 						</span>
 						<button onclick={logout} class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ออกจากระบบ" title="ออกจากระบบ">
 							<LogOut size={16} />
@@ -130,6 +136,7 @@
 				{/if}
 			</div>
 		</aside>
+		{#if app.role === 'teacher'}<ChangePinModal bind:open={pinOpen} />{/if}
 		{#if mobileNav}
 			<button class="fixed inset-0 z-20 bg-brand-900/30 lg:hidden" aria-label="ปิดเมนู" onclick={() => (mobileNav = false)}></button>
 		{/if}

@@ -2,10 +2,11 @@
 import type { AttendanceStatus } from './generated/prisma/client';
 import { dateKey } from './db';
 
-export const teacherDto = (t: { id: string; name: string; user?: { email: string } | null }, full: boolean) => ({
+/** Public: id + name (login picker). Admin (`full`) also sees PIN state — never the PIN itself. */
+export const teacherDto = (t: { id: string; name: string; pinHash: string | null; pinLockedUntil: Date | null }, full: boolean) => ({
 	id: t.id,
 	name: t.name,
-	email: full ? (t.user?.email ?? '') : ''
+	...(full && { hasPin: !!t.pinHash, locked: !!t.pinLockedUntil && t.pinLockedUntil > new Date() })
 });
 
 export const classroomDto = (c: { id: string; name: string; grade: number; room: string; homeroomTeachers: { id: string }[] }) => ({
@@ -27,7 +28,7 @@ export const sessionDto = (s: {
 	period: number;
 	subjectCode: string;
 	updatedAt: Date;
-	recordedBy: { teacher: { name: string } | null } | null;
+	recordedBy: { name: string } | null;
 	records: { studentId: string; status: AttendanceStatus }[];
 }) => ({
 	id: s.id,
@@ -35,7 +36,7 @@ export const sessionDto = (s: {
 	date: dateKey(s.date),
 	period: s.period,
 	subjectCode: s.subjectCode,
-	recordedBy: s.recordedBy ? (s.recordedBy.teacher?.name ?? 'ผู้ดูแลระบบ') : null,
+	recordedBy: s.recordedBy?.name ?? null,
 	updatedAt: s.updatedAt.toISOString(),
 	records: Object.fromEntries(s.records.map((r) => [r.studentId, toStatus(r.status)])) as Record<string, Status>
 });

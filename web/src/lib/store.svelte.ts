@@ -7,7 +7,9 @@ export type Status = 'present' | 'late' | 'absent' | 'leave';
 export interface Teacher {
 	id: string;
 	name: string;
-	email: string;
+	/** Admin only: whether a PIN is set / the teacher is locked out after wrong PINs. */
+	hasPin?: boolean;
+	locked?: boolean;
 }
 export interface Classroom {
 	id: string;
@@ -74,6 +76,8 @@ function schoolToday() {
 export const TODAY = schoolToday();
 export const TODAY_KEY = toKey(TODAY);
 
+const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change'];
+
 class ApiError extends Error {
 	constructor(
 		public status: number,
@@ -110,7 +114,7 @@ class AppState {
 	}
 	get me(): Teacher {
 		return (
-			this.teacher(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '', email: this.user?.email ?? '' }
+			this.teacher(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '' }
 		);
 	}
 
@@ -126,7 +130,8 @@ class AppState {
 		});
 		const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
 		if (!res.ok) {
-			if (res.status === 401 && this.token && path !== '/auth/login') this.setToken(null);
+			// A wrong password/PIN is a 401 too — only other 401s mean the saved token is no longer valid.
+			if (res.status === 401 && this.token && !SIGN_IN_PATHS.includes(path)) this.setToken(null);
 			const msg = typeof data === 'object' && data?.message ? data.message : `เกิดข้อผิดพลาด (${res.status})`;
 			throw new ApiError(res.status, msg);
 		}
@@ -168,8 +173,22 @@ class AppState {
 			this.sessions = [];
 		}
 	}
+	/** Admin sign-in. */
 	async login(email: string, password: string) {
 		const { token } = await this.api<{ token: string }>('/auth/login', { method: 'POST', body: { email, password } });
+		await this.startSession(token);
+	}
+	/** Teacher sign-in: the token is kept in this browser (~180 days) so the device stays signed in. */
+	async loginPin(teacherId: string, pin: string) {
+		const { token } = await this.api<{ token: string }>('/auth/pin', { method: 'POST', body: { teacherId, pin } });
+		await this.startSession(token);
+	}
+	/** Teacher changes own PIN; other devices are signed out, this one keeps going with a new token. */
+	async changePin(currentPin: string, newPin: string) {
+		const { token } = await this.api<{ token: string }>('/auth/pin/change', { method: 'POST', body: { currentPin, newPin } });
+		this.setToken(token);
+	}
+	private async startSession(token: string) {
 		this.setToken(token);
 		this.user = await this.api<AuthUser>('/auth/me');
 		await this.loadAll();
@@ -249,19 +268,32 @@ class AppState {
 		this.students = this.students.filter((s) => s.classroomId !== id);
 		this.sessions = this.sessions.filter((s) => s.classroomId !== id);
 	}
-	async upsertTeacher(t: Omit<Teacher, 'id'> & { id?: string; password?: string }, homeroomClassroomIds: string[]) {
-		const { id, ...rest } = t;
-		const body = { ...rest, password: rest.password || undefined, homeroomClassroomIds };
-		const saved = await this.api<Teacher>(id ? `/teachers/${id}` : '/teachers', { method: id ? 'PATCH' : 'POST', body });
-		const i = this.teachers.findIndex((x) => x.id === saved.id);
-		if (i >= 0) this.teachers[i] = saved;
-		else this.teachers.push(saved);
+	/** Create or edit a teacher. Creating returns the generated PIN (shown to the admin once). */
+	async upsertTeacher(t: { id?: string; name: string }, homeroomClassroomIds: string[]) {
+		const body = { name: t.name, homeroomClassroomIds };
+		const { pin, ...saved } = await this.api<Teacher & { pin?: string }>(t.id ? `/teachers/${t.id}` : '/teachers', {
+			method: t.id ? 'PATCH' : 'POST',
+			body
+		});
+		this.putTeacher(saved);
 		for (const c of this.classrooms) {
 			const has = c.homeroomTeacherIds.includes(saved.id);
 			const want = homeroomClassroomIds.includes(c.id);
 			if (want && !has) c.homeroomTeacherIds.push(saved.id);
 			if (!want && has) c.homeroomTeacherIds = c.homeroomTeacherIds.filter((x) => x !== saved.id);
 		}
+		return pin;
+	}
+	/** New random PIN; signs the teacher out of every device. Returns the PIN (shown once). */
+	async resetPin(id: string) {
+		const { pin, ...saved } = await this.api<Teacher & { pin: string }>(`/teachers/${id}/reset-pin`, { method: 'POST' });
+		this.putTeacher(saved);
+		return pin;
+	}
+	private putTeacher(t: Teacher) {
+		const i = this.teachers.findIndex((x) => x.id === t.id);
+		if (i >= 0) this.teachers[i] = t;
+		else this.teachers.push(t);
 	}
 	async removeTeacher(id: string) {
 		await this.api(`/teachers/${id}`, { method: 'DELETE' });

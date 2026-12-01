@@ -29,8 +29,15 @@ cd web; npm run dev
 เปิด http://localhost:5173
 
 บัญชีทดสอบ (สร้างจาก `api/prisma/seed.ts`, ใช้เฉพาะ dev):
-- แอดมิน: `admin@school.ac.th` / `admin1234`
-- ครู: อีเมลครูใน seed เช่น `somsri@school.ac.th` / `teacher1234`
+- แอดมิน: ลิงก์ "เข้าสู่ระบบผู้ดูแล" → `admin@school.ac.th` / `admin1234`
+- ครู: เลือกชื่อใดก็ได้ → PIN `123456` (บน production seed จะไม่ตั้ง PIN ให้ — แอดมินต้องรีเซ็ต PIN ให้ครูแต่ละคน)
+
+## การเข้าสู่ระบบ
+
+- **ครู:** เลือกชื่อ + PIN 6 หลัก → เครื่องจำไว้ 180 วัน (token เก็บใน browser)
+  - PIN ผิด 5 ครั้งติด → ล็อกครูคนนั้น 15 นาที · ผิดเกิน 30 ครั้ง/15 นาทีจาก IP เดียว → บล็อก IP
+  - เปลี่ยน PIN เองได้ (เครื่องอื่นหลุด เครื่องนี้ใช้ต่อ)
+- **แอดมิน:** อีเมล + รหัสผ่าน (7 วัน) · เพิ่มครู = ระบบสุ่ม PIN ให้ แสดงครั้งเดียว · "รีเซ็ต PIN" = PIN ใหม่ + ปลดล็อก + ทุกเครื่องของครูคนนั้นหลุด (`Teacher.tokenVersion`)
 
 ## Deploy (Railway)
 
@@ -52,16 +59,19 @@ service `web` ผูกกับ GitHub branch `main` — push แล้ว depl
 
 | Method | Path | สิทธิ์ |
 |---|---|---|
-| POST | `/api/auth/login` | - |
+| POST | `/api/auth/login` `{email, password}` | - (แอดมิน) |
+| POST | `/api/auth/pin` `{teacherId, pin}` | - (ครู) |
+| POST | `/api/auth/pin/change` `{currentPin, newPin}` | ครู |
 | GET | `/api/auth/me` | login |
-| GET | `/api/schedule` | สาธารณะ |
+| GET | `/api/schedule` | สาธารณะ (รายชื่อครูมีแค่ id + ชื่อ) |
 | GET | `/api/students?classroomId=` | login |
 | POST, PATCH, DELETE | `/api/students[/:id]` | ครูประจำชั้น / แอดมิน |
 | POST, DELETE | `/api/classrooms[/:id]` | แอดมิน |
 | PATCH | `/api/classrooms/:id` | ครูประจำชั้น (ชื่อ/ระดับ/สถานที่) / แอดมิน (รวมครูประจำชั้น) |
-| POST, PATCH, DELETE | `/api/teachers[/:id]` | แอดมิน |
+| POST, PATCH, DELETE | `/api/teachers[/:id]` | แอดมิน (POST คืน `pin` ครั้งเดียว) |
+| POST | `/api/teachers/:id/reset-pin` | แอดมิน (คืน `pin` ครั้งเดียว) |
 | GET | `/api/attendance?date=YYYY-MM-DD` | login (ทุกห้องของวันนั้น) |
-| PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | login — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
+| PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | ครู — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
 
 การเช็คชื่อเก็บเป็น "รอบ" ต่อห้อง + วัน + คาบ (`AttendanceSession`) พร้อมรหัสวิชาที่ครูกรอกและผู้บันทึก ไม่ผูกกับตารางสอน
 
@@ -69,4 +79,4 @@ service `web` ผูกกับ GitHub branch `main` — push แล้ว depl
 
 - หน้าตารางเรียน/ตารางสอน (เอาออกจากเว็บไปก่อน — ข้อมูล `ScheduleSlot` และ `GET /api/schedule` ยังอยู่)
 - เช็คชื่อย้อนหลังจากหน้าเว็บ (API รองรับ `date` แล้ว แต่ UI ใช้วันนี้อย่างเดียว)
-- Rate limit หน้า login, refresh token
+- ตัวนับ IP ที่ใส่ผิดเก็บในหน่วยความจำ (รีเซ็ตเมื่อ restart, ใช้ได้กับ 1 instance)

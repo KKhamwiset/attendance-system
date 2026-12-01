@@ -1,13 +1,29 @@
 import { Elysia, t } from 'elysia';
 import { join, normalize, resolve, sep } from 'node:path';
 import { prisma, toDate } from './db';
-import { auth, HttpError, requireUser, requireAdmin, requireManage } from './auth';
+import {
+	auth,
+	HttpError,
+	requireUser,
+	requireAdmin,
+	requireTeacher,
+	requireManage,
+	verifyTeacherPin,
+	newPin,
+	PIN_RE,
+	TEACHER_TOKEN_EXP,
+	ADMIN_TOKEN_EXP,
+	clientIp,
+	assertIpAllowed,
+	recordIpFail
+} from './auth';
 import { teacherDto, classroomDto, sessionDto, fromStatus } from './mappers';
 import { Prisma } from './generated/prisma/client';
 
 const StatusT = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
 const DateT = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
 const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
+const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
 
 export const app = new Elysia({ prefix: '/api' })
 	.onError(({ error, status }) => {
@@ -20,28 +36,64 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(auth)
 
 	// ---------- auth ----------
+	// Admin: email + password (7-day token).
 	.post(
 		'/auth/login',
-		async ({ body, jwt }) => {
+		async ({ body, jwt, headers, server, request }) => {
+			const ip = clientIp(headers, server?.requestIP(request)?.address);
+			assertIpAllowed(ip);
 			const u = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
-			if (!u || !(await Bun.password.verify(body.password, u.passwordHash)))
+			if (!u || u.role !== 'ADMIN' || !(await Bun.password.verify(body.password, u.passwordHash))) {
+				recordIpFail(ip);
 				throw new HttpError(401, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
-			return { token: await jwt.sign({ sub: u.id }) };
+			}
+			return { token: await jwt.sign({ sub: u.id, kind: 'admin', exp: ADMIN_TOKEN_EXP }) };
 		},
 		{ body: t.Object({ email: t.String(), password: t.String() }) }
 	)
+	// Teacher: pick name + 6-digit PIN; the device then stays signed in for ~a term.
+	.post(
+		'/auth/pin',
+		async ({ body, jwt, headers, server, request }) => {
+			const ip = clientIp(headers, server?.requestIP(request)?.address);
+			assertIpAllowed(ip);
+			try {
+				const t = await verifyTeacherPin(body.teacherId, body.pin);
+				return { token: await jwt.sign({ sub: t.id, kind: 'teacher', v: t.tokenVersion, exp: TEACHER_TOKEN_EXP }) };
+			} catch (e) {
+				recordIpFail(ip);
+				throw e;
+			}
+		},
+		{ body: t.Object({ teacherId: t.String(), pin: t.String({ maxLength: 12 }) }) }
+	)
+	// Teacher changes their own PIN; other devices are signed out, this one gets a fresh token.
+	.post(
+		'/auth/pin/change',
+		async ({ user, body, jwt }) => {
+			const u = requireTeacher(user);
+			if (!PIN_RE.test(body.newPin)) throw new HttpError(400, 'PIN ต้องเป็นตัวเลข 6 หลัก');
+			await verifyTeacherPin(u.teacherId, body.currentPin);
+			const t = await prisma.teacher.update({
+				where: { id: u.teacherId },
+				data: { pinHash: await Bun.password.hash(body.newPin), tokenVersion: { increment: 1 } }
+			});
+			return { token: await jwt.sign({ sub: t.id, kind: 'teacher', v: t.tokenVersion, exp: TEACHER_TOKEN_EXP }) };
+		},
+		{ body: t.Object({ currentPin: t.String({ maxLength: 12 }), newPin: t.String({ maxLength: 12 }) }) }
+	)
 	.get('/auth/me', ({ user }) => requireUser(user))
 
-	// ---------- public timetable ----------
+	// ---------- public: teacher names (login picker) + classrooms ----------
 	.get('/schedule', async ({ user }) => {
 		const full = user?.role === 'ADMIN';
 		const [teachers, classrooms, slots] = await Promise.all([
-			prisma.teacher.findMany({ include: { user: { select: { email: true } } }, orderBy: { name: 'asc' } }),
+			prisma.teacher.findMany({ orderBy: { name: 'asc' } }),
 			prisma.classroom.findMany({ include: classroomInclude, orderBy: { name: 'asc' } }),
 			prisma.scheduleSlot.findMany()
 		]);
 		return {
-			teachers: teachers.map((x) => teacherDto(x, full || x.id === user?.teacherId)),
+			teachers: teachers.map((x) => teacherDto(x, full)),
 			classrooms: classrooms.map(classroomDto),
 			slots
 		};
@@ -155,66 +207,56 @@ export const app = new Elysia({ prefix: '/api' })
 	})
 
 	// ---------- teachers (admin) ----------
+	// Creating a teacher generates a PIN; it is returned once (the admin hands it to the teacher).
 	.post(
 		'/teachers',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			const { email, password, homeroomClassroomIds, ...data } = body;
+			const pin = newPin();
 			const created = await prisma.teacher.create({
 				data: {
-					...data,
-					user: { create: { email: email.toLowerCase(), role: 'TEACHER', passwordHash: await Bun.password.hash(password ?? crypto.randomUUID()) } },
-					homerooms: { connect: homeroomClassroomIds.map((id) => ({ id })) }
-				},
-				include: { user: { select: { email: true } } }
+					name: body.name,
+					pinHash: await Bun.password.hash(pin),
+					homerooms: { connect: body.homeroomClassroomIds.map((id) => ({ id })) }
+				}
 			});
-			return teacherDto(created, true);
+			return { ...teacherDto(created, true), pin };
 		},
-		{
-			body: t.Object({
-				name: t.String({ minLength: 1 }),
-				email: t.String({ format: 'email' }),
-				password: t.Optional(t.String({ minLength: 6 })),
-				homeroomClassroomIds: t.Array(t.String())
-			})
-		}
+		{ body: t.Object({ name: t.String({ minLength: 1 }), homeroomClassroomIds: t.Array(t.String()) }) }
 	)
 	.patch(
 		'/teachers/:id',
 		async ({ user, params, body }) => {
 			requireAdmin(user);
-			const { email, password, homeroomClassroomIds, ...data } = body;
 			const updated = await prisma.teacher.update({
 				where: { id: params.id },
 				data: {
-					...data,
-					...((email || password) && {
-						user: {
-							update: {
-								...(email && { email: email.toLowerCase() }),
-								...(password && { passwordHash: await Bun.password.hash(password) })
-							}
-						}
-					}),
-					...(homeroomClassroomIds && { homerooms: { set: homeroomClassroomIds.map((id) => ({ id })) } })
-				},
-				include: { user: { select: { email: true } } }
+					...(body.name && { name: body.name }),
+					...(body.homeroomClassroomIds && { homerooms: { set: body.homeroomClassroomIds.map((id) => ({ id })) } })
+				}
 			});
 			return teacherDto(updated, true);
 		},
 		{
 			body: t.Object({
 				name: t.Optional(t.String({ minLength: 1 })),
-				email: t.Optional(t.String({ format: 'email' })),
-				password: t.Optional(t.String({ minLength: 6 })),
 				homeroomClassroomIds: t.Optional(t.Array(t.String()))
 			})
 		}
 	)
+	// New random PIN, clears any lockout, and signs the teacher out of every device.
+	.post('/teachers/:id/reset-pin', async ({ user, params }) => {
+		requireAdmin(user);
+		const pin = newPin();
+		const t = await prisma.teacher.update({
+			where: { id: params.id },
+			data: { pinHash: await Bun.password.hash(pin), pinFailedCount: 0, pinLockedUntil: null, tokenVersion: { increment: 1 } }
+		});
+		return { ...teacherDto(t, true), pin };
+	})
 	.delete('/teachers/:id', async ({ user, params }) => {
 		requireAdmin(user);
-		const tch = await prisma.teacher.findUniqueOrThrow({ where: { id: params.id } });
-		await prisma.user.delete({ where: { id: tch.userId } }); // cascades to Teacher; slots get teacherId = null
+		await prisma.teacher.delete({ where: { id: params.id } }); // slots get teacherId = null, sessions recordedBy = null
 		return { ok: true };
 	})
 
@@ -225,7 +267,7 @@ export const app = new Elysia({ prefix: '/api' })
 			requireUser(user);
 			const rows = await prisma.attendanceSession.findMany({
 				where: { date: toDate(query.date) },
-				include: { records: true, recordedBy: { include: { teacher: { select: { name: true } } } } }
+				include: sessionInclude
 			});
 			return rows.map(sessionDto);
 		},
@@ -234,7 +276,7 @@ export const app = new Elysia({ prefix: '/api' })
 	.put(
 		'/attendance',
 		async ({ user, body }) => {
-			const u = requireUser(user);
+			const u = requireTeacher(user);
 			const date = toDate(body.date);
 			const weekday = date.getUTCDay();
 			if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
@@ -249,8 +291,8 @@ export const app = new Elysia({ prefix: '/api' })
 			const session = await prisma.$transaction(async (tx) => {
 				const s = await tx.attendanceSession.upsert({
 					where: key,
-					create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: u.id },
-					update: { subjectCode, recordedById: u.id }
+					create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: u.teacherId },
+					update: { subjectCode, recordedById: u.teacherId }
 				});
 				for (const [studentId, status] of Object.entries(body.records))
 					await tx.attendance.upsert({
@@ -260,7 +302,7 @@ export const app = new Elysia({ prefix: '/api' })
 					});
 				return tx.attendanceSession.findUniqueOrThrow({
 					where: { id: s.id },
-					include: { records: true, recordedBy: { include: { teacher: { select: { name: true } } } } }
+					include: sessionInclude
 				});
 			});
 			return sessionDto(session);

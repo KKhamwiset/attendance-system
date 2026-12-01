@@ -1,24 +1,25 @@
 // Seeds demo data (same data set as the UI prototype).
 // Demo logins (development only):
-//   admin@school.ac.th / admin1234
-//   <any teacher email below> / teacher1234   e.g. somsri@school.ac.th
+//   admin: admin@school.ac.th / admin1234
+//   teachers: pick a name on the login page, PIN 123456
+// With NODE_ENV=production teachers get no PIN (an admin resets each one), so nothing guessable ships.
 import { prisma } from '../src/db';
 
 const ADMIN_PASSWORD = 'admin1234';
-const TEACHER_PASSWORD = 'teacher1234';
+const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '123456';
 
 let seed = 42;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 const TEACHERS = [
-	{ key: 't1', name: 'สมศรี ใจดี', email: 'somsri@school.ac.th', subject: 'คณิตศาสตร์' },
-	{ key: 't2', name: 'ประเสริฐ วงศ์ไทย', email: 'prasert@school.ac.th', subject: 'ภาษาไทย' },
-	{ key: 't3', name: 'Jennifer Moore', email: 'jennifer@school.ac.th', subject: 'ภาษาอังกฤษ' },
-	{ key: 't4', name: 'วิชัย ศรีสุข', email: 'wichai@school.ac.th', subject: 'ฟิสิกส์' },
-	{ key: 't5', name: 'มาลี พรหมมา', email: 'malee@school.ac.th', subject: 'เคมี' },
-	{ key: 't6', name: 'ธนพล แก้วมณี', email: 'thanaphon@school.ac.th', subject: 'ชีววิทยา' },
-	{ key: 't7', name: 'อรุณี ทองคำ', email: 'arunee@school.ac.th', subject: 'สังคมศึกษา' },
-	{ key: 't8', name: 'กิตติ บุญมา', email: 'kitti@school.ac.th', subject: 'วิทยาการคำนวณ' }
+	{ key: 't1', name: 'สมศรี ใจดี', subject: 'คณิตศาสตร์' },
+	{ key: 't2', name: 'ประเสริฐ วงศ์ไทย', subject: 'ภาษาไทย' },
+	{ key: 't3', name: 'Jennifer Moore', subject: 'ภาษาอังกฤษ' },
+	{ key: 't4', name: 'วิชัย ศรีสุข', subject: 'ฟิสิกส์' },
+	{ key: 't5', name: 'มาลี พรหมมา', subject: 'เคมี' },
+	{ key: 't6', name: 'ธนพล แก้วมณี', subject: 'ชีววิทยา' },
+	{ key: 't7', name: 'อรุณี ทองคำ', subject: 'สังคมศึกษา' },
+	{ key: 't8', name: 'กิตติ บุญมา', subject: 'วิทยาการคำนวณ' }
 ];
 const CLASSES = [
 	{ name: 'ม.4/1', grade: 4, room: 'อาคาร 2 ห้อง 201', homeroom: ['t1', 't3'] },
@@ -45,16 +46,11 @@ async function main() {
 		data: { email: 'admin@school.ac.th', passwordHash: await Bun.password.hash(ADMIN_PASSWORD), role: 'ADMIN' }
 	});
 
-	const teacherHash = await Bun.password.hash(TEACHER_PASSWORD);
+	const pinHash = TEACHER_PIN ? await Bun.password.hash(TEACHER_PIN) : null;
 	const tId: Record<string, string> = {};
 	const teachers = [];
 	for (const t of TEACHERS) {
-		const created = await prisma.teacher.create({
-			data: {
-				name: t.name,
-				user: { create: { email: t.email, passwordHash: teacherHash, role: 'TEACHER' } }
-			}
-		});
+		const created = await prisma.teacher.create({ data: { name: t.name, pinHash } });
 		tId[t.key] = created.id;
 		teachers.push({ ...t, id: created.id });
 	}

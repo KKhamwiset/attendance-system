@@ -19,24 +19,28 @@ enum AttendanceStatus {
   LEAVE
 }
 
-/// Login account. Teachers have a linked Teacher profile; admins do not.
+/// Admin login account (email + password). Teachers sign in with a PIN instead.
 model User {
-  id           String              @id @default(cuid())
-  email        String              @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
   passwordHash String
   role         Role
-  teacher      Teacher?
-  sessions     AttendanceSession[]
-  createdAt    DateTime            @default(now())
+  createdAt    DateTime @default(now())
 }
 
+/// Teachers sign in by picking their name + a 6-digit PIN; the device then stays signed in.
 model Teacher {
-  id        String         @id @default(cuid())
-  name      String
-  userId    String         @unique
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  homerooms Classroom[]    @relation("Homeroom")
-  slots     ScheduleSlot[]
+  id             String              @id @default(cuid())
+  name           String
+  pinHash        String?
+  /// Consecutive wrong PINs; 5 in a row locks the teacher until pinLockedUntil.
+  pinFailedCount Int                 @default(0)
+  pinLockedUntil DateTime?
+  /// Bumped on PIN reset/change so every token issued before stops working.
+  tokenVersion   Int                 @default(0)
+  homerooms      Classroom[]         @relation("Homeroom")
+  slots          ScheduleSlot[]
+  sessions       AttendanceSession[]
 }
 
 model Classroom {
@@ -81,7 +85,7 @@ model ScheduleSlot {
 }
 
 /// One attendance check of a classroom for one period on one date.
-/// Any teacher can record it; the teacher types the subject code.
+/// Any teacher can record it; the teacher types the subject code. recordedBy = the teacher who saved it last.
 model AttendanceSession {
   id           String       @id @default(cuid())
   classroomId  String
@@ -90,7 +94,7 @@ model AttendanceSession {
   period       Int
   subjectCode  String
   recordedById String?
-  recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  recordedBy   Teacher?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
   updatedAt    DateTime     @updatedAt
   records      Attendance[]
 
