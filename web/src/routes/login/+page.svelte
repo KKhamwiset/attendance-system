@@ -33,9 +33,9 @@
 		errorMessage = '';
 		queueMicrotask(() => pinInput?.focus());
 	}
+	/** Keep digits only; signing in happens when the teacher presses the button (or Enter). */
 	function handlePinInput() {
 		pin = pin.replace(/\D/g, '').slice(0, PIN_LENGTH);
-		if (pin.length === PIN_LENGTH && !isSubmitting) submitTeacherSignIn();
 	}
 	async function submitTeacherSignIn(event?: SubmitEvent) {
 		event?.preventDefault();
