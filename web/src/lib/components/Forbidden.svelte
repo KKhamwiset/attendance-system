@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ShieldAlert } from '@lucide/svelte';
-	let { need }: { need: string } = $props();
+	/** Who the page is for, e.g. "ผู้ดูแลระบบ" — shown in the message. */
+	let { requiredRole }: { requiredRole: string } = $props();
 </script>
 
 <div class="card mx-auto mt-16 max-w-md p-8 text-center">
@@ -8,6 +9,6 @@
 		<ShieldAlert size={24} />
 	</div>
 	<h2 class="text-[16px] font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
-	<p class="mt-1 text-[13px] text-slate-500">หน้านี้สำหรับ{need} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
+	<p class="mt-1 text-[13px] text-slate-500">หน้านี้สำหรับ{requiredRole} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
 	<a href="/login" class="btn-primary mt-5">เข้าสู่ระบบ</a>
 </div>

@@ -5,6 +5,6 @@ export const prisma = new PrismaClient({
 	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! })
 });
 
-/** 'YYYY-MM-DD' <-> Date for @db.Date columns (kept in UTC to avoid TZ shifts). */
-export const toDate = (key: string) => new Date(`${key}T00:00:00.000Z`);
-export const dateKey = (d: Date) => d.toISOString().slice(0, 10);
+/** 'YYYY-MM-DD' <-> Date for @db.Date columns (kept in UTC to avoid time-zone shifts). */
+export const toDbDate = (dateKey: string) => new Date(`${dateKey}T00:00:00.000Z`);
+export const toDateKey = (date: Date) => date.toISOString().slice(0, 10);

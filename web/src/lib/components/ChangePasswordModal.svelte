@@ -4,29 +4,29 @@
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 
-	let current = $state('');
-	let next = $state('');
-	let confirmPw = $state('');
-	let busy = $state(false);
-	let error = $state('');
+	let currentPassword = $state('');
+	let newPassword = $state('');
+	let confirmedPassword = $state('');
+	let isSaving = $state(false);
+	let errorMessage = $state('');
 
 	$effect(() => {
-		if (open) current = next = confirmPw = error = '';
+		if (open) currentPassword = newPassword = confirmedPassword = errorMessage = '';
 	});
 
-	async function save() {
-		error = '';
-		if (next.length < 8) return (error = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
-		if (next !== confirmPw) return (error = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
-		busy = true;
+	async function savePassword() {
+		errorMessage = '';
+		if (newPassword.length < 8) return (errorMessage = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+		if (newPassword !== confirmedPassword) return (errorMessage = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+		isSaving = true;
 		try {
-			await app.changePassword(current, next);
-			app.toast('เปลี่ยนรหัสผ่านแล้ว — อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้ถูกออกจากระบบ');
+			await app.changePassword(currentPassword, newPassword);
+			app.showToast('เปลี่ยนรหัสผ่านแล้ว — อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้ถูกออกจากระบบ');
 			open = false;
-		} catch (e) {
-			error = (e as Error).message;
+		} catch (error) {
+			errorMessage = (error as Error).message;
 		} finally {
-			busy = false;
+			isSaving = false;
 		}
 	}
 </script>
@@ -34,22 +34,22 @@
 <Modal bind:open title="เปลี่ยนรหัสผ่านผู้ดูแลระบบ">
 	<div class="grid gap-4">
 		<div>
-			<label class="label" for="pw-cur">รหัสผ่านเดิม</label>
-			<input id="pw-cur" class="input" type="password" autocomplete="current-password" bind:value={current} />
+			<label class="label" for="current-password">รหัสผ่านเดิม</label>
+			<input id="current-password" class="input" type="password" autocomplete="current-password" bind:value={currentPassword} />
 		</div>
 		<div>
-			<label class="label" for="pw-new">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
-			<input id="pw-new" class="input" type="password" autocomplete="new-password" bind:value={next} />
+			<label class="label" for="new-password">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
+			<input id="new-password" class="input" type="password" autocomplete="new-password" bind:value={newPassword} />
 		</div>
 		<div>
-			<label class="label" for="pw-confirm">ยืนยันรหัสผ่านใหม่</label>
-			<input id="pw-confirm" class="input" type="password" autocomplete="new-password" bind:value={confirmPw} />
+			<label class="label" for="confirmed-password">ยืนยันรหัสผ่านใหม่</label>
+			<input id="confirmed-password" class="input" type="password" autocomplete="new-password" bind:value={confirmedPassword} />
 		</div>
 		<p class="text-[12px] text-slate-500">อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้จะถูกออกจากระบบ เครื่องนี้ใช้งานต่อได้</p>
-		{#if error}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700" role="alert">{error}</p>{/if}
+		{#if errorMessage}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={save} disabled={busy}>บันทึกรหัสผ่านใหม่</button>
+		<button class="btn-primary" onclick={savePassword} disabled={isSaving}>บันทึกรหัสผ่านใหม่</button>
 	{/snippet}
 </Modal>

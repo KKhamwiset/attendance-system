@@ -4,34 +4,32 @@
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 
-	let current = $state('');
-	let next = $state('');
-	let confirmPin = $state('');
-	let busy = $state(false);
-	let error = $state('');
+	let currentPin = $state('');
+	let newPin = $state('');
+	let confirmedPin = $state('');
+	let isSaving = $state(false);
+	let errorMessage = $state('');
 
 	$effect(() => {
-		if (open) {
-			current = next = confirmPin = error = '';
-		}
+		if (open) currentPin = newPin = confirmedPin = errorMessage = '';
 	});
 
-	const digits = (v: string) => v.replace(/\D/g, '').slice(0, PIN_LENGTH);
+	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
 
-	async function save() {
-		error = '';
-		if (current.length !== PIN_LENGTH || next.length !== PIN_LENGTH) return (error = `PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`);
-		if (next !== confirmPin) return (error = 'PIN ใหม่ทั้งสองช่องไม่ตรงกัน');
-		if (next === current) return (error = 'PIN ใหม่ต้องไม่ซ้ำกับ PIN เดิม');
-		busy = true;
+	async function savePin() {
+		errorMessage = '';
+		if (currentPin.length !== PIN_LENGTH || newPin.length !== PIN_LENGTH) return (errorMessage = `PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`);
+		if (newPin !== confirmedPin) return (errorMessage = 'PIN ใหม่ทั้งสองช่องไม่ตรงกัน');
+		if (newPin === currentPin) return (errorMessage = 'PIN ใหม่ต้องไม่ซ้ำกับ PIN เดิม');
+		isSaving = true;
 		try {
-			await app.changePin(current, next);
-			app.toast('เปลี่ยน PIN แล้ว — เครื่องอื่นที่เคยเข้าไว้ต้องใส่ PIN ใหม่');
+			await app.changePin(currentPin, newPin);
+			app.showToast('เปลี่ยน PIN แล้ว — เครื่องอื่นที่เคยเข้าไว้ต้องใส่ PIN ใหม่');
 			open = false;
-		} catch (e) {
-			error = (e as Error).message;
+		} catch (error) {
+			errorMessage = (error as Error).message;
 		} finally {
-			busy = false;
+			isSaving = false;
 		}
 	}
 </script>
@@ -39,22 +37,49 @@
 <Modal bind:open title="เปลี่ยน PIN">
 	<div class="grid gap-4">
 		<div>
-			<label class="label" for="pin-cur">PIN เดิม</label>
-			<input id="pin-cur" class="input mono tracking-[0.3em]" type="password" inputmode="numeric" autocomplete="off" maxlength={PIN_LENGTH} bind:value={current} oninput={() => (current = digits(current))} />
+			<label class="label" for="current-pin">PIN เดิม</label>
+			<input
+				id="current-pin"
+				class="input mono tracking-[0.3em]"
+				type="password"
+				inputmode="numeric"
+				autocomplete="off"
+				maxlength={PIN_LENGTH}
+				bind:value={currentPin}
+				oninput={() => (currentPin = keepDigitsOnly(currentPin))}
+			/>
 		</div>
 		<div>
-			<label class="label" for="pin-new">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
-			<input id="pin-new" class="input mono tracking-[0.3em]" type="password" inputmode="numeric" autocomplete="off" maxlength={PIN_LENGTH} bind:value={next} oninput={() => (next = digits(next))} />
+			<label class="label" for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
+			<input
+				id="new-pin"
+				class="input mono tracking-[0.3em]"
+				type="password"
+				inputmode="numeric"
+				autocomplete="off"
+				maxlength={PIN_LENGTH}
+				bind:value={newPin}
+				oninput={() => (newPin = keepDigitsOnly(newPin))}
+			/>
 		</div>
 		<div>
-			<label class="label" for="pin-confirm">ยืนยัน PIN ใหม่</label>
-			<input id="pin-confirm" class="input mono tracking-[0.3em]" type="password" inputmode="numeric" autocomplete="off" maxlength={PIN_LENGTH} bind:value={confirmPin} oninput={() => (confirmPin = digits(confirmPin))} />
+			<label class="label" for="confirmed-pin">ยืนยัน PIN ใหม่</label>
+			<input
+				id="confirmed-pin"
+				class="input mono tracking-[0.3em]"
+				type="password"
+				inputmode="numeric"
+				autocomplete="off"
+				maxlength={PIN_LENGTH}
+				bind:value={confirmedPin}
+				oninput={() => (confirmedPin = keepDigitsOnly(confirmedPin))}
+			/>
 		</div>
 		<p class="text-[12px] text-slate-500">เครื่องอื่นที่เคยเข้าสู่ระบบไว้จะต้องใส่ PIN ใหม่ เครื่องนี้ใช้งานต่อได้เลย</p>
-		{#if error}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700" role="alert">{error}</p>{/if}
+		{#if errorMessage}<p class="rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={save} disabled={busy}>บันทึก PIN ใหม่</button>
+		<button class="btn-primary" onclick={savePin} disabled={isSaving}>บันทึก PIN ใหม่</button>
 	{/snippet}
 </Modal>

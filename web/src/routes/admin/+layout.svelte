@@ -7,5 +7,5 @@
 {#if app.role === 'admin'}
 	{@render children()}
 {:else}
-	<Forbidden need="ผู้ดูแลระบบ" />
+	<Forbidden requiredRole="ผู้ดูแลระบบ" />
 {/if}

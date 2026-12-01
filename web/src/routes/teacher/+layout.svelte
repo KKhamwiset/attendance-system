@@ -7,5 +7,5 @@
 {#if app.role === 'teacher'}
 	{@render children()}
 {:else}
-	<Forbidden need="ครูผู้สอน" />
+	<Forbidden requiredRole="ครูผู้สอน" />
 {/if}

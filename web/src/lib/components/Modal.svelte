@@ -11,7 +11,7 @@
 	}: { open: boolean; title: string; size?: 'md' | 'lg'; children: Snippet; footer?: Snippet } = $props();
 </script>
 
-<svelte:window onkeydown={(e) => open && e.key === 'Escape' && (open = false)} />
+<svelte:window onkeydown={(event) => open && event.key === 'Escape' && (open = false)} />
 
 {#if open}
 	<div class="fixed inset-0 z-40 flex items-center justify-center p-4">

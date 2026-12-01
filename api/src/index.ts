@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { join, normalize, resolve, sep } from 'node:path';
-import { prisma, toDate } from './db';
+import { prisma, toDbDate } from './db';
 import {
 	auth,
 	HttpError,
@@ -9,23 +9,23 @@ import {
 	requireTeacher,
 	requireManage,
 	verifyTeacherPin,
-	PIN_RE,
-	PIN_MSG,
-	TEACHER_TOKEN_EXP,
-	ADMIN_TOKEN_EXP,
-	clientIp,
+	PIN_PATTERN,
+	PIN_FORMAT_MESSAGE,
+	TEACHER_TOKEN_EXPIRY,
+	ADMIN_TOKEN_EXPIRY,
+	getClientIp,
 	assertIpAllowed,
-	recordIpFail
+	recordFailedSignIn
 } from './auth';
-import { teacherDto, classroomDto, sessionDto, fromStatus } from './mappers';
+import { toTeacherDto, toClassroomDto, toSessionDto, toDbStatus } from './mappers';
 import { Prisma } from './generated/prisma/client';
 
-const StatusT = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
-const DateT = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
+const StatusSchema = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
+const DateSchema = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
 const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
-/** Subject codes are compared as typed but trimmed, without inner spaces, and with Latin letters upper-cased. */
-const normCode = (s: string) => s.replace(/\s+/g, '').toUpperCase();
-const sessionInclude ={ records: true, recordedBy: { select: { name: true } } } as const;
+const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
+/** Subject codes are stored without spaces and with Latin letters upper-cased. */
+const normalizeSubjectCode = (code: string) => code.replace(/\s+/g, '').toUpperCase();
 
 export const app = new Elysia({ prefix: '/api' })
 	.onError(({ error, status }) => {
@@ -42,14 +42,14 @@ export const app = new Elysia({ prefix: '/api' })
 	.post(
 		'/auth/login',
 		async ({ body, jwt, headers, server, request }) => {
-			const ip = clientIp(headers, server?.requestIP(request)?.address);
+			const ip = getClientIp(headers, server?.requestIP(request)?.address);
 			assertIpAllowed(ip);
-			const u = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
-			if (!u || u.role !== 'ADMIN' || !(await Bun.password.verify(body.password, u.passwordHash))) {
-				recordIpFail(ip);
+			const admin = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
+			if (!admin || admin.role !== 'ADMIN' || !(await Bun.password.verify(body.password, admin.passwordHash))) {
+				recordFailedSignIn(ip);
 				throw new HttpError(401, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
 			}
-			return { token: await jwt.sign({ sub: u.id, kind: 'admin', v: u.tokenVersion, exp: ADMIN_TOKEN_EXP }) };
+			return { token: await jwt.sign({ sub: admin.id, kind: 'admin', v: admin.tokenVersion, exp: ADMIN_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ email: t.String(), password: t.String() }) }
 	)
@@ -57,31 +57,31 @@ export const app = new Elysia({ prefix: '/api' })
 	.post(
 		'/auth/password/change',
 		async ({ user, body, jwt }) => {
-			const a = requireAdmin(user);
+			const signedInAdmin = requireAdmin(user);
 			if (body.newPassword.length < 8) throw new HttpError(400, 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
-			const u = await prisma.user.findUniqueOrThrow({ where: { id: a.id } });
-			if (!(await Bun.password.verify(body.currentPassword, u.passwordHash))) throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
-			if (await Bun.password.verify(body.newPassword, u.passwordHash)) throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
-			const updated = await prisma.user.update({
-				where: { id: u.id },
+			const admin = await prisma.user.findUniqueOrThrow({ where: { id: signedInAdmin.id } });
+			if (!(await Bun.password.verify(body.currentPassword, admin.passwordHash))) throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
+			if (await Bun.password.verify(body.newPassword, admin.passwordHash)) throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+			const updatedAdmin = await prisma.user.update({
+				where: { id: admin.id },
 				data: { passwordHash: await Bun.password.hash(body.newPassword), tokenVersion: { increment: 1 } }
 			});
-			return { token: await jwt.sign({ sub: updated.id, kind: 'admin', v: updated.tokenVersion, exp: ADMIN_TOKEN_EXP }) };
+			return { token: await jwt.sign({ sub: updatedAdmin.id, kind: 'admin', v: updatedAdmin.tokenVersion, exp: ADMIN_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ currentPassword: t.String({ maxLength: 200 }), newPassword: t.String({ maxLength: 200 }) }) }
 	)
-	// Teacher: pick name + 4-digit PIN; the device then stays signed in for ~a term.
+	// Teacher: pick name + 4-digit PIN; the device then stays signed in for about a term.
 	.post(
 		'/auth/pin',
 		async ({ body, jwt, headers, server, request }) => {
-			const ip = clientIp(headers, server?.requestIP(request)?.address);
+			const ip = getClientIp(headers, server?.requestIP(request)?.address);
 			assertIpAllowed(ip);
 			try {
-				const t = await verifyTeacherPin(body.teacherId, body.pin);
-				return { token: await jwt.sign({ sub: t.id, kind: 'teacher', v: t.tokenVersion, exp: TEACHER_TOKEN_EXP }) };
-			} catch (e) {
-				recordIpFail(ip);
-				throw e;
+				const teacher = await verifyTeacherPin(body.teacherId, body.pin);
+				return { token: await jwt.sign({ sub: teacher.id, kind: 'teacher', v: teacher.tokenVersion, exp: TEACHER_TOKEN_EXPIRY }) };
+			} catch (error) {
+				recordFailedSignIn(ip);
+				throw error;
 			}
 		},
 		{ body: t.Object({ teacherId: t.String(), pin: t.String({ maxLength: 12 }) }) }
@@ -90,14 +90,14 @@ export const app = new Elysia({ prefix: '/api' })
 	.post(
 		'/auth/pin/change',
 		async ({ user, body, jwt }) => {
-			const u = requireTeacher(user);
-			if (!PIN_RE.test(body.newPin)) throw new HttpError(400, PIN_MSG);
-			await verifyTeacherPin(u.teacherId, body.currentPin);
-			const t = await prisma.teacher.update({
-				where: { id: u.teacherId },
+			const signedInTeacher = requireTeacher(user);
+			if (!PIN_PATTERN.test(body.newPin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+			await verifyTeacherPin(signedInTeacher.teacherId, body.currentPin);
+			const teacher = await prisma.teacher.update({
+				where: { id: signedInTeacher.teacherId },
 				data: { pinHash: await Bun.password.hash(body.newPin), tokenVersion: { increment: 1 } }
 			});
-			return { token: await jwt.sign({ sub: t.id, kind: 'teacher', v: t.tokenVersion, exp: TEACHER_TOKEN_EXP }) };
+			return { token: await jwt.sign({ sub: teacher.id, kind: 'teacher', v: teacher.tokenVersion, exp: TEACHER_TOKEN_EXPIRY }) };
 		},
 		{ body: t.Object({ currentPin: t.String({ maxLength: 12 }), newPin: t.String({ maxLength: 12 }) }) }
 	)
@@ -105,15 +105,15 @@ export const app = new Elysia({ prefix: '/api' })
 
 	// ---------- public: teacher names (login picker) + classrooms ----------
 	.get('/schedule', async ({ user }) => {
-		const full = user?.role === 'ADMIN';
+		const isAdmin = user?.role === 'ADMIN';
 		const [teachers, classrooms, slots] = await Promise.all([
 			prisma.teacher.findMany({ orderBy: { name: 'asc' } }),
 			prisma.classroom.findMany({ include: classroomInclude, orderBy: { name: 'asc' } }),
 			prisma.scheduleSlot.findMany()
 		]);
 		return {
-			teachers: teachers.map((x) => teacherDto(x, full)),
-			classrooms: classrooms.map(classroomDto),
+			teachers: teachers.map((teacher) => toTeacherDto(teacher, isAdmin)),
+			classrooms: classrooms.map(toClassroomDto),
 			slots
 		};
 	})
@@ -151,9 +151,9 @@ export const app = new Elysia({ prefix: '/api' })
 	.patch(
 		'/students/:id',
 		async ({ user, params, body }) => {
-			const s = await prisma.student.findUniqueOrThrow({ where: { id: params.id } });
-			await requireManage(user, s.classroomId);
-			if (body.classroomId && body.classroomId !== s.classroomId) await requireManage(user, body.classroomId);
+			const student = await prisma.student.findUniqueOrThrow({ where: { id: params.id } });
+			await requireManage(user, student.classroomId);
+			if (body.classroomId && body.classroomId !== student.classroomId) await requireManage(user, body.classroomId);
 			return prisma.student.update({ where: { id: params.id }, data: body });
 		},
 		{
@@ -170,8 +170,8 @@ export const app = new Elysia({ prefix: '/api' })
 		}
 	)
 	.delete('/students/:id', async ({ user, params }) => {
-		const s = await prisma.student.findUniqueOrThrow({ where: { id: params.id } });
-		await requireManage(user, s.classroomId);
+		const student = await prisma.student.findUniqueOrThrow({ where: { id: params.id } });
+		await requireManage(user, student.classroomId);
 		await prisma.student.delete({ where: { id: params.id } });
 		return { ok: true };
 	})
@@ -181,12 +181,12 @@ export const app = new Elysia({ prefix: '/api' })
 		'/classrooms',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			const { homeroomTeacherIds, ...data } = body;
-			const c = await prisma.classroom.create({
-				data: { ...data, homeroomTeachers: { connect: homeroomTeacherIds.map((id) => ({ id })) } },
+			const { homeroomTeacherIds, ...classroomFields } = body;
+			const classroom = await prisma.classroom.create({
+				data: { ...classroomFields, homeroomTeachers: { connect: homeroomTeacherIds.map((id) => ({ id })) } },
 				include: classroomInclude
 			});
-			return classroomDto(c);
+			return toClassroomDto(classroom);
 		},
 		{
 			body: t.Object({
@@ -200,15 +200,18 @@ export const app = new Elysia({ prefix: '/api' })
 	.patch(
 		'/classrooms/:id',
 		async ({ user, params, body }) => {
-			const u = await requireManage(user, params.id);
-			const { homeroomTeacherIds, ...data } = body;
-			if (homeroomTeacherIds && u.role !== 'ADMIN') throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูประจำชั้นได้');
-			const c = await prisma.classroom.update({
+			const signedInUser = await requireManage(user, params.id);
+			const { homeroomTeacherIds, ...classroomFields } = body;
+			if (homeroomTeacherIds && signedInUser.role !== 'ADMIN') throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูประจำชั้นได้');
+			const classroom = await prisma.classroom.update({
 				where: { id: params.id },
-				data: { ...data, ...(homeroomTeacherIds && { homeroomTeachers: { set: homeroomTeacherIds.map((id) => ({ id })) } }) },
+				data: {
+					...classroomFields,
+					...(homeroomTeacherIds && { homeroomTeachers: { set: homeroomTeacherIds.map((id) => ({ id })) } })
+				},
 				include: classroomInclude
 			});
-			return classroomDto(c);
+			return toClassroomDto(classroom);
 		},
 		{
 			body: t.Object({
@@ -231,15 +234,15 @@ export const app = new Elysia({ prefix: '/api' })
 		'/teachers',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			if (!PIN_RE.test(body.pin)) throw new HttpError(400, PIN_MSG);
-			const created = await prisma.teacher.create({
+			if (!PIN_PATTERN.test(body.pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+			const createdTeacher = await prisma.teacher.create({
 				data: {
 					name: body.name,
 					pinHash: await Bun.password.hash(body.pin),
 					homerooms: { connect: body.homeroomClassroomIds.map((id) => ({ id })) }
 				}
 			});
-			return teacherDto(created, true);
+			return toTeacherDto(createdTeacher, true);
 		},
 		{ body: t.Object({ name: t.String({ minLength: 1 }), pin: t.String({ maxLength: 12 }), homeroomClassroomIds: t.Array(t.String()) }) }
 	)
@@ -247,14 +250,14 @@ export const app = new Elysia({ prefix: '/api' })
 		'/teachers/:id',
 		async ({ user, params, body }) => {
 			requireAdmin(user);
-			const updated = await prisma.teacher.update({
+			const updatedTeacher = await prisma.teacher.update({
 				where: { id: params.id },
 				data: {
 					...(body.name && { name: body.name }),
 					...(body.homeroomClassroomIds && { homerooms: { set: body.homeroomClassroomIds.map((id) => ({ id })) } })
 				}
 			});
-			return teacherDto(updated, true);
+			return toTeacherDto(updatedTeacher, true);
 		},
 		{
 			body: t.Object({
@@ -268,12 +271,12 @@ export const app = new Elysia({ prefix: '/api' })
 		'/teachers/:id/pin',
 		async ({ user, params, body }) => {
 			requireAdmin(user);
-			if (!PIN_RE.test(body.pin)) throw new HttpError(400, PIN_MSG);
-			const t = await prisma.teacher.update({
+			if (!PIN_PATTERN.test(body.pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+			const updatedTeacher = await prisma.teacher.update({
 				where: { id: params.id },
 				data: { pinHash: await Bun.password.hash(body.pin), pinFailedCount: 0, pinLockedUntil: null, tokenVersion: { increment: 1 } }
 			});
-			return teacherDto(t, true);
+			return toTeacherDto(updatedTeacher, true);
 		},
 		{ body: t.Object({ pin: t.String({ maxLength: 12 }) }) }
 	)
@@ -292,7 +295,7 @@ export const app = new Elysia({ prefix: '/api' })
 		'/subjects',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			return prisma.subject.create({ data: { grade: body.grade, code: normCode(body.code), name: body.name.trim() } });
+			return prisma.subject.create({ data: { grade: body.grade, code: normalizeSubjectCode(body.code), name: body.name.trim() } });
 		},
 		{ body: t.Object({ grade: t.Integer({ minimum: 1, maximum: 6 }), code: t.String({ minLength: 1, maxLength: 20 }), name: t.String({ minLength: 1 }) }) }
 	)
@@ -302,7 +305,7 @@ export const app = new Elysia({ prefix: '/api' })
 			requireAdmin(user);
 			return prisma.subject.update({
 				where: { id: params.id },
-				data: { ...(body.code && { code: normCode(body.code) }), ...(body.name && { name: body.name.trim() }) }
+				data: { ...(body.code && { code: normalizeSubjectCode(body.code) }), ...(body.name && { name: body.name.trim() }) }
 			});
 		},
 		{ body: t.Object({ code: t.Optional(t.String({ minLength: 1, maxLength: 20 })), name: t.Optional(t.String({ minLength: 1 })) }) }
@@ -319,39 +322,46 @@ export const app = new Elysia({ prefix: '/api' })
 		'/import/students',
 		async ({ user, body }) => {
 			requireAdmin(user);
-			const rooms = new Set((await prisma.classroom.findMany({ select: { id: true } })).map((c) => c.id));
+			const classroomIds = new Set((await prisma.classroom.findMany({ select: { id: true } })).map((classroom) => classroom.id));
 			const errors: string[] = [];
-			const seen = new Map<string, number>();
-			body.rows.forEach((r, i) => {
-				const at = `แถว ${r.line ?? i + 1}`;
-				if (!rooms.has(r.classroomId)) errors.push(`${at}: ไม่พบห้อง`);
-				if (!r.code.trim() || !r.firstName.trim() || !r.lastName.trim()) errors.push(`${at}: ข้อมูลไม่ครบ`);
-				const prev = seen.get(r.code.trim());
-				if (prev !== undefined) errors.push(`${at}: รหัสนักเรียนซ้ำกับแถว ${prev}`);
-				seen.set(r.code.trim(), r.line ?? i + 1);
+			const lineByCode = new Map<string, number>();
+			body.rows.forEach((row, index) => {
+				const line = row.line ?? index + 1;
+				const rowLabel = `แถว ${line}`;
+				if (!classroomIds.has(row.classroomId)) errors.push(`${rowLabel}: ไม่พบห้อง`);
+				if (!row.code.trim() || !row.firstName.trim() || !row.lastName.trim()) errors.push(`${rowLabel}: ข้อมูลไม่ครบ`);
+				const firstLine = lineByCode.get(row.code.trim());
+				if (firstLine !== undefined) errors.push(`${rowLabel}: รหัสนักเรียนซ้ำกับแถว ${firstLine}`);
+				lineByCode.set(row.code.trim(), line);
 			});
 			if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
 
-			const existing = new Set(
-				(await prisma.student.findMany({ where: { code: { in: [...seen.keys()] } }, select: { code: true } })).map((s) => s.code)
+			const existingCodes = new Set(
+				(await prisma.student.findMany({ where: { code: { in: [...lineByCode.keys()] } }, select: { code: true } })).map(
+					(student) => student.code
+				)
 			);
 			await prisma.$transaction(
-				async (tx) => {
-					for (const r of body.rows) {
-						const data = {
-							classroomId: r.classroomId,
-							number: r.number,
-							prefix: r.prefix.trim(),
-							firstName: r.firstName.trim(),
-							lastName: r.lastName.trim()
+				async (transaction) => {
+					for (const row of body.rows) {
+						const studentFields = {
+							classroomId: row.classroomId,
+							number: row.number,
+							prefix: row.prefix.trim(),
+							firstName: row.firstName.trim(),
+							lastName: row.lastName.trim()
 						};
-						await tx.student.upsert({ where: { code: r.code.trim() }, create: { code: r.code.trim(), ...data }, update: data });
+						await transaction.student.upsert({
+							where: { code: row.code.trim() },
+							create: { code: row.code.trim(), ...studentFields },
+							update: studentFields
+						});
 					}
 				},
 				{ timeout: 60_000 }
 			);
-			const updated = body.rows.filter((r) => existing.has(r.code.trim())).length;
-			return { created: body.rows.length - updated, updated };
+			const updatedCount = body.rows.filter((row) => existingCodes.has(row.code.trim())).length;
+			return { created: body.rows.length - updatedCount, updated: updatedCount };
 		},
 		{
 			body: t.Object({
@@ -375,31 +385,38 @@ export const app = new Elysia({ prefix: '/api' })
 		async ({ user, body }) => {
 			requireAdmin(user);
 			const errors: string[] = [];
-			const seen = new Map<string, number>();
-			const rows = body.rows.map((r, i) => ({ ...r, code: normCode(r.code), name: r.name.trim(), line: r.line ?? i + 1 }));
-			for (const r of rows) {
-				if (!r.code || !r.name) errors.push(`แถว ${r.line}: ข้อมูลไม่ครบ`);
-				const key = `${r.grade}|${r.code}`;
-				const prev = seen.get(key);
-				if (prev !== undefined) errors.push(`แถว ${r.line}: รหัสวิชาซ้ำกับแถว ${prev} ในระดับชั้นเดียวกัน`);
-				seen.set(key, r.line);
+			const lineByKey = new Map<string, number>();
+			const rows = body.rows.map((row, index) => ({
+				...row,
+				code: normalizeSubjectCode(row.code),
+				name: row.name.trim(),
+				line: row.line ?? index + 1
+			}));
+			for (const row of rows) {
+				if (!row.code || !row.name) errors.push(`แถว ${row.line}: ข้อมูลไม่ครบ`);
+				const gradeAndCode = `${row.grade}|${row.code}`;
+				const firstLine = lineByKey.get(gradeAndCode);
+				if (firstLine !== undefined) errors.push(`แถว ${row.line}: รหัสวิชาซ้ำกับแถว ${firstLine} ในระดับชั้นเดียวกัน`);
+				lineByKey.set(gradeAndCode, row.line);
 			}
 			if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
 
-			const existing = new Set((await prisma.subject.findMany({ select: { grade: true, code: true } })).map((s) => `${s.grade}|${s.code}`));
+			const existingKeys = new Set(
+				(await prisma.subject.findMany({ select: { grade: true, code: true } })).map((subject) => `${subject.grade}|${subject.code}`)
+			);
 			await prisma.$transaction(
-				async (tx) => {
-					for (const r of rows)
-						await tx.subject.upsert({
-							where: { grade_code: { grade: r.grade, code: r.code } },
-							create: { grade: r.grade, code: r.code, name: r.name },
-							update: { name: r.name }
+				async (transaction) => {
+					for (const row of rows)
+						await transaction.subject.upsert({
+							where: { grade_code: { grade: row.grade, code: row.code } },
+							create: { grade: row.grade, code: row.code, name: row.name },
+							update: { name: row.name }
 						});
 				},
 				{ timeout: 60_000 }
 			);
-			const updated = rows.filter((r) => existing.has(`${r.grade}|${r.code}`)).length;
-			return { created: rows.length - updated, updated };
+			const updatedCount = rows.filter((row) => existingKeys.has(`${row.grade}|${row.code}`)).length;
+			return { created: rows.length - updatedCount, updated: updatedCount };
 		},
 		{
 			body: t.Object({
@@ -421,76 +438,76 @@ export const app = new Elysia({ prefix: '/api' })
 		'/attendance',
 		async ({ user, query }) => {
 			requireUser(user);
-			const rows = await prisma.attendanceSession.findMany({
-				where: { date: toDate(query.date) },
+			const sessions = await prisma.attendanceSession.findMany({
+				where: { date: toDbDate(query.date) },
 				include: sessionInclude
 			});
-			return rows.map(sessionDto);
+			return sessions.map(toSessionDto);
 		},
-		{ query: t.Object({ date: DateT }) }
+		{ query: t.Object({ date: DateSchema }) }
 	)
 	.put(
 		'/attendance',
 		async ({ user, body }) => {
-			const u = requireTeacher(user);
-			const date = toDate(body.date);
+			const signedInTeacher = requireTeacher(user);
+			const date = toDbDate(body.date);
 			const weekday = date.getUTCDay();
 			if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
-			const subjectCode = normCode(body.subjectCode);
+			const subjectCode = normalizeSubjectCode(body.subjectCode);
 			if (!subjectCode) throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
 
-			const ids = Object.keys(body.records);
-			const valid = await prisma.student.count({ where: { id: { in: ids }, classroomId: body.classroomId } });
-			if (valid !== ids.length) throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้');
+			const studentIds = Object.keys(body.records);
+			const studentsInRoom = await prisma.student.count({ where: { id: { in: studentIds }, classroomId: body.classroomId } });
+			if (studentsInRoom !== studentIds.length) throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้');
 
-			const key = { classroomId_date_period: { classroomId: body.classroomId, date, period: body.period } };
-			const session = await prisma.$transaction(async (tx) => {
-				const s = await tx.attendanceSession.upsert({
-					where: key,
-					create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: u.teacherId },
-					update: { subjectCode, recordedById: u.teacherId }
+			const sessionKey = { classroomId_date_period: { classroomId: body.classroomId, date, period: body.period } };
+			const savedSession = await prisma.$transaction(async (transaction) => {
+				const session = await transaction.attendanceSession.upsert({
+					where: sessionKey,
+					create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: signedInTeacher.teacherId },
+					update: { subjectCode, recordedById: signedInTeacher.teacherId }
 				});
 				for (const [studentId, status] of Object.entries(body.records))
-					await tx.attendance.upsert({
-						where: { sessionId_studentId: { sessionId: s.id, studentId } },
-						create: { sessionId: s.id, studentId, status: fromStatus(status) },
-						update: { status: fromStatus(status) }
+					await transaction.attendance.upsert({
+						where: { sessionId_studentId: { sessionId: session.id, studentId } },
+						create: { sessionId: session.id, studentId, status: toDbStatus(status) },
+						update: { status: toDbStatus(status) }
 					});
-				return tx.attendanceSession.findUniqueOrThrow({
-					where: { id: s.id },
+				return transaction.attendanceSession.findUniqueOrThrow({
+					where: { id: session.id },
 					include: sessionInclude
 				});
 			});
-			return sessionDto(session);
+			return toSessionDto(savedSession);
 		},
 		{
 			body: t.Object({
 				classroomId: t.String(),
-				date: DateT,
+				date: DateSchema,
 				period: t.Integer({ minimum: 1, maximum: 7 }),
 				subjectCode: t.String({ maxLength: 20 }),
-				records: t.Record(t.String(), StatusT)
+				records: t.Record(t.String(), StatusSchema)
 			})
 		}
 	);
 
 // In production (WEB_DIR set) the same server also serves the built SvelteKit SPA (web/build).
-function withWeb(dir: string) {
-	const root = resolve(dir);
+function withWebApp(webDir: string) {
+	const rootDir = resolve(webDir);
 	return new Elysia().use(app).get('/*', async ({ params, set }) => {
-		const file = resolve(root, normalize(params['*'] || 'index.html'));
-		if (file.startsWith(root + sep) && (await Bun.file(file).exists())) {
-			if (file.includes(`${sep}_app${sep}immutable${sep}`)) set.headers['cache-control'] = 'public, max-age=31536000, immutable';
-			return Bun.file(file);
+		const filePath = resolve(rootDir, normalize(params['*'] || 'index.html'));
+		if (filePath.startsWith(rootDir + sep) && (await Bun.file(filePath).exists())) {
+			if (filePath.includes(`${sep}_app${sep}immutable${sep}`)) set.headers['cache-control'] = 'public, max-age=31536000, immutable';
+			return Bun.file(filePath);
 		}
 		if (params['*'].startsWith('api/')) return new Response('Not found', { status: 404 });
-		return Bun.file(join(root, 'index.html'));
+		return Bun.file(join(rootDir, 'index.html'));
 	});
 }
 
 if (import.meta.main) {
 	const port = Number(process.env.PORT ?? 3000);
-	(process.env.WEB_DIR ? withWeb(process.env.WEB_DIR) : app).listen(port);
+	(process.env.WEB_DIR ? withWebApp(process.env.WEB_DIR) : app).listen(port);
 	console.log(`API running at http://localhost:${port}/api`);
 }
 

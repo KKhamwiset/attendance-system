@@ -8,8 +8,9 @@ import { prisma } from '../src/db';
 const ADMIN_PASSWORD = 'admin1234';
 const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '1234';
 
-let seed = 42;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+// Deterministic pseudo-random numbers in [0, 1) so every seed run produces the same data.
+let randomState = 42;
+const random = () => ((randomState = (randomState * 16807) % 2147483647) - 1) / 2147483646;
 
 const TEACHERS = [
 	{ key: 't1', name: 'สมศรี ใจดี', subject: 'คณิตศาสตร์' },
@@ -29,13 +30,13 @@ const CLASSES = [
 	{ name: 'ม.6/1', grade: 6, room: 'อาคาร 4 ห้อง 401', homeroom: ['t6'] },
 	{ name: 'ม.6/2', grade: 6, room: 'อาคาร 4 ห้อง 402', homeroom: ['t7', 't8'] }
 ];
-const FIRST_M = ['ณัฐวุฒิ', 'ภูมิพัฒน์', 'ธนกร', 'กิตติพัศ', 'ปกรณ์', 'ศุภกร', 'วรเมธ', 'ชยพล', 'พีรพัฒน์', 'อชิระ'];
-const FIRST_F = ['ณัฐธิดา', 'พิมพ์ชนก', 'ชนิดา', 'กัญญาณัฐ', 'ปุณยวีร์', 'ศิริกาญจน์', 'อริสา', 'ธัญชนก', 'มนัสนันท์', 'วรินทร'];
-const LAST = ['สุขสวัสดิ์', 'ทองดี', 'มีสุข', 'แสงทอง', 'วงศ์สวัสดิ์', 'ศรีวงศ์', 'จันทร์เพ็ญ', 'พรหมสุวรรณ', 'บุญเรือง', 'รัตนพันธ์', 'อินทร์แก้ว', 'เพชรรัตน์'];
+const MALE_FIRST_NAMES = ['ณัฐวุฒิ', 'ภูมิพัฒน์', 'ธนกร', 'กิตติพัศ', 'ปกรณ์', 'ศุภกร', 'วรเมธ', 'ชยพล', 'พีรพัฒน์', 'อชิระ'];
+const FEMALE_FIRST_NAMES = ['ณัฐธิดา', 'พิมพ์ชนก', 'ชนิดา', 'กัญญาณัฐ', 'ปุณยวีร์', 'ศิริกาญจน์', 'อริสา', 'ธัญชนก', 'มนัสนันท์', 'วรินทร'];
+const LAST_NAMES = ['สุขสวัสดิ์', 'ทองดี', 'มีสุข', 'แสงทอง', 'วงศ์สวัสดิ์', 'ศรีวงศ์', 'จันทร์เพ็ญ', 'พรหมสุวรรณ', 'บุญเรือง', 'รัตนพันธ์', 'อินทร์แก้ว', 'เพชรรัตน์'];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 
 /** Demo subject list per grade (ม.4 → x31101, ม.5 → x32101, ม.6 → x33101). */
-const SUBJECT_BASE = [
+const SUBJECT_GROUPS = [
 	['ท', 'ภาษาไทย'],
 	['ค', 'คณิตศาสตร์'],
 	['ว', 'วิทยาศาสตร์'],
@@ -45,8 +46,10 @@ const SUBJECT_BASE = [
 	['ง', 'การงานอาชีพ'],
 	['อ', 'ภาษาอังกฤษ']
 ] as const;
-const demoSubjects = (grades: number[]) =>
-	grades.flatMap((grade) => SUBJECT_BASE.map(([p, name]) => ({ grade, code: `${p}3${grade - 3}101`, name: `${name} ${grade - 3}` })));
+const composeDemoSubjects = (grades: number[]) =>
+	grades.flatMap((grade) =>
+		SUBJECT_GROUPS.map(([codePrefix, name]) => ({ grade, code: `${codePrefix}3${grade - 3}101`, name: `${name} ${grade - 3}` }))
+	);
 
 async function main() {
 	await prisma.subject.deleteMany();
@@ -62,68 +65,72 @@ async function main() {
 	});
 
 	const pinHash = TEACHER_PIN ? await Bun.password.hash(TEACHER_PIN) : null;
-	const tId: Record<string, string> = {};
+	const teacherIdByKey: Record<string, string> = {};
 	const teachers = [];
-	for (const t of TEACHERS) {
-		const created = await prisma.teacher.create({ data: { name: t.name, pinHash } });
-		tId[t.key] = created.id;
-		teachers.push({ ...t, id: created.id });
+	for (const teacherSeed of TEACHERS) {
+		const createdTeacher = await prisma.teacher.create({ data: { name: teacherSeed.name, pinHash } });
+		teacherIdByKey[teacherSeed.key] = createdTeacher.id;
+		teachers.push({ ...teacherSeed, id: createdTeacher.id });
 	}
 
-	let code = 66001;
-	for (const [ci, c] of CLASSES.entries()) {
-		const cls = await prisma.classroom.create({
+	let nextStudentCode = 66001;
+	for (const [classIndex, classSeed] of CLASSES.entries()) {
+		const classroom = await prisma.classroom.create({
 			data: {
-				name: c.name,
-				grade: c.grade,
-				room: c.room,
-				homeroomTeachers: { connect: c.homeroom.map((k) => ({ id: tId[k]! })) }
+				name: classSeed.name,
+				grade: classSeed.grade,
+				room: classSeed.room,
+				homeroomTeachers: { connect: classSeed.homeroom.map((teacherKey) => ({ id: teacherIdByKey[teacherKey]! })) }
 			}
 		});
 
-		const n = 14 + Math.floor(rnd() * 5);
+		const studentCount = 14 + Math.floor(random() * 5);
 		const students = [];
-		for (let i = 1; i <= n; i++) {
-			const male = i <= n / 2;
-			const pool = male ? FIRST_M : FIRST_F;
+		for (let number = 1; number <= studentCount; number++) {
+			const isMale = number <= studentCount / 2;
+			const firstNames = isMale ? MALE_FIRST_NAMES : FEMALE_FIRST_NAMES;
 			students.push({
-				code: String(code++),
-				number: i,
-				prefix: male ? 'นาย' : 'นางสาว',
-				firstName: pool[Math.floor(rnd() * pool.length)]!,
-				lastName: LAST[Math.floor(rnd() * LAST.length)]!,
-				classroomId: cls.id
+				code: String(nextStudentCode++),
+				number,
+				prefix: isMale ? 'นาย' : 'นางสาว',
+				firstName: firstNames[Math.floor(random() * firstNames.length)]!,
+				lastName: LAST_NAMES[Math.floor(random() * LAST_NAMES.length)]!,
+				classroomId: classroom.id
 			});
 		}
 		await prisma.student.createMany({ data: students });
 
 		const slots = [];
 		for (let day = 1; day <= 5; day++)
-			for (const p of PERIODS) {
-				if ((p + day + ci) % 6 === 0) continue;
-				// + ci (not ci * 2) so no teacher is in two classrooms in the same period
-				const t = teachers[(p * 3 + day * 5 + ci) % teachers.length]!;
+			for (const period of PERIODS) {
+				if ((period + day + classIndex) % 6 === 0) continue;
+				// + classIndex (not classIndex * 2) so no teacher is in two classrooms in the same period
+				const teacher = teachers[(period * 3 + day * 5 + classIndex) % teachers.length]!;
 				slots.push({
-					classroomId: cls.id,
-					teacherId: t.id,
-					subject: t.subject,
+					classroomId: classroom.id,
+					teacherId: teacher.id,
+					subject: teacher.subject,
 					day,
-					period: p,
-					room: t.subject === 'วิทยาการคำนวณ' ? 'ห้องคอมพิวเตอร์ 1' : t.subject === 'เคมี' ? 'ห้องปฏิบัติการเคมี' : c.room
+					period,
+					room:
+						teacher.subject === 'วิทยาการคำนวณ' ? 'ห้องคอมพิวเตอร์ 1' : teacher.subject === 'เคมี' ? 'ห้องปฏิบัติการเคมี' : classSeed.room
 				});
 			}
 		await prisma.scheduleSlot.createMany({ data: slots });
 	}
 
-	const { count: subjects } = await prisma.subject.createMany({ data: demoSubjects([...new Set(CLASSES.map((c) => c.grade))]) });
+	const grades = [...new Set(CLASSES.map((classSeed) => classSeed.grade))];
+	const { count: subjectCount } = await prisma.subject.createMany({ data: composeDemoSubjects(grades) });
 
-	const [students, slots] = await Promise.all([prisma.student.count(), prisma.scheduleSlot.count()]);
-	console.log(`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${students} students, ${slots} slots, ${subjects} subjects`);
+	const [studentCount, slotCount] = await Promise.all([prisma.student.count(), prisma.scheduleSlot.count()]);
+	console.log(
+		`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${studentCount} students, ${slotCount} slots, ${subjectCount} subjects`
+	);
 }
 
 main()
-	.catch((e) => {
-		console.error(e);
+	.catch((error) => {
+		console.error(error);
 		process.exit(1);
 	})
 	.finally(() => prisma.$disconnect());
