@@ -1,8 +1,8 @@
 import { Elysia, t } from 'elysia';
 import { join, normalize, resolve, sep } from 'node:path';
-import { prisma, toDate, dateKey } from './db';
-import { auth, HttpError, requireUser, requireAdmin, requireManage, visibleClassroomIds } from './auth';
-import { teacherDto, classroomDto, toStatus, fromStatus, type Status } from './mappers';
+import { prisma, toDate } from './db';
+import { auth, HttpError, requireUser, requireAdmin, requireManage } from './auth';
+import { teacherDto, classroomDto, sessionDto, fromStatus } from './mappers';
 import { Prisma } from './generated/prisma/client';
 
 const StatusT = t.Union([t.Literal('present'), t.Literal('late'), t.Literal('absent'), t.Literal('leave')]);
@@ -50,13 +50,11 @@ export const app = new Elysia({ prefix: '/api' })
 	// ---------- students ----------
 	.get(
 		'/students',
+		// Any teacher may take attendance in any room, so every signed-in user can read all rosters.
 		async ({ user, query }) => {
-			const scope = await visibleClassroomIds(requireUser(user));
-			const ids = scope === 'all' ? undefined : scope;
+			requireUser(user);
 			return prisma.student.findMany({
-				where: {
-					classroomId: query.classroomId ? (ids && !ids.includes(query.classroomId) ? '__none__' : query.classroomId) : { in: ids }
-				},
+				where: query.classroomId ? { classroomId: query.classroomId } : undefined,
 				orderBy: [{ classroomId: 'asc' }, { number: 'asc' }]
 			});
 		},
@@ -176,8 +174,6 @@ export const app = new Elysia({ prefix: '/api' })
 			body: t.Object({
 				name: t.String({ minLength: 1 }),
 				email: t.String({ format: 'email' }),
-				subject: t.String(),
-				phone: t.String(),
 				password: t.Optional(t.String({ minLength: 6 })),
 				homeroomClassroomIds: t.Array(t.String())
 			})
@@ -210,8 +206,6 @@ export const app = new Elysia({ prefix: '/api' })
 			body: t.Object({
 				name: t.Optional(t.String({ minLength: 1 })),
 				email: t.Optional(t.String({ format: 'email' })),
-				subject: t.Optional(t.String()),
-				phone: t.Optional(t.String()),
 				password: t.Optional(t.String({ minLength: 6 })),
 				homeroomClassroomIds: t.Optional(t.Array(t.String()))
 			})
@@ -224,50 +218,62 @@ export const app = new Elysia({ prefix: '/api' })
 		return { ok: true };
 	})
 
-	// ---------- attendance ----------
+	// ---------- attendance (one session per classroom + date + period) ----------
 	.get(
 		'/attendance',
 		async ({ user, query }) => {
-			const scope = await visibleClassroomIds(requireUser(user));
-			const rows = await prisma.attendance.findMany({
-				where: {
-					date: { gte: toDate(query.from), lte: toDate(query.to) },
-					...(scope !== 'all' && { slot: { classroomId: { in: scope } } })
-				},
-				select: { slotId: true, studentId: true, date: true, status: true }
+			requireUser(user);
+			const rows = await prisma.attendanceSession.findMany({
+				where: { date: toDate(query.date) },
+				include: { records: true, recordedBy: { include: { teacher: { select: { name: true } } } } }
 			});
-			const out: Record<string, Record<string, Status>> = {};
-			for (const r of rows) (out[`${r.slotId}|${dateKey(r.date)}`] ??= {})[r.studentId] = toStatus(r.status);
-			return out;
+			return rows.map(sessionDto);
 		},
-		{ query: t.Object({ from: DateT, to: DateT }) }
+		{ query: t.Object({ date: DateT }) }
 	)
 	.put(
 		'/attendance',
 		async ({ user, body }) => {
 			const u = requireUser(user);
-			const slot = await prisma.scheduleSlot.findUniqueOrThrow({ where: { id: body.slotId } });
-			if (u.role !== 'ADMIN' && slot.teacherId !== u.teacherId) throw new HttpError(403, 'คุณไม่ได้สอนคาบนี้');
-			const weekday = toDate(body.date).getUTCDay();
-			if (weekday !== slot.day) throw new HttpError(400, 'วันที่ไม่ตรงกับวันของคาบเรียน');
+			const date = toDate(body.date);
+			const weekday = date.getUTCDay();
+			if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
+			const subjectCode = body.subjectCode.trim().toUpperCase();
+			if (!subjectCode) throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
 
 			const ids = Object.keys(body.records);
-			const valid = await prisma.student.count({ where: { id: { in: ids }, classroomId: slot.classroomId } });
+			const valid = await prisma.student.count({ where: { id: { in: ids }, classroomId: body.classroomId } });
 			if (valid !== ids.length) throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้');
 
-			const date = toDate(body.date);
-			await prisma.$transaction(
-				Object.entries(body.records).map(([studentId, status]) =>
-					prisma.attendance.upsert({
-						where: { slotId_studentId_date: { slotId: slot.id, studentId, date } },
-						create: { slotId: slot.id, studentId, date, status: fromStatus(status) },
+			const key = { classroomId_date_period: { classroomId: body.classroomId, date, period: body.period } };
+			const session = await prisma.$transaction(async (tx) => {
+				const s = await tx.attendanceSession.upsert({
+					where: key,
+					create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: u.id },
+					update: { subjectCode, recordedById: u.id }
+				});
+				for (const [studentId, status] of Object.entries(body.records))
+					await tx.attendance.upsert({
+						where: { sessionId_studentId: { sessionId: s.id, studentId } },
+						create: { sessionId: s.id, studentId, status: fromStatus(status) },
 						update: { status: fromStatus(status) }
-					})
-				)
-			);
-			return { ok: true };
+					});
+				return tx.attendanceSession.findUniqueOrThrow({
+					where: { id: s.id },
+					include: { records: true, recordedBy: { include: { teacher: { select: { name: true } } } } }
+				});
+			});
+			return sessionDto(session);
 		},
-		{ body: t.Object({ slotId: t.String(), date: DateT, records: t.Record(t.String(), StatusT) }) }
+		{
+			body: t.Object({
+				classroomId: t.String(),
+				date: DateT,
+				period: t.Integer({ minimum: 1, maximum: 7 }),
+				subjectCode: t.String({ maxLength: 20 }),
+				records: t.Record(t.String(), StatusT)
+			})
+		}
 	);
 
 // In production (WEB_DIR set) the same server also serves the built SvelteKit SPA (web/build).

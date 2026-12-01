@@ -3,10 +3,6 @@ import adapterStatic from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
-// `npm run build:demo` → one self-contained build-demo/index.html with an in-browser fake API
-// (src/lib/demo-api.ts) and hash routing, so it can run as a static page with no server.
-const demo = process.env.VITE_DEMO === '1';
-
 export default defineConfig({
 	server: {
 		// Elysia API (api/) runs on :3000
@@ -21,13 +17,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Production: static SPA in web/build, served by the Elysia API (see Dockerfile).
-			adapter: demo
-				? adapterStatic({ pages: 'build-demo', assets: 'build-demo', fallback: 'index.html' })
-				: adapterStatic({ fallback: 'index.html' }),
-			...(demo && {
-				router: { type: 'hash' },
-				output: { bundleStrategy: 'inline' }
-			})
+			adapter: adapterStatic({ fallback: 'index.html' })
 		})
 	]
 });

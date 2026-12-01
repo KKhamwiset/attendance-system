@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app, to } from '#lib/store.svelte.js';
+	import { app } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { MapPin, Users, ChevronRight } from '@lucide/svelte';
 
@@ -10,7 +10,7 @@
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 	{#each mine as c (c.id)}
-		<a href={to(`/teacher/classes/${c.id}`)} class="card group p-5 transition-shadow hover:shadow-md">
+		<a href={`/teacher/classes/${c.id}`} class="card group p-5 transition-shadow hover:shadow-md">
 			<div class="flex items-start justify-between">
 				<div class="flex size-12 items-center justify-center rounded-xl bg-brand-50 font-display text-[17px] font-semibold text-brand-700">{c.name.replace('ม.', '')}</div>
 				<ChevronRight size={18} class="text-slate-300 transition-colors group-hover:text-brand-500" />

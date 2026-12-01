@@ -8,8 +8,6 @@ export interface Teacher {
 	id: string;
 	name: string;
 	email: string;
-	subject: string;
-	phone: string;
 }
 export interface Classroom {
 	id: string;
@@ -27,14 +25,16 @@ export interface Student {
 	lastName: string;
 	classroomId: string;
 }
-export interface ScheduleSlot {
+/** One attendance check of a classroom for one period (see api/src/mappers.ts sessionDto). */
+export interface AttendanceSession {
 	id: string;
 	classroomId: string;
-	teacherId: string | null;
-	subject: string;
-	day: number; // 1 = Monday ... 5 = Friday
+	date: string;
 	period: number;
-	room: string;
+	subjectCode: string;
+	recordedBy: string | null;
+	updatedAt: string;
+	records: Record<string, Status>;
 }
 export interface AuthUser {
 	id: string;
@@ -44,7 +44,6 @@ export interface AuthUser {
 	name: string;
 }
 
-export const DAYS = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
 export const PERIODS = [
 	{ no: 1, start: '08:30', end: '09:20' },
 	{ no: 2, start: '09:20', end: '10:10' },
@@ -74,16 +73,6 @@ function schoolToday() {
 }
 export const TODAY = schoolToday();
 export const TODAY_KEY = toKey(TODAY);
-export const TODAY_DAY = TODAY.getDay();
-const HISTORY_FROM = toKey(new Date(TODAY.getTime() - 21 * 86400000));
-
-/** Demo build: no server, a fake backend runs in the browser (see demo-api.ts). */
-export const DEMO = import.meta.env.VITE_DEMO === '1';
-/** App link: the demo build uses hash routing (#/path) since it is served as a single static file. */
-export const to = (path: string) => (DEMO ? `#${path}` : path);
-/** Query params of the current route (with hash routing they live after the `#/path?`). */
-export const routeParams = (url: { hash: string; searchParams: { get(k: string): string | null } }) =>
-	DEMO && url.hash.includes('?') ? new URLSearchParams(url.hash.split('?')[1]) : url.searchParams;
 
 class ApiError extends Error {
 	constructor(
@@ -109,8 +98,8 @@ class AppState {
 	teachers = $state<Teacher[]>([]);
 	classrooms = $state<Classroom[]>([]);
 	students = $state<Student[]>([]);
-	slots = $state<ScheduleSlot[]>([]);
-	attendance = $state<Record<string, Record<string, Status>>>({});
+	/** Today's attendance sessions (all rooms). */
+	sessions = $state<AttendanceSession[]>([]);
 	toasts = $state<{ id: number; text: string; tone: 'ok' | 'err' }[]>([]);
 
 	get role(): Role {
@@ -121,21 +110,12 @@ class AppState {
 	}
 	get me(): Teacher {
 		return (
-			this.teacher(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '', email: this.user?.email ?? '', subject: '', phone: '' }
+			this.teacher(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '', email: this.user?.email ?? '' }
 		);
 	}
 
 	// ---------- http ----------
 	async api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-		if (DEMO) {
-			const { demoApi } = await import('./demo-api');
-			const { status, data } = await demoApi(init.method ?? 'GET', path, init.body, this.token);
-			if (status >= 400) {
-				if (status === 401 && this.token && path !== '/auth/login') this.setToken(null);
-				throw new ApiError(status, (data as { message: string }).message);
-			}
-			return data as T;
-		}
 		const res = await fetch(`/api${path}`, {
 			method: init.method ?? 'GET',
 			headers: {
@@ -173,20 +153,19 @@ class AppState {
 		}
 	}
 	async loadAll() {
-		const s = await this.api<{ teachers: Teacher[]; classrooms: Classroom[]; slots: ScheduleSlot[] }>('/schedule');
+		const s = await this.api<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule');
 		this.teachers = s.teachers;
 		this.classrooms = s.classrooms;
-		this.slots = s.slots;
 		if (this.user) {
-			const [students, attendance] = await Promise.all([
+			const [students, sessions] = await Promise.all([
 				this.api<Student[]>('/students'),
-				this.api<Record<string, Record<string, Status>>>(`/attendance?from=${HISTORY_FROM}&to=${TODAY_KEY}`)
+				this.api<AttendanceSession[]>(`/attendance?date=${TODAY_KEY}`)
 			]);
 			this.students = students;
-			this.attendance = attendance;
+			this.sessions = sessions;
 		} else {
 			this.students = [];
-			this.attendance = {};
+			this.sessions = [];
 		}
 	}
 	async login(email: string, password: string) {
@@ -214,15 +193,9 @@ class AppState {
 		if (this.role === 'admin') return true;
 		return this.role === 'teacher' && !!this.classroom(classroomId)?.homeroomTeacherIds.includes(this.currentTeacherId);
 	}
-	record(slotId: string, date = TODAY_KEY) {
-		return this.attendance[`${slotId}|${date}`];
-	}
-	/** All attendance records (any date) for slots of a classroom. */
-	classRecords(classroomId: string) {
-		const ids = new Set(this.slots.filter((s) => s.classroomId === classroomId).map((s) => s.id));
-		return Object.entries(this.attendance)
-			.filter(([k]) => ids.has(k.split('|')[0]))
-			.map(([, v]) => v);
+	/** Today's session for a classroom + period, if it has been checked. */
+	session(classroomId: string, period: number) {
+		return this.sessions.find((s) => s.classroomId === classroomId && s.period === period);
 	}
 
 	toast(text: string, tone: 'ok' | 'err' = 'ok') {
@@ -243,9 +216,12 @@ class AppState {
 	}
 
 	// ---------- mutations ----------
-	async saveRecord(slotId: string, records: Record<string, Status>, date = TODAY_KEY) {
-		await this.api('/attendance', { method: 'PUT', body: { slotId, date, records } });
-		this.attendance[`${slotId}|${date}`] = { ...records };
+	async saveSession(classroomId: string, period: number, subjectCode: string, records: Record<string, Status>) {
+		const saved = await this.api<AttendanceSession>('/attendance', {
+			method: 'PUT',
+			body: { classroomId, date: TODAY_KEY, period, subjectCode, records }
+		});
+		this.sessions = [...this.sessions.filter((s) => s.id !== saved.id), saved];
 	}
 	async upsertStudent(s: Omit<Student, 'id'> & { id?: string }) {
 		const { id, ...body } = s;
@@ -271,7 +247,7 @@ class AppState {
 		await this.api(`/classrooms/${id}`, { method: 'DELETE' });
 		this.classrooms = this.classrooms.filter((c) => c.id !== id);
 		this.students = this.students.filter((s) => s.classroomId !== id);
-		this.slots = this.slots.filter((s) => s.classroomId !== id);
+		this.sessions = this.sessions.filter((s) => s.classroomId !== id);
 	}
 	async upsertTeacher(t: Omit<Teacher, 'id'> & { id?: string; password?: string }, homeroomClassroomIds: string[]) {
 		const { id, ...rest } = t;
@@ -290,26 +266,18 @@ class AppState {
 	async removeTeacher(id: string) {
 		await this.api(`/teachers/${id}`, { method: 'DELETE' });
 		this.teachers = this.teachers.filter((t) => t.id !== id);
-		for (const c of this.classrooms) c.homeroomTeacherIds = c.homeroomTeacherIds.filter((x) => x !== id);
-		for (const s of this.slots) if (s.teacherId === id) s.teacherId = null;
-	}
+		for (const c of this.classrooms) c.homeroomTeacherIds = c.homeroomTeacherIds.filter((x) => x !== id);	}
 }
 
 export const app = new AppState();
 
 export const periodOf = (no: number) => PERIODS.find((p) => p.no === no)!;
+/** Period running right now (by the device clock), or undefined outside class time. */
+export const currentPeriod = () => {
+	const hm = new Date().toTimeString().slice(0, 5);
+	return PERIODS.find((p) => hm >= p.start && hm < p.end)?.no;
+};
 export const fullName = (s: Student) => `${s.prefix}${s.firstName} ${s.lastName}`;
-
-export function rateOf(recs: Record<string, Status>[]) {
-	let ok = 0,
-		all = 0;
-	for (const r of recs)
-		for (const v of Object.values(r)) {
-			all++;
-			if (v === 'present' || v === 'late') ok++;
-		}
-	return all ? Math.round((ok / all) * 1000) / 10 : 0;
-}
 
 export function thaiDate(d: Date) {
 	return d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

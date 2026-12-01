@@ -56,15 +56,3 @@ export async function requireManage(user: AuthUser | null, classroomId: string) 
 	if (!ok) throw new HttpError(403, 'คุณไม่ใช่ครูประจำชั้นของห้องนี้');
 	return u;
 }
-
-/** Classroom ids a teacher may see students/attendance for: homerooms + classes they teach. */
-export async function visibleClassroomIds(u: AuthUser): Promise<string[] | 'all'> {
-	if (u.role === 'ADMIN') return 'all';
-	const rows = await prisma.classroom.findMany({
-		where: {
-			OR: [{ homeroomTeachers: { some: { id: u.teacherId ?? '' } } }, { slots: { some: { teacherId: u.teacherId ?? '' } } }]
-		},
-		select: { id: true }
-	});
-	return rows.map((r) => r.id);
-}

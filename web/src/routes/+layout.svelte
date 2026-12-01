@@ -4,10 +4,8 @@
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { app, thaiDate, TODAY, to } from '#lib/store.svelte.js';
+	import { app, thaiDate, TODAY } from '#lib/store.svelte.js';
 	import {
-		CalendarDays,
-		LayoutDashboard,
 		ClipboardCheck,
 		Users,
 		Building2,
@@ -26,15 +24,12 @@
 	let mobileNav = $state(false);
 
 	const nav = $derived.by(() => {
-		const groups: { title: string; items: { href: string; label: string; icon: any }[] }[] = [
-			{ title: 'ทั่วไป', items: [{ href: '/', label: 'ตารางเรียน', icon: CalendarDays }] }
-		];
+		const groups: { title: string; items: { href: string; label: string; icon: any }[] }[] = [];
 		if (app.role === 'teacher')
 			groups.push({
 				title: 'ครูผู้สอน',
 				items: [
-					{ href: '/teacher', label: 'แดชบอร์ด', icon: LayoutDashboard },
-					{ href: '/teacher/attendance', label: 'เช็คชื่อ', icon: ClipboardCheck },
+					{ href: '/teacher', label: 'เช็คชื่อ', icon: ClipboardCheck },
 					{ href: '/teacher/classes', label: 'ห้องเรียนที่รับผิดชอบ', icon: Users }
 				]
 			});
@@ -42,7 +37,6 @@
 			groups.push({
 				title: 'ผู้ดูแลระบบ',
 				items: [
-					{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
 					{ href: '/admin/rooms', label: 'จัดการห้องเรียน', icon: Building2 },
 					{ href: '/admin/teachers', label: 'จัดการครู', icon: GraduationCap }
 				]
@@ -51,8 +45,8 @@
 	});
 
 	const active = (href: string) =>
-		href === '/' || href === '/teacher' || href === '/admin'
-			? page.route.id === href
+		href === '/teacher'
+			? page.route.id === '/teacher' || page.route.id === '/teacher/attendance'
 			: !!page.route.id?.startsWith(href);
 
 	onMount(() => app.init());
@@ -60,7 +54,7 @@
 	async function logout() {
 		await app.logout();
 		app.toast('ออกจากระบบแล้ว');
-		goto(to('/'));
+		goto('/login');
 	}
 
 	const isLogin = $derived(page.route.id === '/login');
@@ -84,7 +78,7 @@
 				? 'translate-x-0 shadow-xl'
 				: '-translate-x-full'}"
 		>
-			<a href={to('/')} class="flex h-16 items-center gap-2.5 px-5">
+			<a href="/" class="flex h-16 items-center gap-2.5 px-5">
 				<span class="flex size-8 items-center justify-center rounded-lg bg-brand-900 text-white"><School size={17} /></span>
 				<span class="leading-tight">
 					<span class="block font-display text-[15px] font-semibold text-brand-900">เช็คชื่อ</span>
@@ -99,7 +93,7 @@
 							{#each g.items as it}
 								<li>
 									<a
-										href={to(it.href)}
+										href={it.href}
 										onclick={() => (mobileNav = false)}
 										aria-current={active(it.href) ? 'page' : undefined}
 										class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] transition-colors {active(it.href)
@@ -123,14 +117,14 @@
 						</span>
 						<span class="min-w-0 flex-1 leading-tight">
 							<span class="block truncate text-[13px] font-medium text-slate-800">{app.role === 'admin' ? 'ผู้ดูแลระบบ' : `ครู${app.me.name}`}</span>
-							<span class="block truncate text-[11px] text-slate-500">{app.role === 'admin' ? app.user?.email : app.me.subject}</span>
+							<span class="block truncate text-[11px] text-slate-500">{app.user?.email}</span>
 						</span>
 						<button onclick={logout} class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ออกจากระบบ" title="ออกจากระบบ">
 							<LogOut size={16} />
 						</button>
 					</div>
 				{:else}
-					<a href={to(`/login`)} class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+					<a href="/login" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] text-slate-600 hover:bg-slate-50 hover:text-slate-900">
 						<LogIn size={17} class="text-slate-400" />เข้าสู่ระบบ
 					</a>
 				{/if}
@@ -152,7 +146,7 @@
 					</p>
 				</div>
 				{#if app.role === 'guest'}
-					<a href={to(`/login`)} class="btn-ghost"><LogIn size={15} />เข้าสู่ระบบสำหรับครู</a>
+					<a href="/login" class="btn-ghost"><LogIn size={15} />เข้าสู่ระบบสำหรับครู</a>
 				{/if}
 			</header>
 			<main class="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-8">

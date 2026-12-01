@@ -2,8 +2,7 @@
 // Demo logins (development only):
 //   admin@school.ac.th / admin1234
 //   <any teacher email below> / teacher1234   e.g. somsri@school.ac.th
-import { prisma, toDate, dateKey } from '../src/db';
-import type { AttendanceStatus } from '../src/generated/prisma/client';
+import { prisma } from '../src/db';
 
 const ADMIN_PASSWORD = 'admin1234';
 const TEACHER_PASSWORD = 'teacher1234';
@@ -12,14 +11,14 @@ let seed = 42;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 const TEACHERS = [
-	{ key: 't1', name: 'สมศรี ใจดี', email: 'somsri@school.ac.th', subject: 'คณิตศาสตร์', phone: '081-234-5678' },
-	{ key: 't2', name: 'ประเสริฐ วงศ์ไทย', email: 'prasert@school.ac.th', subject: 'ภาษาไทย', phone: '082-111-2222' },
-	{ key: 't3', name: 'Jennifer Moore', email: 'jennifer@school.ac.th', subject: 'ภาษาอังกฤษ', phone: '083-333-4444' },
-	{ key: 't4', name: 'วิชัย ศรีสุข', email: 'wichai@school.ac.th', subject: 'ฟิสิกส์', phone: '084-555-6666' },
-	{ key: 't5', name: 'มาลี พรหมมา', email: 'malee@school.ac.th', subject: 'เคมี', phone: '085-777-8888' },
-	{ key: 't6', name: 'ธนพล แก้วมณี', email: 'thanaphon@school.ac.th', subject: 'ชีววิทยา', phone: '086-999-0000' },
-	{ key: 't7', name: 'อรุณี ทองคำ', email: 'arunee@school.ac.th', subject: 'สังคมศึกษา', phone: '087-121-3434' },
-	{ key: 't8', name: 'กิตติ บุญมา', email: 'kitti@school.ac.th', subject: 'วิทยาการคำนวณ', phone: '088-565-7878' }
+	{ key: 't1', name: 'สมศรี ใจดี', email: 'somsri@school.ac.th', subject: 'คณิตศาสตร์' },
+	{ key: 't2', name: 'ประเสริฐ วงศ์ไทย', email: 'prasert@school.ac.th', subject: 'ภาษาไทย' },
+	{ key: 't3', name: 'Jennifer Moore', email: 'jennifer@school.ac.th', subject: 'ภาษาอังกฤษ' },
+	{ key: 't4', name: 'วิชัย ศรีสุข', email: 'wichai@school.ac.th', subject: 'ฟิสิกส์' },
+	{ key: 't5', name: 'มาลี พรหมมา', email: 'malee@school.ac.th', subject: 'เคมี' },
+	{ key: 't6', name: 'ธนพล แก้วมณี', email: 'thanaphon@school.ac.th', subject: 'ชีววิทยา' },
+	{ key: 't7', name: 'อรุณี ทองคำ', email: 'arunee@school.ac.th', subject: 'สังคมศึกษา' },
+	{ key: 't8', name: 'กิตติ บุญมา', email: 'kitti@school.ac.th', subject: 'วิทยาการคำนวณ' }
 ];
 const CLASSES = [
 	{ name: 'ม.4/1', grade: 4, room: 'อาคาร 2 ห้อง 201', homeroom: ['t1', 't3'] },
@@ -35,7 +34,7 @@ const LAST = ['สุขสวัสดิ์', 'ทองดี', 'มีสุ
 const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 
 async function main() {
-	await prisma.attendance.deleteMany();
+	await prisma.attendanceSession.deleteMany();
 	await prisma.scheduleSlot.deleteMany();
 	await prisma.student.deleteMany();
 	await prisma.classroom.deleteMany();
@@ -53,8 +52,6 @@ async function main() {
 		const created = await prisma.teacher.create({
 			data: {
 				name: t.name,
-				subject: t.subject,
-				phone: t.phone,
 				user: { create: { email: t.email, passwordHash: teacherHash, role: 'TEACHER' } }
 			}
 		});
@@ -93,7 +90,8 @@ async function main() {
 		for (let day = 1; day <= 5; day++)
 			for (const p of PERIODS) {
 				if ((p + day + ci) % 6 === 0) continue;
-				const t = teachers[(p * 3 + day * 5 + ci * 2) % teachers.length]!;
+				// + ci (not ci * 2) so no teacher is in two classrooms in the same period
+				const t = teachers[(p * 3 + day * 5 + ci) % teachers.length]!;
 				slots.push({
 					classroomId: cls.id,
 					teacherId: t.id,
@@ -106,29 +104,8 @@ async function main() {
 		await prisma.scheduleSlot.createMany({ data: slots });
 	}
 
-	// 10 school days of attendance history before today
-	const allSlots = await prisma.scheduleSlot.findMany();
-	const allStudents = await prisma.student.findMany();
-	const rows: { slotId: string; studentId: string; date: Date; status: AttendanceStatus }[] = [];
-	const d = new Date();
-	let count = 0;
-	while (count < 10) {
-		d.setDate(d.getDate() - 1);
-		const wd = d.getDay();
-		if (wd === 0 || wd === 6) continue;
-		count++;
-		const date = toDate(dateKey(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))));
-		for (const sl of allSlots.filter((s) => s.day === wd))
-			for (const st of allStudents.filter((s) => s.classroomId === sl.classroomId)) {
-				const r = rnd();
-				const flaky = st.number % 7 === 3;
-				const status: AttendanceStatus = r < (flaky ? 0.7 : 0.9) ? 'PRESENT' : r < 0.95 ? 'LATE' : r < 0.98 ? 'ABSENT' : 'LEAVE';
-				rows.push({ slotId: sl.id, studentId: st.id, date, status });
-			}
-	}
-	await prisma.attendance.createMany({ data: rows });
-
-	console.log(`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${allStudents.length} students, ${allSlots.length} slots, ${rows.length} attendance rows`);
+	const [students, slots] = await Promise.all([prisma.student.count(), prisma.scheduleSlot.count()]);
+	console.log(`Seeded: ${TEACHERS.length} teachers, ${CLASSES.length} classrooms, ${students} students, ${slots} slots`);
 }
 
 main()

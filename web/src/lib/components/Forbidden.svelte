@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { to } from '#lib/store.svelte.js';
 	import { ShieldAlert } from '@lucide/svelte';
 	let { need }: { need: string } = $props();
 </script>
@@ -10,5 +9,5 @@
 	</div>
 	<h2 class="text-[16px] font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
 	<p class="mt-1 text-[13px] text-slate-500">หน้านี้สำหรับ{need} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
-	<a href={to(`/login`)} class="btn-primary mt-5">เข้าสู่ระบบ</a>
+	<a href="/login" class="btn-primary mt-5">เข้าสู่ระบบ</a>
 </div>

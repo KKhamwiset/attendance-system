@@ -21,19 +21,18 @@ enum AttendanceStatus {
 
 /// Login account. Teachers have a linked Teacher profile; admins do not.
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String              @id @default(cuid())
+  email        String              @unique
   passwordHash String
   role         Role
   teacher      Teacher?
-  createdAt    DateTime @default(now())
+  sessions     AttendanceSession[]
+  createdAt    DateTime            @default(now())
 }
 
 model Teacher {
   id        String         @id @default(cuid())
   name      String
-  subject   String
-  phone     String         @default("")
   userId    String         @unique
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   homerooms Classroom[]    @relation("Homeroom")
@@ -41,13 +40,14 @@ model Teacher {
 }
 
 model Classroom {
-  id               String         @id @default(cuid())
-  name             String         @unique
+  id               String              @id @default(cuid())
+  name             String              @unique
   grade            Int
   room             String
-  homeroomTeachers Teacher[]      @relation("Homeroom")
+  homeroomTeachers Teacher[]           @relation("Homeroom")
   students         Student[]
   slots            ScheduleSlot[]
+  sessions         AttendanceSession[]
 }
 
 model Student {
@@ -66,31 +66,45 @@ model Student {
 
 /// One teaching period in the weekly timetable. day: 1 = Monday ... 5 = Friday.
 model ScheduleSlot {
-  id          String       @id @default(cuid())
+  id          String    @id @default(cuid())
   classroomId String
-  classroom   Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   teacherId   String?
-  teacher     Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  teacher     Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   subject     String
   day         Int
   period      Int
   room        String
-  attendance  Attendance[]
 
   @@unique([classroomId, day, period])
   @@index([teacherId])
 }
 
-model Attendance {
-  id        String           @id @default(cuid())
-  slotId    String
-  slot      ScheduleSlot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  studentId String
-  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  date      DateTime         @db.Date
-  status    AttendanceStatus
-  updatedAt DateTime         @updatedAt
+/// One attendance check of a classroom for one period on one date.
+/// Any teacher can record it; the teacher types the subject code.
+model AttendanceSession {
+  id           String       @id @default(cuid())
+  classroomId  String
+  classroom    Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  date         DateTime     @db.Date
+  period       Int
+  subjectCode  String
+  recordedById String?
+  recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  updatedAt    DateTime     @updatedAt
+  records      Attendance[]
 
-  @@unique([slotId, studentId, date])
+  @@unique([classroomId, date, period])
   @@index([date])
+}
+
+model Attendance {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    AttendanceStatus
+
+  @@unique([sessionId, studentId])
 }

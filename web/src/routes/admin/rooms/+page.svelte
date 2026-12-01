@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { app, type Classroom, to } from '#lib/store.svelte.js';
+	import { app, type Classroom } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, Users, Check } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, Search, Check } from '@lucide/svelte';
 
 	let grade = $state(0);
 	let q = $state('');
@@ -15,7 +15,7 @@
 	let open = $state(false);
 	let form = $state<Omit<Classroom, 'id'> & { id?: string }>({ name: '', grade: 4, room: '', homeroomTeacherIds: [] });
 	let tq = $state('');
-	const teacherList = $derived(app.teachers.filter((t) => !tq || t.name.includes(tq) || t.subject.includes(tq)));
+	const teacherList = $derived(app.teachers.filter((t) => !tq || t.name.includes(tq)));
 
 	function openAdd() {
 		form = { name: '', grade: 4, room: '', homeroomTeacherIds: [] };
@@ -72,7 +72,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th">ห้อง</th><th class="th">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th">นักเรียน</th><th class="th w-40"></th></tr>
+				<tr><th class="th">ห้อง</th><th class="th">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th">นักเรียน</th><th class="th w-28"></th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
 				{#each list as c (c.id)}
@@ -92,7 +92,6 @@
 						<td class="td tabular-nums">{app.studentsOf(c.id).length}</td>
 						<td class="td">
 							<div class="flex justify-end gap-1">
-								<a href={to(`/admin/rooms/${c.id}`)} class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="รายชื่อนักเรียน"><Users size={16} /></a>
 								<button class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onclick={() => openEdit(c)} title="แก้ไข"><Pencil size={16} /></button>
 								<button
 									class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
@@ -139,7 +138,6 @@
 							{#if on}<Check size={14} />{/if}
 						</span>
 						<span class="flex-1 text-[13px] text-slate-800">{t.name}</span>
-						<span class="text-[12px] text-slate-500">{t.subject}</span>
 					</button>
 				</li>
 			{/each}
@@ -153,7 +151,7 @@
 
 <Modal bind:open={delOpen} title="ลบห้องเรียน">
 	<p class="text-[13px] text-slate-600">
-		ต้องการลบห้อง <span class="font-medium text-slate-900">{del?.name}</span> ใช่หรือไม่? รายชื่อนักเรียน ({del ? app.studentsOf(del.id).length : 0} คน) และตารางเรียนของห้องนี้จะถูกลบด้วย
+		ต้องการลบห้อง <span class="font-medium text-slate-900">{del?.name}</span> ใช่หรือไม่? รายชื่อนักเรียน ({del ? app.studentsOf(del.id).length : 0} คน) และข้อมูลการเช็คชื่อของห้องนี้จะถูกลบด้วย
 	</p>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (delOpen = false)}>ยกเลิก</button>

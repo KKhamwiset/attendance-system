@@ -2,18 +2,16 @@
 	import { app, type Teacher } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, Mail, Phone } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
 
-	let q = $state('');
-	const list = $derived(app.teachers.filter((t) => !q || t.name.includes(q) || t.subject.includes(q) || t.email.includes(q)));
 	const homeroomsOf = (id: string) => app.classrooms.filter((c) => c.homeroomTeacherIds.includes(id));
 
 	let open = $state(false);
-	let form = $state<Omit<Teacher, 'id'> & { id?: string; password?: string }>({ name: '', email: '', subject: '', phone: '', password: '' });
+	let form = $state<Omit<Teacher, 'id'> & { id?: string; password?: string }>({ name: '', email: '', password: '' });
 	let rooms = $state<string[]>([]);
 
 	function openAdd() {
-		form = { name: '', email: '', subject: '', phone: '', password: '' };
+		form = { name: '', email: '', password: '' };
 		rooms = [];
 		open = true;
 	}
@@ -34,27 +32,20 @@
 	let delOpen = $state(false);
 </script>
 
-<PageHeader title="จัดการครู" subtitle="รายชื่อครูในระบบและห้องที่เป็นครูประจำชั้น">
+<PageHeader title="จัดการครู" subtitle="บัญชีครูสำหรับเข้าสู่ระบบ และห้องที่เป็นครูประจำชั้น">
 	{#snippet actions()}
 		<button class="btn-primary" onclick={openAdd}><Plus size={16} />เพิ่มครู</button>
 	{/snippet}
 </PageHeader>
 
 <div class="card overflow-hidden">
-	<div class="flex items-center justify-between gap-3 border-b border-line p-3">
-		<p class="px-1 text-[13px] text-slate-500">ทั้งหมด <span class="text-[16px] font-semibold">{app.teachers.length}</span> คน</p>
-		<div class="relative w-full sm:w-72">
-			<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-			<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อ วิชา หรืออีเมล" bind:value={q} />
-		</div>
-	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th">ครู</th><th class="th">กลุ่มสาระ</th><th class="th">ติดต่อ</th><th class="th">ครูประจำชั้น</th><th class="th w-24"></th></tr>
+				<tr><th class="th">ครู</th><th class="th">อีเมล (ใช้เข้าสู่ระบบ)</th><th class="th">ครูประจำชั้น</th><th class="th w-24"></th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
-				{#each list as t (t.id)}
+				{#each app.teachers as t (t.id)}
 					<tr class="hover:bg-slate-50/70">
 						<td class="td">
 							<div class="flex items-center gap-3">
@@ -62,11 +53,7 @@
 								<span class="font-medium text-slate-900">{t.name}</span>
 							</div>
 						</td>
-						<td class="td text-slate-600">{t.subject}</td>
-						<td class="td text-[12px] text-slate-500">
-							<p class="flex items-center gap-1.5"><Mail size={13} />{t.email}</p>
-							<p class="mt-0.5 flex items-center gap-1.5"><Phone size={13} />{t.phone}</p>
-						</td>
+						<td class="td text-[13px] text-slate-600">{t.email}</td>
 						<td class="td">
 							<div class="flex flex-wrap gap-1.5">
 								{#each homeroomsOf(t.id) as c}<span class="chip bg-slate-50 text-slate-700 ring-slate-200">{c.name}</span>{:else}<span class="text-[12px] text-slate-400">—</span>{/each}
@@ -93,21 +80,21 @@
 </div>
 
 <Modal bind:open title={form.id ? 'แก้ไขข้อมูลครู' : 'เพิ่มครู'}>
-	<div class="grid grid-cols-2 gap-4">
-		<div class="col-span-2"><label class="label" for="tn">ชื่อ - สกุล</label><input id="tn" class="input" bind:value={form.name} /></div>
-		<div><label class="label" for="ts">กลุ่มสาระ / วิชา</label><input id="ts" class="input" bind:value={form.subject} /></div>
-		<div><label class="label" for="tp">เบอร์โทร</label><input id="tp" class="input" bind:value={form.phone} /></div>
-		<div class="col-span-2"><label class="label" for="te">อีเมล (ใช้เข้าสู่ระบบ)</label><input id="te" class="input" type="email" bind:value={form.email} /></div>
-		<div class="col-span-2">
+	<div class="grid gap-4">
+		<div><label class="label" for="tn">ชื่อ - สกุล</label><input id="tn" class="input" bind:value={form.name} /></div>
+		<div><label class="label" for="te">อีเมล (ใช้เข้าสู่ระบบ)</label><input id="te" class="input" type="email" bind:value={form.email} /></div>
+		<div>
 			<label class="label" for="tpw">{form.id ? 'รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)' : 'รหัสผ่านเริ่มต้น'}</label>
 			<input id="tpw" class="input" type="password" autocomplete="new-password" bind:value={form.password} placeholder="อย่างน้อย 6 ตัวอักษร" />
 		</div>
-		<div class="col-span-2">
+		<div>
 			<p class="label">ครูประจำชั้นห้อง</p>
 			<div class="flex flex-wrap gap-2">
 				{#each app.classrooms as c}
 					{@const on = rooms.includes(c.id)}
 					<button
+						type="button"
+						aria-pressed={on}
 						onclick={() => (rooms = on ? rooms.filter((x) => x !== c.id) : [...rooms, c.id])}
 						class="rounded-md border px-3 py-1 text-[13px] {on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line text-slate-600 hover:bg-slate-50'}">{c.name}</button
 					>

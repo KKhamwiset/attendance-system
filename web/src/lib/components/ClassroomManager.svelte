@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app, fullName, rateOf, type Student, to } from '#lib/store.svelte.js';
+	import { app, fullName, type Student } from '#lib/store.svelte.js';
 	import Modal from './Modal.svelte';
 	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft } from '@lucide/svelte';
 
@@ -10,8 +10,6 @@
 	let q = $state('');
 	const filtered = $derived(roster.filter((s) => !q || fullName(s).includes(q) || s.code.includes(q)));
 
-	const records = $derived(app.classRecords(classroomId));
-	const rate = (sid: string) => rateOf(records.map((v) => (v[sid] ? { [sid]: v[sid] } : {})));
 
 	// Student modal
 	let stOpen = $state(false);
@@ -59,7 +57,7 @@
 {#if !cls}
 	<div class="card p-10 text-center text-[13px] text-slate-500">ไม่พบห้องเรียน</div>
 {:else}
-	<a href={to(back)} class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />กลับ</a>
+	<a href={back} class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />กลับ</a>
 
 	<div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
 		<div class="flex items-center gap-4">
@@ -89,25 +87,14 @@
 		<div class="overflow-x-auto">
 			<table class="w-full">
 				<thead>
-					<tr><th class="th w-16">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th">อัตราการมาเรียน</th><th class="th w-28"></th></tr>
+					<tr><th class="th w-16">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th w-28"></th></tr>
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each filtered as s (s.id)}
-						{@const r = rate(s.id)}
 						<tr class="group hover:bg-slate-50/70">
 							<td class="td mono text-slate-500">{s.number}</td>
 							<td class="td mono text-slate-500">{s.code}</td>
 							<td class="td font-medium text-slate-800">{fullName(s)}</td>
-							<td class="td">
-								{#if r}
-									<div class="flex items-center gap-2">
-										<div class="h-1.5 w-24 rounded-full bg-slate-100">
-											<div class="h-1.5 rounded-full {r >= 90 ? 'bg-emerald-500' : r >= 80 ? 'bg-mark-400' : 'bg-rose-500'}" style="width:{r}%"></div>
-										</div>
-										<span class="text-[12px] tabular-nums text-slate-500">{r}%</span>
-									</div>
-								{:else}<span class="text-[12px] text-slate-400">ยังไม่มีข้อมูล</span>{/if}
-							</td>
 							<td class="td">
 								<div class="flex justify-end gap-1">
 									<button class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onclick={() => openEdit(s)} aria-label="แก้ไข"><Pencil size={16} /></button>
@@ -123,7 +110,7 @@
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="5" class="px-4 py-10 text-center text-[13px] text-slate-500">ไม่พบนักเรียน</td></tr>
+						<tr><td colspan="4" class="px-4 py-10 text-center text-[13px] text-slate-500">ไม่พบนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>

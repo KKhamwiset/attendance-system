@@ -32,16 +32,18 @@ cd web; npm run dev
 - แอดมิน: `admin@school.ac.th` / `admin1234`
 - ครู: อีเมลครูใน seed เช่น `somsri@school.ac.th` / `teacher1234`
 
-## เดโม (ไม่ต้องมี server)
+## Deploy (Railway)
 
-`npm run build:demo` ใน `web/` แล้วตามด้วย `node scripts/to-artifact.mjs` จะได้ `web/build-demo/artifact.html` ไฟล์เดียว ใช้ backend จำลองในเบราว์เซอร์ (`src/lib/demo-api.ts`) และ hash routing
+`Dockerfile` ที่ root build หน้าเว็บเป็น static SPA แล้วให้ Elysia เสิร์ฟทั้ง `/api` และหน้าเว็บใน service เดียว
+ตอน start จะรัน `prisma migrate deploy` และใส่ข้อมูลตัวอย่างเฉพาะเมื่อฐานข้อมูลยังว่าง
+service `web` ผูกกับ GitHub branch `main` — push แล้ว deploy อัตโนมัติ
 
 ## สิทธิ์
 
 | บทบาท | ทำได้ |
 |---|---|
-| ไม่ได้เข้าสู่ระบบ | ดู/ค้นหาตารางเรียน (`GET /api/schedule`) |
-| ครู | เช็คชื่อเฉพาะคาบที่ตัวเองสอน, ดูนักเรียน/สถิติของห้องที่ประจำชั้นหรือที่สอน, เพิ่ม/แก้/ลบนักเรียนและแก้ข้อมูลห้อง **เฉพาะห้องที่เป็นครูประจำชั้น** |
+| ไม่ได้เข้าสู่ระบบ | ไปหน้าเข้าสู่ระบบ (หน้าตารางเรียนเอาออกไปก่อน) |
+| ครู | เช็คชื่อได้ทุกห้อง (เลือกห้อง → คาบ → กรอกรหัสวิชาเอง), ดูรายชื่อนักเรียนทุกห้อง, เพิ่ม/แก้/ลบนักเรียนและแก้ข้อมูลห้อง **เฉพาะห้องที่เป็นครูประจำชั้น** |
 | แอดมิน | ทุกอย่าง + เพิ่ม/ลบห้อง, กำหนดครูประจำชั้น, จัดการครู |
 
 สิทธิ์ถูกตรวจที่ API (`api/src/auth.ts`) ไม่ใช่แค่ซ่อนปุ่มในหน้าเว็บ
@@ -53,16 +55,18 @@ cd web; npm run dev
 | POST | `/api/auth/login` | - |
 | GET | `/api/auth/me` | login |
 | GET | `/api/schedule` | สาธารณะ |
-| GET | `/api/students?classroomId=` | ครู (ห้องที่เกี่ยวข้อง) / แอดมิน |
+| GET | `/api/students?classroomId=` | login |
 | POST, PATCH, DELETE | `/api/students[/:id]` | ครูประจำชั้น / แอดมิน |
 | POST, DELETE | `/api/classrooms[/:id]` | แอดมิน |
 | PATCH | `/api/classrooms/:id` | ครูประจำชั้น (ชื่อ/ระดับ/สถานที่) / แอดมิน (รวมครูประจำชั้น) |
 | POST, PATCH, DELETE | `/api/teachers[/:id]` | แอดมิน |
-| GET | `/api/attendance?from=YYYY-MM-DD&to=YYYY-MM-DD` | ครู (ห้องที่เกี่ยวข้อง) / แอดมิน |
-| PUT | `/api/attendance` `{slotId, date, records}` | ครูผู้สอนคาบนั้น / แอดมิน |
+| GET | `/api/attendance?date=YYYY-MM-DD` | login (ทุกห้องของวันนั้น) |
+| PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | login — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
+
+การเช็คชื่อเก็บเป็น "รอบ" ต่อห้อง + วัน + คาบ (`AttendanceSession`) พร้อมรหัสวิชาที่ครูกรอกและผู้บันทึก ไม่ผูกกับตารางสอน
 
 ## ยังไม่มี
 
-- หน้าจัดการตารางสอน (ตอนนี้มาจาก seed เท่านั้น)
+- หน้าตารางเรียน/ตารางสอน (เอาออกจากเว็บไปก่อน — ข้อมูล `ScheduleSlot` และ `GET /api/schedule` ยังอยู่)
 - เช็คชื่อย้อนหลังจากหน้าเว็บ (API รองรับ `date` แล้ว แต่ UI ใช้วันนี้อย่างเดียว)
 - Rate limit หน้า login, refresh token
