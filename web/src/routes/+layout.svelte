@@ -8,6 +8,7 @@
 	import { app, formatThaiDate, TODAY } from '#lib/store.svelte.js';
 	import {
 		ClipboardCheck,
+		LayoutDashboard,
 		Users,
 		Building2,
 		GraduationCap,
@@ -26,11 +27,14 @@
 	import { onMount } from 'svelte';
 	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 
 	let { children }: LayoutProps = $props();
 	let isMobileNavOpen = $state(false);
 	let isChangePinOpen = $state(false);
 	let isChangePasswordOpen = $state(false);
+	let isLogoutModalOpen = $state(false);
+	let isLoggingOut = $state(false);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	/** `alertCount` shows a red badge (needs attention); `count` a quiet one. */
@@ -54,6 +58,7 @@
 			groups.push({
 				title: 'ผู้ดูแลระบบ',
 				items: [
+					{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
 					{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: app.classrooms.length },
 					{
 						href: '/admin/teachers',
@@ -78,18 +83,28 @@
 		const routeId = page.route.id ?? '';
 		if (href === '/') return routeId === '/' || routeId.startsWith('/report');
 		if (href === '/teacher') return routeId === '/teacher' || routeId === '/teacher/attendance';
+		if (href === '/admin') return routeId === '/admin';
 		return routeId.startsWith(href);
 	};
 
 	onMount(() => app.initialize());
 
-	async function handleLogout() {
-		await app.logout();
-		app.showToast('ออกจากระบบแล้ว');
-		goto('/');
+	async function confirmLogout() {
+		if (isLoggingOut) return;
+		isLoggingOut = true;
+		try {
+			await app.logout();
+			isLogoutModalOpen = false;
+			isMobileNavOpen = false;
+			app.showToast('ออกจากระบบแล้ว');
+			goto('/');
+		} finally {
+			isLoggingOut = false;
+		}
 	}
 
 	const isLoginPage = $derived(page.route.id === '/login');
+	const isAdminLoginGate = $derived((page.route.id ?? '').startsWith('/admin') && app.role !== 'admin');
 </script>
 
 <svelte:head>
@@ -100,7 +115,7 @@
 	<div class="flex min-h-screen items-center justify-center gap-2 text-[15px] text-ink-faint">
 		<LoaderCircle size={18} class="animate-spin" />กำลังโหลดข้อมูล…
 	</div>
-{:else if isLoginPage}
+{:else if isLoginPage || isAdminLoginGate}
 	{@render children()}
 {:else if app.role === 'guest'}
 	<!-- Visitors: public reports only, so a simple top bar instead of the sidebar -->
@@ -189,7 +204,7 @@
 						</span>
 						<span class="min-w-0 flex-1 leading-tight">
 							<span class="block truncate text-[16px] font-medium text-white"
-								>{app.role === 'admin' ? 'ผู้ดูแลระบบ' : `ครู${app.currentTeacher.name}`}</span
+								>{app.role === 'admin' ? 'ผู้ดูแลระบบ' : `ครู ${app.currentTeacher.name}`}</span
 							>
 							{#if app.role === 'teacher'}
 								<button class="mt-0.5 block text-[14px] text-rail-muted hover:text-white hover:underline" onclick={() => (isChangePinOpen = true)}
@@ -203,7 +218,7 @@
 							{/if}
 						</span>
 						<button
-							onclick={handleLogout}
+							onclick={() => (isLogoutModalOpen = true)}
 							class="flex size-10 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-white"
 							aria-label="ออกจากระบบ"
 							title="ออกจากระบบ"
@@ -216,6 +231,17 @@
 		</aside>
 		{#if app.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
 		{#if app.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
+		<Modal bind:open={isLogoutModalOpen} title="ออกจากระบบ">
+			<p class="text-[15px] text-ink-soft">
+				{app.role === 'teacher'
+					? 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเลือกชื่อและใส่ PIN เพื่อเข้าสู่ระบบใหม่'
+					: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
+			</p>
+			{#snippet footer()}
+				<button class="btn-ghost" onclick={() => (isLogoutModalOpen = false)} disabled={isLoggingOut}>ยกเลิก</button>
+				<button class="btn-danger" onclick={confirmLogout} disabled={isLoggingOut}>ออกจากระบบ</button>
+			{/snippet}
+		</Modal>
 		{#if isMobileNavOpen}
 			<button class="fixed inset-0 z-20 bg-ink/40 lg:hidden" aria-label="ปิดเมนู" onclick={() => (isMobileNavOpen = false)}></button>
 		{/if}
