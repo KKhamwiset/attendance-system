@@ -1,4 +1,4 @@
-﻿@import 'tailwindcss';
+@import 'tailwindcss';
 
 /*
   Design system — "operations console" (from the user's pinned CRM reference)
@@ -30,12 +30,12 @@
 	--color-rail-muted: #e6c4c7;
 	--color-rail-line: #91535a;
 
-	/* dusty rose (secondary #D89AA0) — active place, primary action, "now" */
-	--color-mark-50: #fbeef0;
-	--color-mark-300: #e8bcc0;
-	--color-mark-400: #d89aa0;
-	--color-mark-500: #cc848b;
-	--color-mark-700: #7a3b41;
+	/* dusty rose (#D96B8A) — active place, primary action, "now" */
+	--color-mark-50: #fdf3f6;
+	--color-mark-300: #f3ccd8;
+	--color-mark-400: #d96b8a;
+	--color-mark-500: #c25575;
+	--color-mark-700: #8f3550;
 
 	/* attendance status — soft hues that sit with the rose palette (validated: CVD ΔE ≥ 9, normal ΔE ≥ 16).
 	   base = chart marks & dots, 50/100 = tints, ink = text on tints */
@@ -121,9 +121,9 @@
 @utility btn {
 	@apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
-/* dusty rose, dark wine text — the reference's primary action */
+/* dusty rose primary action */
 @utility btn-primary {
-	@apply btn bg-mark-400 font-semibold text-ink hover:bg-mark-500;
+	@apply btn bg-mark-400 font-semibold text-white hover:bg-mark-500;
 }
 @utility btn-ghost {
 	@apply btn border border-line-strong bg-white text-ink hover:border-ink-faint hover:bg-page;

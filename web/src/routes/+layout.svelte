@@ -190,7 +190,7 @@
 											onclick={() => (isMobileNavOpen = false)}
 											aria-current={isCurrent ? 'page' : undefined}
 											class="flex h-12 items-center gap-3 rounded-lg px-3 text-[16px] transition-colors {isCurrent
-												? 'bg-mark-400 font-semibold text-ink'
+												? 'bg-mark-400 font-semibold text-white'
 												: 'text-rail-text hover:bg-rail-hover'}"
 										>
 											<navItem.icon size={20} strokeWidth={isCurrent ? 2.3 : 1.9} />
@@ -202,7 +202,7 @@
 											{:else if navItem.count}
 												<span
 													class="flex min-w-6 items-center justify-center rounded-full px-1.5 text-[13px] font-semibold {isCurrent
-														? 'bg-ink/10 text-ink'
+														? 'bg-white/20 text-white'
 														: 'bg-white/10 text-rail-text'}">{navItem.count}</span
 												>
 											{/if}

@@ -21,7 +21,7 @@
 	/>
 {:else}
 	<span
-		class="flex size-10 shrink-0 items-center justify-center rounded-xl {variant === 'dark' ? 'bg-mark-400 text-ink' : 'bg-rail text-mark-400'}"
+		class="flex size-10 shrink-0 items-center justify-center rounded-xl {variant === 'dark' ? 'bg-mark-400 text-white' : 'bg-rail text-mark-400'}"
 	>
 		<School size={21} />
 	</span>

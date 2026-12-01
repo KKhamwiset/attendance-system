@@ -1,7 +1,9 @@
 <script lang="ts">
-	// Date field with a scroll-wheel picker (day · month · Buddhist-era year). Popover on desktop, bottom sheet on phones.
-	import { CalendarDays } from '@lucide/svelte';
-	import { fromDateKey, toDateKey, TODAY_KEY } from '#lib/store.svelte.js';
+	// Thai Buddhist-era calendar date picker built on Bits UI Popover (Portaled) + Calendar.
+	import { Popover, Calendar } from 'bits-ui';
+	import { parseDate, type DateValue } from '@internationalized/date';
+	import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import { fromDateKey, TODAY_KEY } from '#lib/store.svelte.js';
 
 	let {
 		value = $bindable(),
@@ -11,182 +13,165 @@
 		align = 'right'
 	}: { value: string; min?: string; max?: string; label?: string; align?: 'left' | 'right' } = $props();
 
-	const MONTH_NAMES = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-	const ITEM_HEIGHT = 44;
-	const VISIBLE_ITEMS = 5;
-	const PADDING = ((VISIBLE_ITEMS - 1) / 2) * ITEM_HEIGHT;
-
 	let isOpen = $state(false);
-	let draftYear = $state(2026);
-	let draftMonth = $state(0); // 0–11
-	let draftDay = $state(1);
+	let placeholder = $state<DateValue | undefined>(undefined);
 
-	const minYear = $derived(fromDateKey(min).getFullYear());
-	const maxYear = $derived(fromDateKey(max).getFullYear());
-	const years = $derived(Array.from({ length: maxYear - minYear + 1 }, (_, index) => minYear + index));
-	const daysInMonth = $derived(new Date(draftYear, draftMonth + 1, 0).getDate());
-	const days = $derived(Array.from({ length: daysInMonth }, (_, index) => index + 1));
-	const draftKey = $derived(toDateKey(new Date(draftYear, draftMonth, Math.min(draftDay, daysInMonth))));
-	const isOutOfRange = (dateKey: string) => dateKey < min || dateKey > max;
+	function parseDateSafe(dateKey: string | undefined): DateValue | undefined {
+		if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return undefined;
+		try {
+			return parseDate(dateKey);
+		} catch {
+			return undefined;
+		}
+	}
+
+	const selectedDate = $derived(parseDateSafe(value));
+	const minDate = $derived(parseDateSafe(min));
+	const maxDate = $derived(parseDateSafe(max));
+	const yearOptions = $derived.by(() => {
+		const startYear = minDate?.year ?? 2020;
+		const endYear = maxDate?.year ?? new Date().getFullYear();
+		const length = Math.max(1, endYear - startYear + 1);
+		return Array.from({ length }, (_, index) => startYear + index);
+	});
 
 	const triggerText = $derived(
 		value ? fromDateKey(value).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : label
 	);
-	const draftText = $derived(fromDateKey(draftKey).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 
-	function setDraft(dateKey: string) {
-		const date = fromDateKey(dateKey);
-		draftYear = date.getFullYear();
-		draftMonth = date.getMonth();
-		draftDay = date.getDate();
+	const todayTarget = $derived(max < TODAY_KEY ? max : TODAY_KEY);
+	const canPickToday = $derived(todayTarget >= min && todayTarget <= max);
+
+	function handleOpenChange(open: boolean) {
+		isOpen = open;
+		if (open) {
+			placeholder = selectedDate ?? maxDate ?? parseDateSafe(TODAY_KEY);
+		}
 	}
-	function open() {
-		setDraft(value || max);
-		isOpen = true;
-	}
-	function confirm() {
-		value = draftKey;
+
+	function handleSelect(next: DateValue | undefined) {
+		if (!next) return;
+		value = next.toString();
 		isOpen = false;
 	}
 
-	// Keep the draft valid: a shorter month pulls the day in, and a date past max/min rolls back to the limit.
-	$effect(() => {
-		if (!isOpen) return;
-		if (draftDay > daysInMonth) draftDay = daysInMonth;
-		else if (draftKey > max) setDraft(max);
-		else if (draftKey < min) setDraft(min);
-	});
-
-	/** Scroll-snap wheel: reports the centred item once scrolling settles, and follows outside changes. */
-	function wheel(node: HTMLElement, params: { index: number; pick: (index: number) => void }) {
-		let current = params;
-		let settleTimer: ReturnType<typeof setTimeout>;
-		const settle = () => {
-			const index = Math.round(node.scrollTop / ITEM_HEIGHT);
-			if (index !== current.index) current.pick(index);
-			else node.scrollTo({ top: index * ITEM_HEIGHT, behavior: 'smooth' });
-		};
-		const onScroll = () => {
-			clearTimeout(settleTimer);
-			settleTimer = setTimeout(settle, 110);
-		};
-		node.addEventListener('scroll', onScroll, { passive: true });
-		requestAnimationFrame(() => node.scrollTo({ top: current.index * ITEM_HEIGHT }));
-		return {
-			update(next: typeof params) {
-				current = next;
-				if (Math.round(node.scrollTop / ITEM_HEIGHT) !== next.index) node.scrollTo({ top: next.index * ITEM_HEIGHT, behavior: 'smooth' });
-			},
-			destroy() {
-				clearTimeout(settleTimer);
-				node.removeEventListener('scroll', onScroll);
-			}
-		};
-	}
-	function onWheelKey(event: KeyboardEvent, index: number, count: number, pick: (index: number) => void) {
-		if (event.key === 'ArrowUp' && index > 0) pick(index - 1);
-		else if (event.key === 'ArrowDown' && index < count - 1) pick(index + 1);
-		else if (event.key === 'Enter') confirm();
-		else return;
-		event.preventDefault();
+	function pickToday() {
+		if (!canPickToday) return;
+		value = todayTarget;
+		placeholder = parseDateSafe(todayTarget);
+		isOpen = false;
 	}
 </script>
 
-<svelte:window onkeydown={(event) => isOpen && event.key === 'Escape' && (isOpen = false)} />
-
-{#snippet wheelColumn(
-	name: string,
-	items: { label: string; isDisabled: boolean }[],
-	index: number,
-	pick: (index: number) => void,
-	valueText: string
-)}
-	<div
-		class="wheel relative min-w-0 overflow-y-auto overscroll-contain"
-		style="height:{ITEM_HEIGHT * VISIBLE_ITEMS}px;padding-block:{PADDING}px"
-		use:wheel={{ index, pick }}
-		role="spinbutton"
-		tabindex="0"
-		aria-label={name}
-		aria-valuenow={index}
-		aria-valuetext={valueText}
-		onkeydown={(event) => onWheelKey(event, index, items.length, pick)}
+<Popover.Root open={isOpen} onOpenChange={handleOpenChange}>
+	<Popover.Trigger
+		class="input flex w-auto cursor-pointer items-center gap-2.5 pr-4 text-left"
+		aria-label="{label}: {triggerText}"
 	>
-		{#each items as item, itemIndex}
-			<button
-				type="button"
-				tabindex="-1"
-				class="flex h-11 w-full snap-center items-center justify-center text-[17px] tabular-nums transition-colors
-				{itemIndex === index ? 'font-semibold text-ink' : item.isDisabled ? 'text-ink-faint/35' : 'text-ink-faint'}"
-				onclick={() => pick(itemIndex)}>{item.label}</button
-			>
-		{/each}
-	</div>
-{/snippet}
-
-<div class="relative inline-block">
-	<button type="button" class="input flex w-auto items-center gap-2.5 pr-4 text-left" aria-haspopup="dialog" aria-expanded={isOpen} aria-label="{label}: {triggerText}" onclick={open}>
-		<CalendarDays size={18} class="shrink-0 text-brand-600" />
+		<CalendarDays size={18} class="shrink-0 text-mark-400" />
 		<span class="whitespace-nowrap">{triggerText}</span>
-	</button>
+	</Popover.Trigger>
 
-	{#if isOpen}
-		<button class="fixed inset-0 z-40 cursor-default bg-ink/30 sm:bg-transparent" aria-label="ปิด" tabindex="-1" onclick={() => (isOpen = false)}></button>
-		<div
-			class="reveal z-50 border border-line bg-white p-4 shadow-[0_18px_40px_-12px_rgba(74,35,39,0.35)]
-			max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-2xl max-sm:pb-6
-			sm:absolute sm:top-full sm:mt-2 sm:w-[340px] sm:rounded-xl {align === 'right' ? 'sm:right-0' : 'sm:left-0'}"
-			role="dialog"
-			aria-label={label}
+	<Popover.Portal>
+		<Popover.Content
+			sideOffset={8}
+			collisionPadding={12}
+			align={align === 'left' ? 'start' : 'end'}
+			class="reveal z-50 w-[320px] rounded-xl border border-line bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(74,35,39,0.28)] outline-none"
 		>
-			<p class="mb-3 text-center font-display text-[17px] font-semibold text-ink">{draftText}</p>
-			<div class="relative grid grid-cols-[1fr_1.7fr_1.2fr] gap-1">
-				<!-- the selection band behind the centred row -->
-				<div class="pointer-events-none absolute inset-x-0 rounded-lg border border-brand-200 bg-brand-50" style="top:{PADDING}px;height:{ITEM_HEIGHT}px"></div>
-				{@render wheelColumn(
-					'วัน',
-					days.map((day) => ({ label: String(day), isDisabled: isOutOfRange(toDateKey(new Date(draftYear, draftMonth, day))) })),
-					Math.min(draftDay, daysInMonth) - 1,
-					(index) => (draftDay = index + 1),
-					`วันที่ ${Math.min(draftDay, daysInMonth)}`
-				)}
-				{@render wheelColumn(
-					'เดือน',
-					MONTH_NAMES.map((monthName, month) => ({
-						label: monthName,
-						isDisabled: isOutOfRange(toDateKey(new Date(draftYear, month, 1))) && isOutOfRange(toDateKey(new Date(draftYear, month + 1, 0)))
-					})),
-					draftMonth,
-					(index) => (draftMonth = index),
-					MONTH_NAMES[draftMonth]!
-				)}
-				{@render wheelColumn(
-					'ปี (พ.ศ.)',
-					years.map((year) => ({ label: String(year + 543), isDisabled: false })),
-					years.indexOf(draftYear),
-					(index) => (draftYear = years[index]!),
-					`พ.ศ. ${draftYear + 543}`
-				)}
-			</div>
-			<div class="mt-4 flex gap-2">
-				<button type="button" class="btn-ghost flex-1" onclick={() => setDraft(max < TODAY_KEY ? max : TODAY_KEY)}>วันนี้</button>
-				<button type="button" class="btn-primary flex-1" onclick={confirm}>ตกลง</button>
-			</div>
-		</div>
-	{/if}
-</div>
+			<Calendar.Root
+				type="single"
+				locale="th-TH"
+				weekdayFormat="short"
+				preventDeselect={true}
+				value={selectedDate}
+				onValueChange={handleSelect}
+				bind:placeholder
+				minValue={minDate}
+				maxValue={maxDate}
+				calendarLabel={label}
+			>
+				{#snippet children({ months, weekdays })}
+					<Calendar.Header class="mb-3 flex items-center justify-between gap-1.5">
+						<Calendar.PrevButton
+							class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+							aria-label="เดือนก่อนหน้า"
+						>
+							<ChevronLeft size={18} />
+						</Calendar.PrevButton>
 
-<style>
-	.wheel {
-		scroll-snap-type: y mandatory;
-		scrollbar-width: none;
-		mask-image: linear-gradient(to bottom, transparent, black 34%, black 66%, transparent);
-	}
-	.wheel::-webkit-scrollbar {
-		display: none;
-	}
-	.wheel:focus-visible {
-		outline-offset: -2px;
-		border-radius: 8px;
-	}
-</style>
+						<div class="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+							<Calendar.MonthSelect
+								aria-label="เลือกเดือน"
+								class="h-9 min-w-0 flex-1 cursor-pointer rounded-lg border border-line bg-white px-2 text-[14px] font-semibold text-ink outline-none focus:border-mark-400"
+							/>
+							<Calendar.YearSelect
+								aria-label="เลือกปี (พ.ศ.)"
+								years={yearOptions}
+								yearFormat={(year) => String(year + 543)}
+								class="h-9 w-[82px] shrink-0 cursor-pointer rounded-lg border border-line bg-white px-2 text-[14px] font-semibold text-ink tabular-nums outline-none focus:border-mark-400"
+							/>
+						</div>
+
+						<Calendar.NextButton
+							class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+							aria-label="เดือนถัดไป"
+						>
+							<ChevronRight size={18} />
+						</Calendar.NextButton>
+					</Calendar.Header>
+
+					{#each months as month (month.value.toString())}
+						<Calendar.Grid class="w-full border-collapse select-none">
+							<Calendar.GridHead>
+								<Calendar.GridRow class="mb-1 grid grid-cols-7">
+									{#each weekdays as weekday, index (index)}
+										<Calendar.HeadCell class="py-1 text-center text-[13px] font-semibold text-ink-faint">
+											{weekday}
+										</Calendar.HeadCell>
+									{/each}
+								</Calendar.GridRow>
+							</Calendar.GridHead>
+							<Calendar.GridBody class="space-y-1">
+								{#each month.weeks as weekDates, weekIndex (weekIndex)}
+									<Calendar.GridRow class="grid grid-cols-7">
+										{#each weekDates as date (date.toString())}
+											<Calendar.Cell {date} month={month.value} class="p-0.5 text-center">
+												<Calendar.Day
+													class="inline-flex size-9 w-full cursor-pointer items-center justify-center rounded-lg text-[14px] font-medium text-ink tabular-nums transition-colors
+													hover:bg-mark-50 hover:text-mark-700
+													data-[today]:font-semibold data-[today]:ring-1 data-[today]:ring-mark-400/70
+													data-[selected]:bg-mark-400 data-[selected]:font-semibold data-[selected]:text-white data-[selected]:ring-0
+													data-[outside-month]:opacity-35
+													data-[disabled]:pointer-events-none data-[disabled]:opacity-25"
+												/>
+											</Calendar.Cell>
+										{/each}
+									</Calendar.GridRow>
+								{/each}
+							</Calendar.GridBody>
+						</Calendar.Grid>
+					{/each}
+
+					<div class="mt-3 flex items-center justify-between border-t border-line pt-2.5">
+						<button
+							type="button"
+							class="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-mark-700 transition-colors hover:bg-mark-50 disabled:cursor-not-allowed disabled:opacity-40"
+							disabled={!canPickToday}
+							onclick={pickToday}
+						>
+							วันนี้
+						</button>
+						<button
+							type="button"
+							class="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-ink-faint transition-colors hover:bg-page hover:text-ink"
+							onclick={() => (isOpen = false)}
+						>
+							ปิด
+						</button>
+					</div>
+				{/snippet}
+			</Calendar.Root>
+		</Popover.Content>
+	</Popover.Portal>
+</Popover.Root>
