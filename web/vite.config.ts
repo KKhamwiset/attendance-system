@@ -1,7 +1,11 @@
 import tailwindcss from '@tailwindcss/vite';
-import adapter from '@sveltejs/adapter-auto';
+import adapterStatic from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+
+// `npm run build:demo` → one self-contained build-demo/index.html with an in-browser fake API
+// (src/lib/demo-api.ts) and hash routing, so it can run as a static page with no server.
+const demo = process.env.VITE_DEMO === '1';
 
 export default defineConfig({
 	server: {
@@ -16,11 +20,14 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-
-			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
-			adapter: adapter()
+			// Production: static SPA in web/build, served by the Elysia API (see Dockerfile).
+			adapter: demo
+				? adapterStatic({ pages: 'build-demo', assets: 'build-demo', fallback: 'index.html' })
+				: adapterStatic({ fallback: 'index.html' }),
+			...(demo && {
+				router: { type: 'hash' },
+				output: { bundleStrategy: 'inline' }
+			})
 		})
 	]
 });

@@ -1,4 +1,5 @@
 import { Elysia, t } from 'elysia';
+import { join, normalize, resolve, sep } from 'node:path';
 import { prisma, toDate, dateKey } from './db';
 import { auth, HttpError, requireUser, requireAdmin, requireManage, visibleClassroomIds } from './auth';
 import { teacherDto, classroomDto, toStatus, fromStatus, type Status } from './mappers';
@@ -269,9 +270,23 @@ export const app = new Elysia({ prefix: '/api' })
 		{ body: t.Object({ slotId: t.String(), date: DateT, records: t.Record(t.String(), StatusT) }) }
 	);
 
+// In production (WEB_DIR set) the same server also serves the built SvelteKit SPA (web/build).
+function withWeb(dir: string) {
+	const root = resolve(dir);
+	return new Elysia().use(app).get('/*', async ({ params, set }) => {
+		const file = resolve(root, normalize(params['*'] || 'index.html'));
+		if (file.startsWith(root + sep) && (await Bun.file(file).exists())) {
+			if (file.includes(`${sep}_app${sep}immutable${sep}`)) set.headers['cache-control'] = 'public, max-age=31536000, immutable';
+			return Bun.file(file);
+		}
+		if (params['*'].startsWith('api/')) return new Response('Not found', { status: 404 });
+		return Bun.file(join(root, 'index.html'));
+	});
+}
+
 if (import.meta.main) {
 	const port = Number(process.env.PORT ?? 3000);
-	app.listen(port);
+	(process.env.WEB_DIR ? withWeb(process.env.WEB_DIR) : app).listen(port);
 	console.log(`API running at http://localhost:${port}/api`);
 }
 

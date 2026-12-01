@@ -77,6 +77,14 @@ export const TODAY_KEY = toKey(TODAY);
 export const TODAY_DAY = TODAY.getDay();
 const HISTORY_FROM = toKey(new Date(TODAY.getTime() - 21 * 86400000));
 
+/** Demo build: no server, a fake backend runs in the browser (see demo-api.ts). */
+export const DEMO = import.meta.env.VITE_DEMO === '1';
+/** App link: the demo build uses hash routing (#/path) since it is served as a single static file. */
+export const to = (path: string) => (DEMO ? `#${path}` : path);
+/** Query params of the current route (with hash routing they live after the `#/path?`). */
+export const routeParams = (url: { hash: string; searchParams: { get(k: string): string | null } }) =>
+	DEMO && url.hash.includes('?') ? new URLSearchParams(url.hash.split('?')[1]) : url.searchParams;
+
 class ApiError extends Error {
 	constructor(
 		public status: number,
@@ -86,8 +94,16 @@ class ApiError extends Error {
 	}
 }
 
+function readToken() {
+	try {
+		return globalThis.localStorage?.getItem('token') ?? null;
+	} catch {
+		return null;
+	}
+}
+
 class AppState {
-	token = $state<string | null>(globalThis.localStorage?.getItem('token') ?? null);
+	token = $state<string | null>(readToken());
 	user = $state<AuthUser | null>(null);
 	ready = $state(false);
 	teachers = $state<Teacher[]>([]);
@@ -111,6 +127,15 @@ class AppState {
 
 	// ---------- http ----------
 	async api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+		if (DEMO) {
+			const { demoApi } = await import('./demo-api');
+			const { status, data } = await demoApi(init.method ?? 'GET', path, init.body, this.token);
+			if (status >= 400) {
+				if (status === 401 && this.token && path !== '/auth/login') this.setToken(null);
+				throw new ApiError(status, (data as { message: string }).message);
+			}
+			return data as T;
+		}
 		const res = await fetch(`/api${path}`, {
 			method: init.method ?? 'GET',
 			headers: {
@@ -129,8 +154,10 @@ class AppState {
 	}
 	private setToken(t: string | null) {
 		this.token = t;
-		if (t) localStorage.setItem('token', t);
-		else localStorage.removeItem('token');
+		try {
+			if (t) localStorage.setItem('token', t);
+			else localStorage.removeItem('token');
+		} catch {}
 		if (!t) this.user = null;
 	}
 

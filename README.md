@@ -32,6 +32,10 @@ cd web; npm run dev
 - แอดมิน: `admin@school.ac.th` / `admin1234`
 - ครู: อีเมลครูใน seed เช่น `somsri@school.ac.th` / `teacher1234`
 
+## เดโม (ไม่ต้องมี server)
+
+`npm run build:demo` ใน `web/` แล้วตามด้วย `node scripts/to-artifact.mjs` จะได้ `web/build-demo/artifact.html` ไฟล์เดียว ใช้ backend จำลองในเบราว์เซอร์ (`src/lib/demo-api.ts`) และ hash routing
+
 ## สิทธิ์
 
 | บทบาท | ทำได้ |

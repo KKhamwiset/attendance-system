@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app, type Classroom } from '#lib/store.svelte.js';
+	import { app, type Classroom, to } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Plus, Pencil, Trash2, Search, Users, Check } from '@lucide/svelte';
@@ -54,12 +54,12 @@
 </PageHeader>
 
 <div class="card overflow-hidden">
-	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-3">
+	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
 		<div class="flex gap-1 rounded-lg bg-slate-100 p-1">
 			{#each [0, 1, 2, 3, 4, 5, 6] as g}
 				<button
 					onclick={() => (grade = g)}
-					class="rounded-md px-3 py-1 text-sm {grade === g ? 'bg-white font-medium text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}"
+					class="rounded-md px-3 py-1 text-[13px] {grade === g ? 'bg-white font-medium text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}"
 					>{g ? `ม.${g}` : 'ทั้งหมด'}</button
 				>
 			{/each}
@@ -71,12 +71,12 @@
 	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
-			<thead class="bg-slate-50">
+			<thead>
 				<tr><th class="th">ห้อง</th><th class="th">สถานที่</th><th class="th">ครูประจำชั้น</th><th class="th">นักเรียน</th><th class="th w-40"></th></tr>
 			</thead>
-			<tbody class="divide-y divide-slate-100">
+			<tbody class="divide-y divide-line">
 				{#each list as c (c.id)}
-					<tr class="hover:bg-slate-50/60">
+					<tr class="hover:bg-slate-50/70">
 						<td class="td font-medium text-slate-900">{c.name}</td>
 						<td class="td text-slate-600">{c.room}</td>
 						<td class="td">
@@ -85,14 +85,14 @@
 									{@const t = app.teacher(id)}
 									{#if t}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">{t.name}</span>{/if}
 								{:else}
-									<span class="chip bg-amber-50 text-amber-700 ring-amber-200">ยังไม่กำหนด</span>
+									<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่กำหนด</span>
 								{/each}
 							</div>
 						</td>
 						<td class="td tabular-nums">{app.studentsOf(c.id).length}</td>
 						<td class="td">
 							<div class="flex justify-end gap-1">
-								<a href="/admin/rooms/{c.id}" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="รายชื่อนักเรียน"><Users size={16} /></a>
+								<a href={to(`/admin/rooms/${c.id}`)} class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="รายชื่อนักเรียน"><Users size={16} /></a>
 								<button class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onclick={() => openEdit(c)} title="แก้ไข"><Pencil size={16} /></button>
 								<button
 									class="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
@@ -106,7 +106,7 @@
 						</td>
 					</tr>
 				{:else}
-					<tr><td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500">ไม่พบห้องเรียน</td></tr>
+					<tr><td colspan="5" class="px-4 py-10 text-center text-[13px] text-slate-500">ไม่พบห้องเรียน</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -130,7 +130,7 @@
 			<p class="label mb-0">ครูประจำชั้น <span class="font-normal text-slate-400">(เลือกได้มากกว่า 1 คน · เลือกแล้ว {form.homeroomTeacherIds.length})</span></p>
 		</div>
 		<input class="input mb-2 py-1.5" placeholder="ค้นหาครู" bind:value={tq} />
-		<ul class="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+		<ul class="max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line">
 			{#each teacherList as t (t.id)}
 				{@const on = form.homeroomTeacherIds.includes(t.id)}
 				<li>
@@ -138,8 +138,8 @@
 						<span class="flex size-5 items-center justify-center rounded border {on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300'}">
 							{#if on}<Check size={14} />{/if}
 						</span>
-						<span class="flex-1 text-sm text-slate-800">{t.name}</span>
-						<span class="text-xs text-slate-500">{t.subject}</span>
+						<span class="flex-1 text-[13px] text-slate-800">{t.name}</span>
+						<span class="text-[12px] text-slate-500">{t.subject}</span>
 					</button>
 				</li>
 			{/each}
@@ -152,7 +152,7 @@
 </Modal>
 
 <Modal bind:open={delOpen} title="ลบห้องเรียน">
-	<p class="text-sm text-slate-600">
+	<p class="text-[13px] text-slate-600">
 		ต้องการลบห้อง <span class="font-medium text-slate-900">{del?.name}</span> ใช่หรือไม่? รายชื่อนักเรียน ({del ? app.studentsOf(del.id).length : 0} คน) และตารางเรียนของห้องนี้จะถูกลบด้วย
 	</p>
 	{#snippet footer()}

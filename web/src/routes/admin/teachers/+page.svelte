@@ -41,8 +41,8 @@
 </PageHeader>
 
 <div class="card overflow-hidden">
-	<div class="flex items-center justify-between gap-3 border-b border-slate-100 p-3">
-		<p class="px-1 text-sm text-slate-500">ทั้งหมด <span class="font-semibold text-slate-900">{app.teachers.length}</span> คน</p>
+	<div class="flex items-center justify-between gap-3 border-b border-line p-3">
+		<p class="px-1 text-[13px] text-slate-500">ทั้งหมด <span class="text-[16px] font-semibold">{app.teachers.length}</span> คน</p>
 		<div class="relative w-full sm:w-72">
 			<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
 			<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อ วิชา หรืออีเมล" bind:value={q} />
@@ -50,26 +50,26 @@
 	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
-			<thead class="bg-slate-50">
+			<thead>
 				<tr><th class="th">ครู</th><th class="th">กลุ่มสาระ</th><th class="th">ติดต่อ</th><th class="th">ครูประจำชั้น</th><th class="th w-24"></th></tr>
 			</thead>
-			<tbody class="divide-y divide-slate-100">
+			<tbody class="divide-y divide-line">
 				{#each list as t (t.id)}
-					<tr class="hover:bg-slate-50/60">
+					<tr class="hover:bg-slate-50/70">
 						<td class="td">
 							<div class="flex items-center gap-3">
-								<div class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">{t.name.slice(0, 1)}</div>
+								<div class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[13px] font-semibold text-brand-700">{t.name.slice(0, 1)}</div>
 								<span class="font-medium text-slate-900">{t.name}</span>
 							</div>
 						</td>
 						<td class="td text-slate-600">{t.subject}</td>
-						<td class="td text-xs text-slate-500">
+						<td class="td text-[12px] text-slate-500">
 							<p class="flex items-center gap-1.5"><Mail size={13} />{t.email}</p>
 							<p class="mt-0.5 flex items-center gap-1.5"><Phone size={13} />{t.phone}</p>
 						</td>
 						<td class="td">
 							<div class="flex flex-wrap gap-1.5">
-								{#each homeroomsOf(t.id) as c}<span class="chip bg-slate-50 text-slate-700 ring-slate-200">{c.name}</span>{:else}<span class="text-xs text-slate-400">—</span>{/each}
+								{#each homeroomsOf(t.id) as c}<span class="chip bg-slate-50 text-slate-700 ring-slate-200">{c.name}</span>{:else}<span class="text-[12px] text-slate-400">—</span>{/each}
 							</div>
 						</td>
 						<td class="td">
@@ -109,7 +109,7 @@
 					{@const on = rooms.includes(c.id)}
 					<button
 						onclick={() => (rooms = on ? rooms.filter((x) => x !== c.id) : [...rooms, c.id])}
-						class="rounded-md border px-3 py-1 text-sm {on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">{c.name}</button
+						class="rounded-md border px-3 py-1 text-[13px] {on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line text-slate-600 hover:bg-slate-50'}">{c.name}</button
 					>
 				{/each}
 			</div>
@@ -122,7 +122,7 @@
 </Modal>
 
 <Modal bind:open={delOpen} title="ลบครูออกจากระบบ">
-	<p class="text-sm text-slate-600">ต้องการลบ <span class="font-medium text-slate-900">{del?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง</p>
+	<p class="text-[13px] text-slate-600">ต้องการลบ <span class="font-medium text-slate-900">{del?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง</p>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (delOpen = false)}>ยกเลิก</button>
 		<button

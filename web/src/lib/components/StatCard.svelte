@@ -1,26 +1,17 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
+	// One cell of a StatStrip. Tone colours only the small marker, never the figure.
 	let {
 		label,
 		value,
 		hint,
-		icon: Icon,
-		tone = 'brand'
-	}: { label: string; value: string | number; hint?: string; icon: Component<any>; tone?: 'brand' | 'emerald' | 'amber' | 'rose' } = $props();
+		tone = 'neutral'
+	}: { label: string; value: string | number; hint?: string; tone?: 'neutral' | 'good' | 'warn' | 'bad' } = $props();
 
-	const tones = {
-		brand: 'bg-brand-50 text-brand-600',
-		emerald: 'bg-emerald-50 text-emerald-600',
-		amber: 'bg-amber-50 text-amber-600',
-		rose: 'bg-rose-50 text-rose-600'
-	};
+	const dot = { neutral: 'bg-slate-300', good: 'bg-emerald-500', warn: 'bg-mark-400', bad: 'bg-rose-500' };
 </script>
 
-<div class="card flex items-start gap-4 p-5">
-	<div class="flex size-10 shrink-0 items-center justify-center rounded-lg {tones[tone]}"><Icon size={20} /></div>
-	<div class="min-w-0">
-		<p class="text-sm text-slate-500">{label}</p>
-		<p class="mt-0.5 text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
-		{#if hint}<p class="mt-0.5 text-xs text-slate-400">{hint}</p>{/if}
-	</div>
+<div class="bg-white px-5 py-4">
+	<p class="flex items-center gap-2 text-[12px] text-slate-500"><span class="size-1.5 rounded-full {dot[tone]}"></span>{label}</p>
+	<p class="figure mt-1 text-[28px] leading-none">{value}</p>
+	{#if hint}<p class="mt-1.5 text-[12px] text-slate-400">{hint}</p>{/if}
 </div>

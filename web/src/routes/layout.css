@@ -1,48 +1,91 @@
 ﻿@import 'tailwindcss';
 
+/*
+  Design system — "school register"
+  Layout: light app shell, ink-navy type, hairline rules instead of heavy cards,
+  one warm marigold accent reserved for "today / now" markers.
+  Type: Anuphan (headings, figures) · IBM Plex Sans Thai (UI/body) · IBM Plex Mono (times, codes)
+*/
 @theme {
-	--font-sans: 'IBM Plex Sans Thai', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-	--color-brand-50: #eef4ff;
-	--color-brand-100: #dbe6fe;
-	--color-brand-500: #3b6ef5;
-	--color-brand-600: #2557e0;
-	--color-brand-700: #1d45b5;
-	--color-brand-900: #14244f;
+	--font-sans: 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Anuphan', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+	/* ink navy — primary */
+	--color-brand-50: #f1f4f9;
+	--color-brand-100: #e1e8f2;
+	--color-brand-200: #c5d3e7;
+	--color-brand-500: #44669f;
+	--color-brand-600: #2f5088;
+	--color-brand-700: #24406f;
+	--color-brand-900: #142640;
+
+	/* marigold — "today / now" only */
+	--color-mark-50: #fdf6e3;
+	--color-mark-400: #e3a92b;
+	--color-mark-700: #8a5a06;
+
+	/* cool neutral with a slight navy bias */
+	--color-page: #f5f6f8;
+	--color-line: #e3e6ec;
+	--color-line-strong: #cfd5de;
 }
 
 @layer base {
 	body {
-		@apply bg-slate-50 text-slate-800 antialiased;
+		@apply bg-page font-sans text-[14px] leading-relaxed text-slate-700 antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply font-display text-balance text-brand-900;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-brand-500;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
 	}
 }
 
 @utility card {
-	@apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+	@apply rounded-xl border border-line bg-white;
 }
 @utility btn {
-	@apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
 	@apply btn bg-brand-600 text-white hover:bg-brand-700;
 }
 @utility btn-ghost {
-	@apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+	@apply btn border border-line-strong bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50;
 }
 @utility btn-danger {
 	@apply btn bg-rose-600 text-white hover:bg-rose-700;
 }
 @utility input {
-	@apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+	@apply h-9 w-full rounded-lg border border-line-strong bg-white px-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100;
 }
 @utility label {
-	@apply mb-1 block text-xs font-medium text-slate-600;
+	@apply mb-1.5 block text-xs font-medium text-slate-600;
 }
 @utility th {
-	@apply px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase;
+	@apply border-b border-line px-4 py-2.5 text-left text-xs font-medium text-slate-500;
 }
 @utility td {
-	@apply px-4 py-3 text-sm;
+	@apply px-4 py-3 text-[13px];
 }
 @utility chip {
 	@apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+}
+@utility figure {
+	@apply font-display font-semibold tracking-tight text-brand-900 tabular-nums;
+}
+@utility mono {
+	@apply font-mono text-[12px] tracking-tight tabular-nums;
 }

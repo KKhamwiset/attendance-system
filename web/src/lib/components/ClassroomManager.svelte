@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app, fullName, rateOf, type Student } from '#lib/store.svelte.js';
+	import { app, fullName, rateOf, type Student, to } from '#lib/store.svelte.js';
 	import Modal from './Modal.svelte';
 	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft } from '@lucide/svelte';
 
@@ -57,16 +57,16 @@
 </script>
 
 {#if !cls}
-	<div class="card p-10 text-center text-sm text-slate-500">ไม่พบห้องเรียน</div>
+	<div class="card p-10 text-center text-[13px] text-slate-500">ไม่พบห้องเรียน</div>
 {:else}
-	<a href={back} class="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />กลับ</a>
+	<a href={to(back)} class="mb-4 inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft size={16} />กลับ</a>
 
 	<div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
 		<div class="flex items-center gap-4">
-			<div class="flex size-14 items-center justify-center rounded-xl bg-brand-50 text-lg font-semibold text-brand-700">{cls.name.replace('ม.', '')}</div>
+			<div class="flex size-14 items-center justify-center rounded-xl bg-brand-50 font-display text-[19px] font-semibold text-brand-700">{cls.name.replace('ม.', '')}</div>
 			<div>
 				<h1 class="text-xl font-semibold text-slate-900">ห้อง {cls.name}</h1>
-				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-500">
 					<span class="flex items-center gap-1"><MapPin size={14} />{cls.room}</span>
 					<span class="flex items-center gap-1"><UserRound size={14} />ครูประจำชั้น: {cls.homeroomTeacherIds.map((id) => app.teacher(id)?.name).join(', ') || '—'}</span>
 				</p>
@@ -79,8 +79,8 @@
 	</div>
 
 	<div class="card overflow-hidden">
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-3">
-			<p class="px-1 text-sm text-slate-500">นักเรียนทั้งหมด <span class="font-semibold text-slate-900">{roster.length}</span> คน</p>
+		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
+			<p class="px-1 text-[13px] text-slate-500">นักเรียนทั้งหมด <span class="text-[16px] font-semibold">{roster.length}</span> คน</p>
 			<div class="relative w-full sm:w-72">
 				<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
 				<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อหรือรหัส" bind:value={q} />
@@ -88,25 +88,25 @@
 		</div>
 		<div class="overflow-x-auto">
 			<table class="w-full">
-				<thead class="bg-slate-50">
+				<thead>
 					<tr><th class="th w-16">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th">อัตราการมาเรียน</th><th class="th w-28"></th></tr>
 				</thead>
-				<tbody class="divide-y divide-slate-100">
+				<tbody class="divide-y divide-line">
 					{#each filtered as s (s.id)}
 						{@const r = rate(s.id)}
-						<tr class="group hover:bg-slate-50/60">
-							<td class="td tabular-nums text-slate-500">{s.number}</td>
-							<td class="td tabular-nums text-slate-500">{s.code}</td>
+						<tr class="group hover:bg-slate-50/70">
+							<td class="td mono text-slate-500">{s.number}</td>
+							<td class="td mono text-slate-500">{s.code}</td>
 							<td class="td font-medium text-slate-800">{fullName(s)}</td>
 							<td class="td">
 								{#if r}
 									<div class="flex items-center gap-2">
 										<div class="h-1.5 w-24 rounded-full bg-slate-100">
-											<div class="h-1.5 rounded-full {r >= 90 ? 'bg-emerald-500' : r >= 80 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:{r}%"></div>
+											<div class="h-1.5 rounded-full {r >= 90 ? 'bg-emerald-500' : r >= 80 ? 'bg-mark-400' : 'bg-rose-500'}" style="width:{r}%"></div>
 										</div>
-										<span class="text-xs tabular-nums text-slate-500">{r}%</span>
+										<span class="text-[12px] tabular-nums text-slate-500">{r}%</span>
 									</div>
-								{:else}<span class="text-xs text-slate-400">ยังไม่มีข้อมูล</span>{/if}
+								{:else}<span class="text-[12px] text-slate-400">ยังไม่มีข้อมูล</span>{/if}
 							</td>
 							<td class="td">
 								<div class="flex justify-end gap-1">
@@ -123,7 +123,7 @@
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500">ไม่พบนักเรียน</td></tr>
+						<tr><td colspan="5" class="px-4 py-10 text-center text-[13px] text-slate-500">ไม่พบนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -150,7 +150,7 @@
 	</Modal>
 
 	<Modal bind:open={delOpen} title="ลบนักเรียน">
-		<p class="text-sm text-slate-600">ต้องการลบ <span class="font-medium text-slate-900">{delTarget && fullName(delTarget)}</span> ออกจากห้อง {cls.name} ใช่หรือไม่?</p>
+		<p class="text-[13px] text-slate-600">ต้องการลบ <span class="font-medium text-slate-900">{delTarget && fullName(delTarget)}</span> ออกจากห้อง {cls.name} ใช่หรือไม่?</p>
 		{#snippet footer()}
 			<button class="btn-ghost" onclick={() => (delOpen = false)}>ยกเลิก</button>
 			<button class="btn-danger" onclick={confirmDelete}>ลบ</button>

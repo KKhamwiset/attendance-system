@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+web/build
+web/build-demo
+web/.svelte-kit
+api/src/generated
+.git
