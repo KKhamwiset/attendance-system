@@ -12,6 +12,9 @@ export const TeacherModel = {
 	}),
 	setPinBody: t.Object({
 		pin: t.String({ maxLength: 12 })
+	}),
+	uploadAvatarBody: t.Object({
+		file: t.File({ maxSize: '2m' })
 	})
 };
 

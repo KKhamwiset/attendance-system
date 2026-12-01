@@ -2,7 +2,8 @@
 	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, KeyRound } from '@lucide/svelte';
+	import UserAvatar from '#lib/components/UserAvatar.svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle } from '@lucide/svelte';
 
 	const getHomeroomsOf = (teacherId: string) => app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
@@ -12,6 +13,44 @@
 	let isTeacherModalOpen = $state(false);
 	let teacherForm = $state<{ id?: string; name: string; pin: string }>({ name: '', pin: '' });
 	let selectedHomeroomIds = $state<string[]>([]);
+	let avatarFileInput = $state<HTMLInputElement>();
+	let isUpdatingAvatar = $state(false);
+	const editingTeacherRecord = $derived(teacherForm.id ? app.getTeacher(teacherForm.id) : undefined);
+
+	async function handleTeacherAvatarChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		const teacherId = teacherForm.id;
+		if (!file || !teacherId || isUpdatingAvatar) return;
+		if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+			app.showToast('รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP', 'error');
+			input.value = '';
+			return;
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			app.showToast('ขนาดไฟล์ต้องไม่เกิน 2 MB', 'error');
+			input.value = '';
+			return;
+		}
+		isUpdatingAvatar = true;
+		try {
+			await app.runAction(() => app.uploadTeacherAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
+		} finally {
+			isUpdatingAvatar = false;
+			input.value = '';
+		}
+	}
+
+	async function removeEditingTeacherAvatar() {
+		const teacherId = teacherForm.id;
+		if (!teacherId || isUpdatingAvatar) return;
+		isUpdatingAvatar = true;
+		try {
+			await app.runAction(() => app.removeTeacherAvatar(teacherId), 'ลบรูปโปรไฟล์ครูแล้ว');
+		} finally {
+			isUpdatingAvatar = false;
+		}
+	}
 
 	function openAddTeacher() {
 		teacherForm = { name: '', pin: '' };
@@ -80,9 +119,7 @@
 					<tr class="hover:bg-page/70">
 						<td class="td">
 							<div class="flex items-center gap-3">
-								<div class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[15px] font-semibold text-brand-700">
-									{teacher.name.slice(0, 1)}
-								</div>
+								<UserAvatar src={app.getAvatarUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
 								<span class="font-medium text-ink">{teacher.name}</span>
 							</div>
 						</td>
@@ -135,6 +172,41 @@
 
 <Modal bind:open={isTeacherModalOpen} title={teacherForm.id ? 'แก้ไขข้อมูลครู' : 'เพิ่มครู'}>
 	<div class="grid gap-4">
+		{#if editingTeacherRecord}
+			<div class="flex items-center gap-4 rounded-xl border border-line bg-page/50 p-3">
+				<UserAvatar
+					src={app.getAvatarUrl('TEACHER', editingTeacherRecord.id, editingTeacherRecord.hasAvatar)}
+					name={editingTeacherRecord.name}
+					size="lg"
+				/>
+				<div class="min-w-0 flex-1 space-y-2">
+					<p class="text-[14px] font-medium text-ink">รูปโปรไฟล์ครู</p>
+					<input
+						bind:this={avatarFileInput}
+						type="file"
+						accept="image/png,image/jpeg,image/webp"
+						class="hidden"
+						onchange={handleTeacherAvatarChange}
+					/>
+					<div class="flex flex-wrap gap-2">
+						<button type="button" class="btn-ghost h-9 px-3 text-[13px]" disabled={isUpdatingAvatar} onclick={() => avatarFileInput?.click()}>
+							{#if isUpdatingAvatar}<LoaderCircle size={14} class="animate-spin" />{:else}<Upload size={14} />{/if}
+							{editingTeacherRecord.hasAvatar ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
+						</button>
+						{#if editingTeacherRecord.hasAvatar}
+							<button
+								type="button"
+								class="btn h-9 border border-red-200 bg-white px-3 text-[13px] text-red-700 hover:bg-red-50"
+								disabled={isUpdatingAvatar}
+								onclick={removeEditingTeacherAvatar}
+							>
+								ลบรูป
+							</button>
+						{/if}
+					</div>
+				</div>
+			</div>
+		{/if}
 		<div>
 			<label class="label" for="teacher-name">ชื่อ - สกุล (แสดงในหน้าเข้าสู่ระบบ)</label><input
 				id="teacher-name"

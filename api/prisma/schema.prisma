@@ -21,11 +21,14 @@ enum AttendanceStatus {
 
 /// Admin login account (email + password). Teachers sign in with a PIN instead.
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  role         Role
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  name           String   @default("ผู้ดูแลระบบ")
+  email          String   @unique
+  passwordHash   String
+  role           Role
+  avatar         Bytes?
+  avatarMimeType String?
+  createdAt      DateTime @default(now())
 }
 
 /// Teachers sign in by picking their name + a 4-digit PIN; the device then stays signed in.
@@ -33,6 +36,8 @@ model User {
 model Teacher {
   id             String              @id @default(cuid())
   name           String
+  avatar         Bytes?
+  avatarMimeType String?
   pinHash        String?
   /// Consecutive wrong PINs; 5 in a row locks the teacher until pinLockedUntil.
   pinFailedCount Int                 @default(0)

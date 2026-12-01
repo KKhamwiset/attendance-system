@@ -10,6 +10,7 @@ export interface AuthUser {
 	name: string;
 	/** Admin login email; empty for teachers (they sign in with a PIN). */
 	email: string;
+	hasAvatar: boolean;
 }
 
 export class HttpError extends Error {
@@ -63,17 +64,41 @@ export const auth = new Elysia({ name: 'auth' })
 		if (!claims || typeof claims.sub !== 'string') return { user: null as AuthUser | null };
 
 		if (claims.role === 'teacher') {
-			const teacher = await prisma.teacher.findUnique({ where: { id: claims.sub } });
+			const teacher = await prisma.teacher.findUnique({
+				where: { id: claims.sub },
+				select: { id: true, name: true, pinHash: true, avatarMimeType: true }
+			});
 			const isValid = !!teacher && isSignatureValid(claims.signature, teacher.pinHash);
 			return {
-				user: isValid ? ({ id: teacher.id, role: 'TEACHER', teacherId: teacher.id, name: teacher.name, email: '' } as AuthUser) : null
+				user: isValid
+					? ({
+							id: teacher.id,
+							role: 'TEACHER',
+							teacherId: teacher.id,
+							name: teacher.name,
+							email: '',
+							hasAvatar: Boolean(teacher.avatarMimeType)
+						} as AuthUser)
+					: null
 			};
 		}
 		if (claims.role === 'admin') {
-			const admin = await prisma.user.findUnique({ where: { id: claims.sub } });
+			const admin = await prisma.user.findUnique({
+				where: { id: claims.sub },
+				select: { id: true, name: true, email: true, role: true, passwordHash: true, avatarMimeType: true }
+			});
 			const isValid = admin?.role === 'ADMIN' && isSignatureValid(claims.signature, admin.passwordHash);
 			return {
-				user: isValid ? ({ id: admin.id, role: 'ADMIN', teacherId: null, name: 'ผู้ดูแลระบบ', email: admin.email } as AuthUser) : null
+				user: isValid
+					? ({
+							id: admin.id,
+							role: 'ADMIN',
+							teacherId: null,
+							name: admin.name,
+							email: admin.email,
+							hasAvatar: Boolean(admin.avatarMimeType)
+						} as AuthUser)
+					: null
 			};
 		}
 		return { user: null as AuthUser | null };

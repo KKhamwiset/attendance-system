@@ -22,7 +22,8 @@
 		Menu,
 		ChevronDown,
 		LogOut,
-		Clock
+		Clock,
+		UserRound
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from '#lib/components/TodayHeader.svelte';
@@ -31,6 +32,7 @@
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import UserAvatar from '#lib/components/UserAvatar.svelte';
 
 	let { children }: LayoutProps = $props();
 	let isMobileNavOpen = $state(false);
@@ -76,6 +78,9 @@
 				]
 			});
 		groups.push({ title: 'รายงาน', items: [{ href: '/', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });
+		if (app.user) {
+			groups.push({ title: 'บัญชีของฉัน', items: [{ href: '/profile', label: 'โปรไฟล์ส่วนตัว', icon: UserRound }] });
+		}
 		return groups;
 	});
 	let collapsedGroupTitles = $state<string[]>([]);
@@ -217,32 +222,45 @@
 			<div class="border-t border-rail-line p-4">
 				{#if app.user}
 					<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
-						<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500 font-display text-[17px] font-semibold text-white">
-							{app.role === 'admin' ? 'A' : app.currentTeacher.name.slice(0, 1)}
-						</span>
-						<span class="min-w-0 flex-1 leading-tight">
-							<span class="block truncate text-[16px] font-medium text-white"
-								>{app.role === 'admin' ? 'ผู้ดูแลระบบ' : `ครู ${app.currentTeacher.name}`}</span
-							>
-							{#if app.role === 'teacher'}
-								<button class="mt-0.5 block text-[14px] text-rail-muted hover:text-white hover:underline" onclick={() => (isChangePinOpen = true)}
-									>เปลี่ยน PIN</button
+						<a
+							href="/profile"
+							onclick={() => (isMobileNavOpen = false)}
+							class="flex min-w-0 flex-1 items-center gap-3 rounded-lg transition-opacity hover:opacity-90"
+							title="แก้ไขโปรไฟล์"
+						>
+							<UserAvatar
+								src={app.currentUserAvatarUrl}
+								name={app.role === 'admin' ? app.user.name : app.currentTeacher.name}
+								size="md"
+								tone="rail"
+							/>
+							<span class="min-w-0 flex-1 leading-tight">
+								<span class="block truncate text-[16px] font-medium text-white"
+									>{app.role === 'admin' ? app.user.name : `ครู ${app.currentTeacher.name}`}</span
 								>
-							{:else}
-								<button
-									class="mt-0.5 block max-w-full truncate text-left text-[14px] text-rail-muted hover:text-white hover:underline"
-									onclick={() => (isChangePasswordOpen = true)}>เปลี่ยนรหัสผ่าน</button
-								>
-							{/if}
-						</span>
+								<span class="mt-0.5 block text-[13px] text-rail-muted">แก้ไขโปรไฟล์</span>
+							</span>
+						</a>
 						<button
 							onclick={() => (isLogoutModalOpen = true)}
-							class="flex size-10 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-white"
+							class="flex size-10 shrink-0 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-white"
 							aria-label="ออกจากระบบ"
 							title="ออกจากระบบ"
 						>
 							<LogOut size={19} />
 						</button>
+					</div>
+					<div class="mt-1 px-2">
+						{#if app.role === 'teacher'}
+							<button class="block text-[13px] text-rail-muted hover:text-white hover:underline" onclick={() => (isChangePinOpen = true)}
+								>เปลี่ยน PIN</button
+							>
+						{:else}
+							<button
+								class="block max-w-full truncate text-left text-[13px] text-rail-muted hover:text-white hover:underline"
+								onclick={() => (isChangePasswordOpen = true)}>เปลี่ยนรหัสผ่าน</button
+							>
+						{/if}
 					</div>
 				{/if}
 			</div>

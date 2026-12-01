@@ -13,6 +13,7 @@ import { importController } from './modules/imports';
 import { reportController } from './modules/reports';
 import { attendanceController } from './modules/attendance';
 import { schoolController } from './modules/school';
+import { profileController } from './modules/profile';
 
 export const app = new Elysia({ prefix: '/api' })
 	.onError({ as: 'global' }, ({ error, status }) => {
@@ -33,7 +34,8 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(importController)
 	.use(reportController)
 	.use(attendanceController)
-	.use(schoolController);
+	.use(schoolController)
+	.use(profileController);
 
 // In production (WEB_DIR set) the same server also serves the built SvelteKit SPA (web/build).
 function withWebApp(webDir: string) {

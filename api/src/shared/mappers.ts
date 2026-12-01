@@ -4,14 +4,16 @@ import { toDateKey } from './db';
 
 export const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
 export const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
+export const teacherSelect = { id: true, name: true, pinHash: true, pinLockedUntil: true, avatarMimeType: true } as const;
 
-/** Public: id + name (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */
+/** Public: id + name + avatar flag (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */
 export const toTeacherDto = (
-	teacher: { id: string; name: string; pinHash: string | null; pinLockedUntil: Date | null },
+	teacher: { id: string; name: string; pinHash: string | null; pinLockedUntil: Date | null; avatarMimeType: string | null },
 	isFull: boolean
 ) => ({
 	id: teacher.id,
 	name: teacher.name,
+	hasAvatar: Boolean(teacher.avatarMimeType),
 	...(isFull && { hasPin: !!teacher.pinHash, locked: !!teacher.pinLockedUntil && teacher.pinLockedUntil > new Date() })
 });
 

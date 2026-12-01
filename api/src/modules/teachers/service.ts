@@ -1,6 +1,7 @@
 import { prisma } from '../../shared/db';
 import { HttpError, PIN_PATTERN, PIN_FORMAT_MESSAGE } from '../../shared/auth';
-import { toTeacherDto } from '../../shared/mappers';
+import { teacherSelect, toTeacherDto } from '../../shared/mappers';
+import { parseAvatarFile } from '../profile/service';
 import type { CreateTeacherInput, UpdateTeacherInput } from './model';
 
 export abstract class TeacherService {
@@ -11,7 +12,8 @@ export abstract class TeacherService {
 				name: data.name,
 				pinHash: await Bun.password.hash(data.pin),
 				homerooms: { connect: data.homeroomClassroomIds.map((id) => ({ id })) }
-			}
+			},
+			select: teacherSelect
 		});
 		return toTeacherDto(createdTeacher, true);
 	}
@@ -22,7 +24,8 @@ export abstract class TeacherService {
 			data: {
 				...(data.name && { name: data.name }),
 				...(data.homeroomClassroomIds && { homerooms: { set: data.homeroomClassroomIds.map((classroomId) => ({ id: classroomId })) } })
-			}
+			},
+			select: teacherSelect
 		});
 		return toTeacherDto(updatedTeacher, true);
 	}
@@ -32,7 +35,27 @@ export abstract class TeacherService {
 		if (!PIN_PATTERN.test(pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
 		const updatedTeacher = await prisma.teacher.update({
 			where: { id },
-			data: { pinHash: await Bun.password.hash(pin), pinFailedCount: 0, pinLockedUntil: null }
+			data: { pinHash: await Bun.password.hash(pin), pinFailedCount: 0, pinLockedUntil: null },
+			select: teacherSelect
+		});
+		return toTeacherDto(updatedTeacher, true);
+	}
+
+	static async uploadAvatar(id: string, file: File) {
+		const { bytes, mimeType } = await parseAvatarFile(file);
+		const updatedTeacher = await prisma.teacher.update({
+			where: { id },
+			data: { avatar: bytes, avatarMimeType: mimeType },
+			select: teacherSelect
+		});
+		return toTeacherDto(updatedTeacher, true);
+	}
+
+	static async removeAvatar(id: string) {
+		const updatedTeacher = await prisma.teacher.update({
+			where: { id },
+			data: { avatar: null, avatarMimeType: null },
+			select: teacherSelect
 		});
 		return toTeacherDto(updatedTeacher, true);
 	}

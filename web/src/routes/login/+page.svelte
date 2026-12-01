@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import UserAvatar from '#lib/components/UserAvatar.svelte';
 	import { LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name is preselected next time.
@@ -75,11 +76,14 @@
 				<div>
 					<p class="label">ชื่อครู</p>
 					{#if selectedTeacher}
-						<div class="flex h-11 items-center justify-between rounded-lg border border-brand-200 bg-brand-50 px-3">
-							<span class="text-[16px] font-medium text-brand-900">{selectedTeacher.name}</span>
+						<div class="flex h-12 items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3">
+							<div class="flex min-w-0 items-center gap-2.5">
+								<UserAvatar src={app.getAvatarUrl('TEACHER', selectedTeacher.id, selectedTeacher.hasAvatar)} name={selectedTeacher.name} size="sm" />
+								<span class="truncate text-[16px] font-medium text-brand-900">{selectedTeacher.name}</span>
+							</div>
 							<button
 								type="button"
-								class="flex items-center gap-1 text-[14px] text-ink-faint hover:text-ink"
+								class="flex shrink-0 items-center gap-1 text-[14px] text-ink-faint hover:text-ink"
 								onclick={() => (selectedTeacher = undefined)}
 							>
 								<X size={14} />เปลี่ยน
@@ -96,9 +100,12 @@
 								<li>
 									<button
 										type="button"
-										class="flex h-12 w-full items-center px-3.5 text-left text-[16px] text-ink hover:bg-page"
-										onclick={() => selectTeacher(teacher)}>{teacher.name}</button
+										class="flex h-12 w-full items-center gap-2.5 px-3 text-left text-[16px] text-ink hover:bg-page"
+										onclick={() => selectTeacher(teacher)}
 									>
+										<UserAvatar src={app.getAvatarUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
+										<span class="truncate">{teacher.name}</span>
+									</button>
 								</li>
 							{:else}
 								<li class="px-3 py-4 text-center text-[15px] text-ink-faint">ไม่พบชื่อ “{nameSearch}”</li>

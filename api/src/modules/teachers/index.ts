@@ -30,6 +30,18 @@ export const teacherController = new Elysia({ prefix: '/teachers' })
 		},
 		{ body: TeacherModel.setPinBody }
 	)
+	.put(
+		'/:id/avatar',
+		({ user, params, body }) => {
+			requireAdmin(user);
+			return TeacherService.uploadAvatar(params.id, body.file);
+		},
+		{ body: TeacherModel.uploadAvatarBody }
+	)
+	.delete('/:id/avatar', ({ user, params }) => {
+		requireAdmin(user);
+		return TeacherService.removeAvatar(params.id);
+	})
 	.delete('/:id', ({ user, params }) => {
 		requireAdmin(user);
 		return TeacherService.remove(params.id);

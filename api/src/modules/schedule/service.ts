@@ -1,10 +1,10 @@
 import { prisma } from '../../shared/db';
-import { classroomInclude, toClassroomDto, toTeacherDto } from '../../shared/mappers';
+import { classroomInclude, teacherSelect, toClassroomDto, toTeacherDto } from '../../shared/mappers';
 
 export abstract class ScheduleService {
 	static async getSchedule(isAdmin: boolean) {
 		const [teachers, classrooms, slots] = await Promise.all([
-			prisma.teacher.findMany({ orderBy: { name: 'asc' } }),
+			prisma.teacher.findMany({ select: teacherSelect, orderBy: { name: 'asc' } }),
 			prisma.classroom.findMany({ include: classroomInclude, orderBy: { name: 'asc' } }),
 			prisma.scheduleSlot.findMany()
 		]);

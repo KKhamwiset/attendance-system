@@ -7,6 +7,7 @@ export type Status = 'present' | 'late' | 'absent' | 'leave';
 export interface Teacher {
 	id: string;
 	name: string;
+	hasAvatar?: boolean;
 	/** Admin only: whether a PIN is set / the teacher is locked out after wrong PINs. */
 	hasPin?: boolean;
 	locked?: boolean;
@@ -51,6 +52,7 @@ export interface AuthUser {
 	role: 'ADMIN' | 'TEACHER';
 	teacherId: string | null;
 	name: string;
+	hasAvatar?: boolean;
 }
 export interface Toast {
 	id: number;
@@ -130,12 +132,23 @@ class AppState {
 	/** School name and logo status, loaded for everyone (public). */
 	school = $state<SchoolInfo>({ name: 'โรงเรียนตัวอย่างวิทยา', hasLogo: false });
 	schoolLogoVersion = $state(Date.now());
+	private initialAvatarVersion = Date.now();
+	avatarVersions = $state<Record<string, number>>({});
 	/** Today's attendance sessions (all rooms). */
 	sessions = $state<AttendanceSession[]>([]);
 	toasts = $state<Toast[]>([]);
 
 	get schoolLogoUrl() {
 		return this.school.hasLogo ? `/api/school/logo?v=${this.schoolLogoVersion}` : null;
+	}
+	getAvatarUrl(role: 'ADMIN' | 'TEACHER', id: string | null | undefined, hasAvatar?: boolean) {
+		if (!id || !hasAvatar) return null;
+		const kind = role === 'ADMIN' ? 'admin' : 'teacher';
+		const version = this.avatarVersions[`${kind}:${id}`] ?? this.initialAvatarVersion;
+		return `/api/profile/avatar/${kind}/${id}?v=${version}`;
+	}
+	get currentUserAvatarUrl() {
+		return this.user ? this.getAvatarUrl(this.user.role, this.user.id, this.user.hasAvatar) : null;
 	}
 
 	get role(): Role {
@@ -400,10 +413,10 @@ class AppState {
 	async updateSchoolName(name: string) {
 		this.school = await this.request<SchoolInfo>('/school', { method: 'PUT', body: { name } });
 	}
-	async uploadSchoolLogo(file: File) {
+	private async uploadFile<T>(path: string, file: File): Promise<T> {
 		const formData = new FormData();
 		formData.append('file', file);
-		const response = await fetch('/api/school/logo', {
+		const response = await fetch(`/api${path}`, {
 			method: 'PUT',
 			headers: { ...(this.token && { authorization: `Bearer ${this.token}` }) },
 			body: formData
@@ -414,6 +427,10 @@ class AppState {
 			const message = typeof data === 'object' && data?.message ? data.message : `เกิดข้อผิดพลาด (${response.status})`;
 			throw new ApiError(response.status, message);
 		}
+		return data as T;
+	}
+	async uploadSchoolLogo(file: File) {
+		await this.uploadFile('/school/logo', file);
 		this.school = { ...this.school, hasLogo: true };
 		this.schoolLogoVersion = Date.now();
 	}
@@ -421,6 +438,45 @@ class AppState {
 		await this.request('/school/logo', { method: 'DELETE' });
 		this.school = { ...this.school, hasLogo: false };
 		this.schoolLogoVersion = Date.now();
+	}
+	private syncOwnProfile(updated: AuthUser, bumpAvatar = false) {
+		this.user = updated;
+		if (updated.role === 'TEACHER') {
+			const existing = this.getTeacher(updated.id);
+			if (existing) this.upsertLocalTeacher({ ...existing, name: updated.name, hasAvatar: updated.hasAvatar });
+		}
+		if (bumpAvatar) {
+			const kind = updated.role === 'ADMIN' ? 'admin' : 'teacher';
+			this.avatarVersions[`${kind}:${updated.id}`] = Date.now();
+		}
+	}
+	async updateMyProfile(name: string) {
+		const updated = await this.request<AuthUser>('/profile', { method: 'PATCH', body: { name } });
+		this.syncOwnProfile(updated);
+	}
+	async uploadMyAvatar(file: File) {
+		const updated = await this.uploadFile<AuthUser>('/profile/avatar', file);
+		this.syncOwnProfile(updated, true);
+	}
+	async removeMyAvatar() {
+		const updated = await this.request<AuthUser>('/profile/avatar', { method: 'DELETE' });
+		this.syncOwnProfile(updated, true);
+	}
+	async uploadTeacherAvatar(teacherId: string, file: File) {
+		const savedTeacher = await this.uploadFile<Teacher>(`/teachers/${teacherId}/avatar`, file);
+		this.upsertLocalTeacher(savedTeacher);
+		this.avatarVersions[`teacher:${teacherId}`] = Date.now();
+		if (this.user?.role === 'TEACHER' && this.user.id === teacherId) {
+			this.user = { ...this.user, hasAvatar: true };
+		}
+	}
+	async removeTeacherAvatar(teacherId: string) {
+		const savedTeacher = await this.request<Teacher>(`/teachers/${teacherId}/avatar`, { method: 'DELETE' });
+		this.upsertLocalTeacher(savedTeacher);
+		this.avatarVersions[`teacher:${teacherId}`] = Date.now();
+		if (this.user?.role === 'TEACHER' && this.user.id === teacherId) {
+			this.user = { ...this.user, hasAvatar: false };
+		}
 	}
 }
 
