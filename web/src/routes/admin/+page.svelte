@@ -67,8 +67,8 @@
 </PageHeader>
 
 {#if hasAttentionItems}
-	<section class="card mb-6 overflow-hidden border-red-200" aria-label="รายการที่ต้องดำเนินการ">
-		<div class="flex items-center gap-2 border-b border-red-100 bg-red-50/70 px-5 py-3 text-[14px] font-semibold text-red-800">
+	<section class="card mb-6 overflow-hidden border-absent-200" aria-label="รายการที่ต้องดำเนินการ">
+		<div class="flex items-center gap-2 border-b border-absent-100 bg-absent-50/70 px-5 py-3 text-[14px] font-semibold text-absent-ink">
 			<AlertTriangle size={16} />รายการที่ควรตรวจสอบ
 		</div>
 		<ul class="divide-y divide-line">

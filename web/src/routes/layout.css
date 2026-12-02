@@ -52,6 +52,7 @@
 	--color-absent: #d9483b;
 	--color-absent-50: #fdecea;
 	--color-absent-100: #f9d3cf;
+	--color-absent-200: #e6b5b0;
 	--color-absent-ink: #a12a1f;
 	--color-leave: #5c9fe3;
 	--color-leave-50: #eaf2fc;
@@ -131,14 +132,14 @@
 	@apply btn border border-ink bg-white text-ink hover:bg-mark-50;
 }
 @utility btn-danger {
-	@apply btn bg-red-600 text-white hover:bg-red-700;
+	@apply btn bg-absent-ink text-white hover:bg-absent-ink/90;
 }
 /* compact table-row actions with explicit icon + text label so users never have to guess */
 @utility btn-row {
 	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-row-danger {
-	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
+	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-absent-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-absent-ink transition-colors hover:border-absent hover:bg-absent-50 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility input {
 	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-3 focus:ring-mark-300;
@@ -168,11 +169,18 @@
 	@apply inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-0.5 text-[13px] font-medium whitespace-nowrap text-ink shadow-[0_1px_0_rgba(20,20,20,0.06)];
 }
 @utility chip-danger {
-	@apply chip border-[#e6b5b0] text-absent-ink;
+	@apply chip border-absent-200 text-absent-ink;
 }
-/* tab strip with count chips */
+/* tab strip with count chips. On a narrow screen it scrolls sideways; a soft shadow shows at whichever edge has
+   more tabs past it (the white "local" covers scroll with the content and hide the shadows once an end is reached). */
 @utility tab-strip {
 	@apply inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-ink bg-white p-1 [scrollbar-width:none];
+	background:
+		linear-gradient(to right, #fff 40%, transparent) left / 28px 100% no-repeat local,
+		linear-gradient(to left, #fff 40%, transparent) right / 28px 100% no-repeat local,
+		radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--color-ink) 22%, transparent), transparent) left / 12px 100% no-repeat scroll,
+		radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--color-ink) 22%, transparent), transparent) right / 12px 100% no-repeat scroll,
+		#fff;
 }
 @utility tab {
 	@apply inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;

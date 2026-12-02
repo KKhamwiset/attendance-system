@@ -97,6 +97,7 @@ export async function downloadSkippedReport(items: SkippedImportItem[], sourceFi
 	).toFile(`รายการที่ยังไม่ได้นำเข้า-${baseName}.xlsx`);
 }
 
+// Keep in sync with normalizeTeacherKey in api/src/modules/imports/service.ts, which decides who is really new.
 const TEACHER_PREFIXES = ['ว่าที่ร้อยตรี', 'นางสาว', 'นาย', 'นาง', 'ดร.', 'ผศ.', 'ครู', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
 
 export function normalizeTeacherKey(rawName: string) {
@@ -121,7 +122,7 @@ export const STATUS_CHIP_CLASS = {
 	new: '',
 	update: 'text-ink-soft',
 	move: '',
-	error: 'border-[#e6b5b0] text-absent-ink'
+	error: 'border-absent-200 text-absent-ink'
 } as const;
 
 export async function downloadImportTemplate(

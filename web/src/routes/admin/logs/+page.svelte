@@ -110,7 +110,7 @@
 	{#if isLoading}
 		<div class="flex items-center justify-center gap-2 px-4 py-14 text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
 	{:else if errorMessage}
-		<p class="m-4 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>
+		<p class="m-4 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>
 	{:else}
 		<ul>
 			{#each entries as entry (entry.id)}

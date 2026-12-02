@@ -8,27 +8,62 @@
 	import StatusDonut from '#lib/components/StatusDonut.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import RoomAttendanceReport from '#lib/components/RoomAttendanceReport.svelte';
+	import { LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const RANGE_OPTIONS = [
 		{ days: 1, label: 'วันนี้' },
 		{ days: 7, label: '7 วัน' },
-		{ days: 30, label: '30 วัน' }
+		{ days: 90, label: '90 วัน' },
+		{ days: 180, label: '180 วัน' },
+		{ days: 365, label: '365 วัน' } // the API caps a range at 366 days
 	] as const;
-	const OLDEST_DAY = addDaysToDateKey(TODAY_KEY, -29);
-
-	let overview = $state<PublicOverview | null>(null);
-	let loadError = $state('');
-	$effect(() => {
-		apiClient.request<PublicOverview>(`/public/overview?from=${OLDEST_DAY}&to=${TODAY_KEY}&date=${TODAY_KEY}`)
-			.then((result) => (overview = result))
-			.catch((error) => (loadError = (error as Error).message));
-	});
+	/** Longer ranges come back (and are charted) per week: a year of daily bars would be too thin to read. */
+	const WEEKLY_FROM_DAYS = 90;
 
 	/** 'all', 'grade:4' or a classroom id. */
 	let scope = $state('all');
+	/** The range picked, and the range the shown data was loaded for (they differ while a new range loads). */
 	let rangeDays = $state<number>(7);
-	const rangeStart = $derived(addDaysToDateKey(TODAY_KEY, -(rangeDays - 1)));
+	let shownDays = $state<number>(7);
+	const rangeStart = $derived(addDaysToDateKey(TODAY_KEY, -(shownDays - 1)));
+	const isWeekly = $derived(shownDays >= WEEKLY_FROM_DAYS);
+
+	let overview = $state<PublicOverview | null>(null);
+	let isLoading = $state(true);
+	let loadError = $state('');
+	$effect(() => {
+		const days = rangeDays;
+		const from = addDaysToDateKey(TODAY_KEY, -(days - 1));
+		const group = days >= WEEKLY_FROM_DAYS ? 'week' : 'day';
+		let isCurrent = true;
+		isLoading = true;
+		apiClient
+			.request<PublicOverview>(`/public/overview?from=${from}&to=${TODAY_KEY}&date=${TODAY_KEY}&group=${group}`)
+			.then((result) => {
+				if (isCurrent) {
+					overview = result;
+					shownDays = days;
+					loadError = '';
+				}
+			})
+			.catch((error: Error) => {
+				if (isCurrent) {
+					loadError = error.message;
+				}
+			})
+			.finally(() => {
+				if (isCurrent) {
+					isLoading = false;
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	});
+
+	/** Monday of the week a date falls in (the API's weekly buckets are keyed the same way). */
+	const toWeekStart = (date: string) => addDaysToDateKey(date, -((fromDateKey(date).getDay() + 6) % 7));
 
 	const grades = $derived([...new Set(rosterStore.classrooms.map((classroom) => classroom.grade))].sort());
 	const classroomById = $derived(new Map(rosterStore.classrooms.map((classroom) => [classroom.id, classroom])));
@@ -46,7 +81,8 @@
 	);
 
 	const emptyCounts = (): Record<Status, number> => ({ present: 0, late: 0, absent: 0, leave: 0 });
-	const scopedRows = $derived((overview?.statusCounts ?? []).filter((row) => row.date >= rangeStart && isInScope(row.classroomId)));
+	// The server already limited the rows to the loaded range.
+	const scopedRows = $derived((overview?.statusCounts ?? []).filter((row) => isInScope(row.classroomId)));
 	const totals = $derived.by(() => {
 		const counts = emptyCounts();
 		for (const row of scopedRows) counts[row.status] += row.count;
@@ -55,16 +91,23 @@
 	const totalRecords = $derived(STATUS_ORDER.reduce((sum, status) => sum + totals[status], 0));
 	const attendanceRate = $derived(getAttendanceRate(totals));
 	const checkedPeriodTotal = $derived(
-		(overview?.checkedPeriodCounts ?? []).filter((row) => row.date >= rangeStart && isInScope(row.classroomId)).reduce((sum, row) => sum + row.count, 0)
+		(overview?.checkedPeriodCounts ?? []).filter((row) => isInScope(row.classroomId)).reduce((sum, row) => sum + row.count, 0)
 	);
 
-	// ----- daily chart (weekdays in the range) -----
+	// ----- chart: one bar per weekday, or per week (keyed by its Monday) for the long ranges -----
 	const chartDays = $derived.by(() => {
 		const days: { date: string; counts: Record<Status, number>; total: number }[] = [];
-		for (let date = rangeStart; date <= TODAY_KEY; date = addDaysToDateKey(date, 1))
-			if (![0, 6].includes(fromDateKey(date).getDay())) {
+		if (isWeekly) {
+			for (let date = toWeekStart(rangeStart); date <= TODAY_KEY; date = addDaysToDateKey(date, 7)) {
 				days.push({ date, counts: emptyCounts(), total: 0 });
 			}
+		} else {
+			for (let date = rangeStart; date <= TODAY_KEY; date = addDaysToDateKey(date, 1)) {
+				if (![0, 6].includes(fromDateKey(date).getDay())) {
+					days.push({ date, counts: emptyCounts(), total: 0 });
+				}
+			}
+		}
 		const dayByDate = new Map(days.map((day) => [day.date, day]));
 		for (const row of scopedRows) {
 			const day = dayByDate.get(row.date);
@@ -124,7 +167,7 @@
 		<div>
 			<h2 id="summary-title" class="text-[20px] font-semibold">รายงานรวม · {scopeLabel}</h2>
 			<p class="mt-0.5 text-[15px] text-ink-faint">
-				{rangeDays === 1 ? formatShortThaiDate(TODAY_KEY) : `${formatShortThaiDate(rangeStart)} – ${formatShortThaiDate(TODAY_KEY)}`} · นับเป็นจำนวนครั้ง (นักเรียน × คาบ)
+				{shownDays === 1 ? formatShortThaiDate(TODAY_KEY) : `${formatShortThaiDate(rangeStart)} – ${formatShortThaiDate(TODAY_KEY)}`} · นับเป็นจำนวนครั้ง (นักเรียน × คาบ)
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
@@ -148,11 +191,12 @@
 					>
 				{/each}
 			</div>
+			{#if isLoading && overview}<LoaderCircle size={16} class="animate-spin text-ink-faint" aria-label="กำลังโหลด" />{/if}
 		</div>
 	</div>
 
 	{#if loadError}
-		<p class="rounded-lg bg-red-50 px-4 py-3 text-[15px] text-red-700" role="alert">{loadError}</p>
+		<p class="rounded-lg bg-absent-50 px-4 py-3 text-[15px] text-absent-ink" role="alert">{loadError}</p>
 	{:else if !overview}
 		<PageSkeleton variant="summary" />
 	{:else}
@@ -172,7 +216,7 @@
 				{#if chartDays.length > 1}
 					<div class="card p-5">
 						<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-							<h3 class="text-[17px] font-semibold">การเช็คชื่อรายวัน</h3>
+							<h3 class="text-[17px] font-semibold">การเช็คชื่อ{isWeekly ? 'รายสัปดาห์' : 'รายวัน'}</h3>
 							<ul class="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-ink-soft" aria-label="คำอธิบายสี">
 								{#each STATUS_ORDER as status}
 									<li class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm {STATUS[status].dotClass}"></span>{STATUS[status].label}</li>
@@ -187,7 +231,7 @@
 							<div class="relative min-w-0 flex-1">
 								<div class="pointer-events-none absolute inset-x-0 top-0 h-56 border-t border-dashed border-line" aria-hidden="true"></div>
 								<div class="pointer-events-none absolute inset-x-0 top-28 border-t border-dashed border-line" aria-hidden="true"></div>
-								<div class="flex h-56 items-end gap-[3px] border-b border-line-strong" role="img" aria-label="กราฟจำนวนการเช็คชื่อรายวัน แยกตามสถานะ">
+								<div class="flex h-56 items-end gap-[3px] border-b border-line-strong" role="img" aria-label="กราฟจำนวนการเช็คชื่อ{isWeekly ? 'รายสัปดาห์' : 'รายวัน'} แยกตามสถานะ">
 									{#each chartDays as day, dayIndex (day.date)}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
@@ -195,7 +239,7 @@
 											onmouseenter={() => (hoveredDate = day.date)}
 											onmouseleave={() => (hoveredDate = null)}
 										>
-											<div class="bar-rise mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]" style="height:{(day.total / chartMax) * 100}%;animation-delay:{dayIndex * 35}ms">
+											<div class="bar-rise mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]" style="height:{(day.total / chartMax) * 100}%;animation-delay:{Math.min(dayIndex, 20) * 35}ms">
 												{#each STATUS_ORDER as status}
 													{#if day.counts[status]}
 														<div class="{STATUS[status].dotClass} min-h-[2px] last:rounded-t" style="flex:{day.counts[status]} 1 0"></div>
@@ -221,7 +265,7 @@
 										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-ink px-3 py-2.5 text-[13px] text-white shadow-lg"
 										style="left:clamp(6rem, {((chartDays.indexOf(hoveredDay) + 0.5) / chartDays.length) * 100}%, calc(100% - 6rem))"
 									>
-										<p class="font-semibold">{formatShortThaiDate(hoveredDay.date)}</p>
+										<p class="font-semibold">{isWeekly ? `สัปดาห์ ${formatShortThaiDate(hoveredDay.date)}` : formatShortThaiDate(hoveredDay.date)}</p>
 										{#if hoveredDay.total}
 											{#each STATUS_ORDER as status}
 												<p class="mt-1 flex items-center gap-2">

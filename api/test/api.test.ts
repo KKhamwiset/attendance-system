@@ -7,8 +7,12 @@ type CallOptions = { token?: string; body?: unknown; form?: FormData };
 
 async function call(method: string, path: string, { token, body, form }: CallOptions = {}) {
 	const headers: Record<string, string> = {};
-	if (token) headers.authorization = `Bearer ${token}`;
-	if (body !== undefined) headers['content-type'] = 'application/json';
+	if (token) {
+		headers.authorization = `Bearer ${token}`;
+	}
+	if (body !== undefined) {
+		headers['content-type'] = 'application/json';
+	}
 	const response = await app.handle(
 		new Request(`http://localhost/api${path}`, { method, headers, body: form ?? (body !== undefined ? JSON.stringify(body) : undefined) })
 	);
@@ -221,5 +225,71 @@ describe('landing background', () => {
 		expect((await logsOf('school.update')).at(-1)?.summary).toBe('เปลี่ยนพื้นหลังหน้าแรก');
 		expect((await call('DELETE', '/school/background', { token: adminToken })).status).toBe(200);
 		expect((await call('GET', '/school/background')).status).toBe(404);
+	});
+
+	test('first saves of the school name at once still leave one school row', async () => {
+		await prisma.school.deleteMany();
+		const responses = await Promise.all(
+			['ก', 'ข', 'ค', 'ง', 'จ'].map((letter) => call('PUT', '/school', { token: adminToken, body: { name: `โรงเรียน${letter}` } }))
+		);
+		expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200]);
+		expect(await prisma.school.count()).toBe(1);
+	});
+});
+
+describe('Excel imports write in bulk', () => {
+	const student = (code: string, number: number, firstName: string) => ({ code, number, prefix: 'ด.ญ.', firstName, lastName: 'นำเข้า' });
+
+	test('classrooms: new rooms, new teachers, new students and moved students in one go', async () => {
+		const response = await call('POST', '/import/classrooms', {
+			token: adminToken,
+			body: {
+				classrooms: [
+					// T002 already exists in ม.1/1: it moves to the new room with its new name and number
+					{ name: 'ม.2/1', grade: 2, room: 'ห้อง 201', teacherNames: ['นายครูใหม่ นำเข้า'], students: [student('T002', 9, 'ย้ายมา'), student('T100', 1, 'ใหม่หนึ่ง')] },
+					{ name: 'ม.1/1', grade: 1, students: [student('T101', 4, 'ใหม่สอง')] }
+				],
+				skipped: ['แถว 7: ไม่มีรหัส']
+			}
+		});
+		expect(response.status).toBe(200);
+		expect(response.data).toEqual({ classroomsCreated: 1, classroomsUpdated: 1, teachersCreated: 1, created: 2, updated: 1 });
+
+		const moved = await prisma.student.findUniqueOrThrow({ where: { code: 'T002' }, include: { classroom: true } });
+		expect(moved).toMatchObject({ number: 9, firstName: 'ย้ายมา', prefix: 'ด.ญ.', lastName: 'นำเข้า' });
+		expect(moved.classroom.name).toBe('ม.2/1');
+		expect((await prisma.student.findUniqueOrThrow({ where: { code: 'T101' }, include: { classroom: true } })).classroom.name).toBe('ม.1/1');
+		// T003 was not in the file: untouched
+		expect((await prisma.student.findUniqueOrThrow({ where: { code: 'T003' } })).firstName).toBe('สาม');
+		expect((await logsOf('import.classrooms')).at(-1)?.summary).toContain('ข้าม 1');
+	});
+
+	test('subjects: new ones are added, existing ones get the new name', async () => {
+		const importSubjects = (rows: { grade: number; code: string; name: string }[]) => call('POST', '/import/subjects', { token: adminToken, body: { rows } });
+		expect((await importSubjects([{ grade: 1, code: 'ท21101', name: 'ภาษาไทย' }])).data).toEqual({ created: 1, updated: 0 });
+		const response = await importSubjects([
+			{ grade: 1, code: 'ท21101', name: 'ภาษาไทย 1' },
+			{ grade: 2, code: 'ท21101', name: 'ภาษาไทย ม.2' }
+		]);
+		expect(response.data).toEqual({ created: 1, updated: 1 });
+		const subjects = await prisma.subject.findMany({ orderBy: { grade: 'asc' }, select: { grade: true, name: true } });
+		expect(subjects).toEqual([
+			{ grade: 1, name: 'ภาษาไทย 1' },
+			{ grade: 2, name: 'ภาษาไทย ม.2' }
+		]);
+	});
+});
+
+describe('overview by week', () => {
+	test('weekly buckets sit on Mondays and add up to the daily counts', async () => {
+		const range = 'from=2026-11-01&to=2026-12-06&date=2026-12-02';
+		const daily = (await call('GET', `/public/overview?${range}`)).data;
+		const weekly = (await call('GET', `/public/overview?${range}&group=week`)).data;
+		const total = (rows: { count: number }[]) => rows.reduce((sum, row) => sum + row.count, 0);
+		expect(total(weekly.statusCounts)).toBeGreaterThan(0);
+		expect(total(weekly.statusCounts)).toBe(total(daily.statusCounts));
+		expect(total(weekly.checkedPeriodCounts)).toBe(total(daily.checkedPeriodCounts));
+		expect(weekly.statusCounts.every((row: { date: string }) => new Date(`${row.date}T00:00:00Z`).getUTCDay() === 1)).toBe(true);
+		expect((await call('GET', `/public/overview?${range}&group=month`)).status).toBe(400);
 	});
 });

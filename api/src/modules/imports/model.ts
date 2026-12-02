@@ -18,21 +18,6 @@ export const ImportModel = {
 		),
 		skipped: SkippedLinesSchema
 	}),
-	studentsBody: t.Object({
-		rows: t.Array(
-			t.Object({
-				line: t.Optional(t.Integer()),
-				classroomId: t.String(),
-				number: t.Integer({ minimum: 1 }),
-				code: t.String({ minLength: 1, maxLength: 30 }),
-				prefix: t.String({ maxLength: 30 }),
-				firstName: t.String({ minLength: 1, maxLength: 100 }),
-				lastName: t.String({ minLength: 1, maxLength: 100 })
-			}),
-			{ minItems: 1, maxItems: 5000 }
-		),
-		skipped: SkippedLinesSchema
-	}),
 	subjectsBody: t.Object({
 		rows: t.Array(
 			t.Object({
@@ -69,6 +54,5 @@ export const ImportModel = {
 };
 
 export type ImportPeriodsInput = (typeof ImportModel.periodsBody)['static'];
-export type ImportStudentsInput = (typeof ImportModel.studentsBody)['static'];
 export type ImportSubjectsInput = (typeof ImportModel.subjectsBody)['static'];
 export type ImportClassroomsInput = (typeof ImportModel.classroomsBody)['static'];

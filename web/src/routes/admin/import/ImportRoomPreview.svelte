@@ -29,7 +29,7 @@
 			</div>
 
 			{#if roomSheet.error}
-				<p class="flex items-start gap-2 border-b border-line bg-red-50 px-4 py-2.5 text-[14px] text-red-700" role="alert">
+				<p class="flex items-start gap-2 border-b border-line bg-absent-50 px-4 py-2.5 text-[14px] text-absent-ink" role="alert">
 					<CircleAlert size={15} class="mt-0.5 shrink-0" />{roomSheet.error}
 				</p>
 			{/if}

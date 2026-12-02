@@ -13,7 +13,8 @@ interface TimerState {
 }
 
 const DEFAULT_DURATION_MS = 3800;
-const ERROR_DURATION_MS = 5200;
+/** Errors stay until closed: some are many lines long (an import's row list) and must be readable at any pace. */
+const ERROR_DURATION_MS = Infinity;
 
 class ToastStore {
 	toasts = $state<Toast[]>([]);
@@ -26,6 +27,9 @@ class ToastStore {
 	}
 
 	private scheduleDismiss(id: number, delayMs: number) {
+		if (!Number.isFinite(delayMs)) {
+			return;
+		}
 		const timer = setTimeout(() => {
 			this.dismiss(id);
 		}, delayMs);

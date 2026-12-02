@@ -145,7 +145,7 @@
 					</div>
 				{/if}
 
-				{#if errorMessage}<p class="rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>{/if}
+				{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>{/if}
 
 				{#if selectedTeacher}
 					<button class="btn-primary w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}

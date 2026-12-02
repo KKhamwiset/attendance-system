@@ -2,7 +2,7 @@
 	// Public: one student's attendance over a date range, by day and period.
 	import { page } from '$app/state';
 	import type { Status, StudentReport } from '#lib/types.js';
-	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { STATUS, STATUS_CELL_CLASS, countStatuses, getAttendanceRate } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatShortThaiDate } from '#lib/utils/date.js';
@@ -14,11 +14,13 @@
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const RANGE_PRESETS = [
 		{ label: '7 วัน', days: 7 },
-		{ label: '30 วัน', days: 30 },
-		{ label: '90 วัน', days: 90 }
+		{ label: '90 วัน', days: 90 },
+		{ label: '180 วัน', days: 180 },
+		{ label: '365 วัน', days: 365 } // the API caps a range at 366 days
 	];
 
-	let fromDate = $state(addDaysToDateKey(TODAY_KEY, -29));
+	// Opens on the 90-day preset, so one pill is always lit on arrival.
+	let fromDate = $state(addDaysToDateKey(TODAY_KEY, -89));
 	let toDate = $state(TODAY_KEY);
 	let report = $state<StudentReport | null>(null);
 	let isLoading = $state(true);
@@ -33,7 +35,7 @@
 		apiClient
 			.request<StudentReport>(`/public/students/${studentId}?from=${rangeStart}&to=${rangeEnd}`)
 			.then((result) => isCurrent && (report = result))
-			.catch((error: Error) => isCurrent && (errorMessage = error.message))
+			.catch((error: Error) => isCurrent && (errorMessage = error instanceof ApiError && error.status === 404 ? 'ไม่พบนักเรียนคนนี้' : error.message))
 			.finally(() => isCurrent && (isLoading = false));
 		return () => (isCurrent = false);
 	});
@@ -68,7 +70,7 @@
 </button>
 
 {#if errorMessage && !report}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบนักเรียนคนนี้' : errorMessage}</div>
+	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage}</div>
 {:else if !report}
 	<PageSkeleton variant="table" />
 {:else}
@@ -135,7 +137,7 @@
 			<table class="w-full min-w-[640px]">
 				<thead>
 					<tr>
-						<th class="th sticky left-0 z-[1] w-40 bg-[#faf7fc] whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
+						<th class="th sticky left-0 z-[1] w-40 bg-page whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
 						{#each academicStore.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
 					</tr>
 				</thead>

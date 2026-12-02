@@ -55,7 +55,7 @@
 		</thead>
 		<tbody class="divide-y divide-line">
 			{#each visibleRows as row, rowIndex (`${row.line}-${rowIndex}`)}
-				<tr class={row.status === 'error' ? 'bg-red-50/50' : ''}>
+				<tr class={row.status === 'error' ? 'bg-absent-50/50' : ''}>
 					<td class="td mono text-ink-faint">{row.line}</td>
 					<td class="td">
 						<span class="chip {STATUS_CHIP_CLASS[row.status]}">
@@ -87,9 +87,9 @@
 					{/if}
 				</tr>
 				{#if row.errors.length}
-					<tr class="bg-red-50/50">
+					<tr class="bg-absent-50/50">
 						<td></td>
-						<td colspan="5" class="px-4 pb-2.5 text-[14px] text-red-700">
+						<td colspan="5" class="px-4 pb-2.5 text-[14px] text-absent-ink">
 							{row.errors.join(' · ')}
 						</td>
 					</tr>

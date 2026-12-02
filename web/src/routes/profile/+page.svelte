@@ -140,7 +140,7 @@
 					{/if}
 
 					{#if nameError}
-						<p class="rounded-lg bg-red-50 px-3 py-2 text-[14px] text-red-700" role="alert">{nameError}</p>
+						<p class="rounded-lg bg-absent-50 px-3 py-2 text-[14px] text-absent-ink" role="alert">{nameError}</p>
 					{/if}
 
 					<div class="flex items-center gap-3">
@@ -210,7 +210,7 @@
 							{#if activeHasAvatar}
 								<button
 									type="button"
-									class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
+									class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
 									disabled={isUploadingAvatar}
 									onclick={() => (isRemoveModalOpen = true)}
 								>

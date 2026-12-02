@@ -116,7 +116,7 @@
 					/>
 				</div>
 				{#if nameError}
-					<p class="rounded-lg bg-red-50 px-3 py-2 text-[14px] text-red-700" role="alert">{nameError}</p>
+					<p class="rounded-lg bg-absent-50 px-3 py-2 text-[14px] text-absent-ink" role="alert">{nameError}</p>
 				{/if}
 				<div class="flex items-center gap-3">
 					<button class="btn-primary" type="submit" disabled={isSavingName || !isNameChanged || !schoolName.trim()}>
@@ -192,7 +192,7 @@
 						{#if schoolStore.info.hasLogo}
 							<button
 								type="button"
-								class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
+								class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
 								disabled={!!uploading}
 								onclick={() => askRemove('logo')}
 							>
@@ -240,7 +240,7 @@
 					<a href="/" target="_blank" rel="noopener" class="btn-ghost"><ExternalLink size={16} />ดูหน้าแรก</a>
 					<button
 						type="button"
-						class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
+						class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
 						disabled={!!uploading}
 						onclick={() => askRemove('background')}
 					>

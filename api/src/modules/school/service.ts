@@ -1,3 +1,4 @@
+import type { Prisma } from '../../generated/prisma/client';
 import { prisma } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
@@ -19,6 +20,15 @@ const toInfo = (school: { name: string; logoMimeType: string | null; backgroundM
 	hasBackground: Boolean(school?.backgroundMimeType)
 });
 
+/**
+ * The school is one row with no fixed key, so "find, else create" could make two rows when two first saves overlap.
+ * A transaction-scoped advisory lock makes the second save wait and then find the row the first one created.
+ */
+async function findSchoolLocked(transaction: Prisma.TransactionClient) {
+	await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('school-row'))`;
+	return transaction.school.findFirst({ select: { id: true, name: true } });
+}
+
 export abstract class SchoolService {
 	static async getInfo() {
 		return toInfo(await prisma.school.findFirst({ select: infoSelect }));
@@ -30,8 +40,8 @@ export abstract class SchoolService {
 			throw new HttpError(400, 'กรุณากรอกชื่อโรงเรียน');
 		}
 
-		const existing = await prisma.school.findFirst({ select: { id: true, name: true } });
 		const school = await prisma.$transaction(async (transaction) => {
+			const existing = await findSchoolLocked(transaction);
 			const saved = existing
 				? await transaction.school.update({ where: { id: existing.id }, data: { name }, select: infoSelect })
 				: await transaction.school.create({ data: { name }, select: infoSelect });
@@ -59,8 +69,8 @@ export abstract class SchoolService {
 		const { bytesField, mimeField, label } = IMAGE_FIELDS[kind];
 		const { bytes, mimeType } = await readImageUpload(file);
 		const data = { [bytesField]: bytes, [mimeField]: mimeType };
-		const existing = await prisma.school.findFirst({ select: { id: true } });
 		await prisma.$transaction(async (transaction) => {
+			const existing = await findSchoolLocked(transaction);
 			if (existing) {
 				await transaction.school.update({ where: { id: existing.id }, data });
 			} else {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
 	import type { ClassroomReport } from '#lib/types.js';
-	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { STATUS, STATUS_CELL_CLASS, getFullName } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
@@ -46,7 +46,7 @@
 			})
 			.catch((error: Error) => {
 				if (isCurrent) {
-					errorMessage = error.message;
+					errorMessage = error instanceof ApiError && error.status === 404 ? 'ไม่พบห้องเรียนนี้' : error.message;
 				}
 			})
 			.finally(() => {
@@ -76,7 +76,7 @@
 </svelte:head>
 
 {#if errorMessage && !report}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบห้องเรียนนี้' : errorMessage}</div>
+	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage}</div>
 {:else if !report}
 	<PageSkeleton variant="table" />
 {:else}
@@ -129,7 +129,7 @@
 					<thead>
 						<tr>
 							<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
-							<th class="th sticky left-0 z-[1] bg-[#faf7fc] align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
+							<th class="th sticky left-0 z-[1] bg-page align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
 							{#each academicStore.periods as period}
 								{@const session = sessionByPeriod.get(period.number)}
 								<th class="th text-center align-top whitespace-nowrap">
@@ -147,7 +147,7 @@
 						{#each report.students as student (student.id)}
 							<tr class="group hover:bg-page/70">
 								<td class="td mono text-ink-faint">{student.number}</td>
-								<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-[#faf7fc] md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
+								<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-page md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
 									<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
 								</td>
 								{#each academicStore.periods as period}
@@ -171,7 +171,7 @@
 						<tfoot>
 							<tr class="border-t border-line-strong bg-page/60">
 								<td></td>
-								<td class="td sticky left-0 z-[1] bg-[#faf7fc] text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
+								<td class="td sticky left-0 z-[1] bg-page text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
 								{#each academicStore.periods as period}
 									{@const presentCount = countPresent(period.number)}
 									<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>

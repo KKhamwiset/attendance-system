@@ -34,7 +34,7 @@
 			iconWrap: 'bg-absent text-white',
 			track: 'bg-absent-50',
 			bar: 'bg-absent',
-			actionButton: 'bg-absent text-white hover:bg-absent-ink'
+			actionButton: 'bg-absent-ink text-white hover:bg-absent-ink/90'
 		}
 	};
 </script>
@@ -47,6 +47,8 @@
 			class="toast-card group pointer-events-auto relative overflow-hidden rounded-lg border border-line-strong/80 bg-white shadow-[0_12px_28px_-10px_rgba(20,20,20,0.18),0_2px_6px_-2px_rgba(20,20,20,0.08)]"
 			onmouseenter={() => toastStore.pause(toast.id)}
 			onmouseleave={() => toastStore.resume(toast.id)}
+			onfocusin={() => toastStore.pause(toast.id)}
+			onfocusout={() => toastStore.resume(toast.id)}
 		>
 			<div class="flex items-start gap-3 px-4 py-3.5">
 				<span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full {tone.iconWrap}">
@@ -91,13 +93,15 @@
 				</button>
 			</div>
 
-			<!-- Draining bottom progress bar (pauses while hovered) -->
-			<div class="h-[3.5px] w-full {tone.track}" aria-hidden="true">
-				<div
-					class="toast-progress h-full w-full origin-left group-hover:[animation-play-state:paused] {tone.bar}"
-					style="animation-duration: {toast.duration}ms"
-				></div>
-			</div>
+			<!-- Draining bottom progress bar (pauses while hovered or focused); errors stay until closed, so they have none -->
+			{#if Number.isFinite(toast.duration)}
+				<div class="h-[3.5px] w-full {tone.track}" aria-hidden="true">
+					<div
+						class="toast-progress h-full w-full origin-left group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] {tone.bar}"
+						style="animation-duration: {toast.duration}ms"
+					></div>
+				</div>
+			{/if}
 		</div>
 	{/each}
 </div>

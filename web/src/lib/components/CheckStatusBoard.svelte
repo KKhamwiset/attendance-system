@@ -110,7 +110,7 @@
 	</div>
 
 	{#if loadError}
-		<p class="m-5 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{loadError}</p>
+		<p class="m-5 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{loadError}</p>
 	{:else}
 		<div class="relative overflow-x-auto">
 			<table class="w-full min-w-[640px] border-collapse">

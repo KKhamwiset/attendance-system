@@ -238,7 +238,7 @@
 											<navItem.icon size={20} strokeWidth={isCurrent ? 2.3 : 1.9} />
 											<span class="flex-1 truncate">{navItem.label}</span>
 											{#if navItem.alertCount}
-												<span class="flex min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-[13px] font-semibold text-white"
+												<span class="flex min-w-6 items-center justify-center rounded-full bg-absent-ink px-1.5 text-[13px] font-semibold text-white"
 													>{navItem.alertCount}</span
 												>
 											{:else if navItem.count}

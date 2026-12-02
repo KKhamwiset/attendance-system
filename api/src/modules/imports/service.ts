@@ -1,10 +1,32 @@
+import type { Prisma } from '../../generated/prisma/client';
 import { prisma } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import { normalizeSubjectCode } from '../../shared/schemas';
 import { PeriodService } from '../periods/service';
-import type { ImportClassroomsInput, ImportPeriodsInput, ImportStudentsInput, ImportSubjectsInput } from './model';
+import type { ImportClassroomsInput, ImportPeriodsInput, ImportSubjectsInput } from './model';
 
+type StudentRow = { code: string; classroomId: string; number: number; prefix: string; firstName: string; lastName: string };
+
+/**
+ * Upsert many students in one query, whatever the count: each column goes in as one array parameter.
+ * (One upsert per student was one round trip each, and Prisma's createMany builds a parameter per cell,
+ * which took ~40s for 20,000 students; both ran into the transaction timeout.)
+ * New rows get a random UUID id: ids are opaque, so they need not match Prisma's cuid() format.
+ */
+async function writeStudents(transaction: Prisma.TransactionClient, students: StudentRow[]) {
+	if (!students.length) {
+		return;
+	}
+	const column = <K extends keyof StudentRow>(key: K) => students.map((student) => student[key]);
+	await transaction.$executeRaw`
+		INSERT INTO "Student" ("id", "code", "classroomId", "number", "prefix", "firstName", "lastName")
+		SELECT * FROM unnest(${students.map(() => crypto.randomUUID())}::text[], ${column('code')}::text[], ${column('classroomId')}::text[], ${column('number')}::int[], ${column('prefix')}::text[], ${column('firstName')}::text[], ${column('lastName')}::text[])
+		ON CONFLICT ("code") DO UPDATE SET "classroomId" = EXCLUDED."classroomId", "number" = EXCLUDED."number", "prefix" = EXCLUDED."prefix",
+			"firstName" = EXCLUDED."firstName", "lastName" = EXCLUDED."lastName"`;
+}
+
+// Keep in sync with normalizeTeacherKey in web/src/routes/admin/import/import-shared.ts (the preview's "new teacher" badge).
 const TEACHER_PREFIXES = ['ว่าที่ร้อยตรี', 'นางสาว', 'นาย', 'นาง', 'ดร.', 'ผศ.', 'ครู', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
 
 function cleanWhitespace(text: string) {
@@ -57,67 +79,6 @@ export abstract class ImportService {
 		return { created: rows.length - updatedCount, updated: updatedCount };
 	}
 
-	static async importStudents(actor: AuditActor, rows: ImportStudentsInput['rows'], skipped?: string[]) {
-		const classroomIds = new Set((await prisma.classroom.findMany({ select: { id: true } })).map((classroom) => classroom.id));
-		const errors: string[] = [];
-		const lineByCode = new Map<string, number>();
-		rows.forEach((row, index) => {
-			const line = row.line ?? index + 1;
-			const rowLabel = `แถว ${line}`;
-			if (!classroomIds.has(row.classroomId)) {
-				errors.push(`${rowLabel}: ไม่พบห้อง`);
-			}
-			if (!row.code.trim() || !row.firstName.trim() || !row.lastName.trim()) {
-				errors.push(`${rowLabel}: ข้อมูลไม่ครบ`);
-			}
-			const firstLine = lineByCode.get(row.code.trim());
-			if (firstLine !== undefined) {
-				errors.push(`${rowLabel}: รหัสนักเรียนซ้ำกับแถว ${firstLine}`);
-			}
-			lineByCode.set(row.code.trim(), line);
-		});
-		if (errors.length) {
-			throw new HttpError(400, errors.slice(0, 20).join('\n'));
-		}
-
-		const existingCodes = new Set(
-			(await prisma.student.findMany({ where: { code: { in: [...lineByCode.keys()] } }, select: { code: true } })).map(
-				(student) => student.code
-			)
-		);
-		const updatedCount = rows.filter((row) => existingCodes.has(row.code.trim())).length;
-		const skippedLines = cleanSkippedLines(skipped);
-		await prisma.$transaction(
-			async (transaction) => {
-				for (const row of rows) {
-					const studentFields = {
-						classroomId: row.classroomId,
-						number: row.number,
-						prefix: row.prefix.trim(),
-						firstName: row.firstName.trim(),
-						lastName: row.lastName.trim()
-					};
-					await transaction.student.upsert({
-						where: { code: row.code.trim() },
-						create: { code: row.code.trim(), ...studentFields },
-						update: studentFields
-					});
-				}
-				await writeAuditLog(
-					actor,
-					{
-						action: 'import.students',
-						summary: `นำเข้านักเรียนจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}${skippedLines.length ? ` · ข้าม ${skippedLines.length}` : ''}`,
-						...(skippedLines.length ? { details: { changes: skippedLines } } : {})
-					},
-					transaction
-				);
-			},
-			{ timeout: 60_000 }
-		);
-		return { created: rows.length - updatedCount, updated: updatedCount };
-	}
-
 	static async importSubjects(actor: AuditActor, inputRows: ImportSubjectsInput['rows'], skipped?: string[]) {
 		const errors: string[] = [];
 		const lineByKey = new Map<string, number>();
@@ -149,12 +110,11 @@ export abstract class ImportService {
 		const skippedLines = cleanSkippedLines(skipped);
 		await prisma.$transaction(
 			async (transaction) => {
-				for (const row of rows)
-					await transaction.subject.upsert({
-						where: { grade_code: { grade: row.grade, code: row.code } },
-						create: { grade: row.grade, code: row.code, name: row.name },
-						update: { name: row.name }
-					});
+				// One query whatever the count (same approach as writeStudents).
+				await transaction.$executeRaw`
+					INSERT INTO "Subject" ("id", "grade", "code", "name")
+					SELECT * FROM unnest(${rows.map(() => crypto.randomUUID())}::text[], ${rows.map((row) => row.grade)}::int[], ${rows.map((row) => row.code)}::text[], ${rows.map((row) => row.name)}::text[])
+					ON CONFLICT ("grade", "code") DO UPDATE SET "name" = EXCLUDED."name"`;
 				await writeAuditLog(
 					actor,
 					{
@@ -249,6 +209,7 @@ export abstract class ImportService {
 		let teachersCreated = 0;
 		let studentsCreated = 0;
 		let studentsUpdated = 0;
+		const studentRows: StudentRow[] = [];
 
 		await prisma.$transaction(
 			async (transaction) => {
@@ -298,26 +259,12 @@ export abstract class ImportService {
 					}
 
 					for (const student of entry.students) {
-						const studentFields = {
-							classroomId: savedClassroom.id,
-							number: student.number,
-							prefix: student.prefix,
-							firstName: student.firstName,
-							lastName: student.lastName
-						};
-						await transaction.student.upsert({
-							where: { code: student.code },
-							create: { code: student.code, ...studentFields },
-							update: studentFields
-						});
-						if (existingStudentCodes.has(student.code)) {
-							studentsUpdated++;
-						} else {
-							studentsCreated++;
-							existingStudentCodes.add(student.code);
-						}
+						studentRows.push({ ...student, classroomId: savedClassroom.id });
 					}
 				}
+				await writeStudents(transaction, studentRows);
+				studentsUpdated = studentRows.filter((student) => existingStudentCodes.has(student.code)).length;
+				studentsCreated = studentRows.length - studentsUpdated;
 
 				const skippedLines = cleanSkippedLines(skipped);
 				const summaryParts = [

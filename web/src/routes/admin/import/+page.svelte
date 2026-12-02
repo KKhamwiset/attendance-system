@@ -345,7 +345,7 @@
 		</div>
 
 		{#if readErrorMessage || parseResult?.error}
-			<p class="m-5 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2.5 text-[15px] text-red-700" role="alert">
+			<p class="m-5 flex items-start gap-2 rounded-lg bg-absent-50 px-3 py-2.5 text-[15px] text-absent-ink" role="alert">
 				<CircleAlert size={16} class="mt-0.5 shrink-0" />{readErrorMessage || parseResult?.error}
 			</p>
 		{:else if !previewRows.length}
@@ -404,7 +404,7 @@
 									class="tab {isSelected ? 'tab-active' : 'bg-page text-ink-soft hover:text-ink'}"
 								>
 									{#if hasErrors}
-										<span class="size-2 rounded-full bg-red-500" title="มีแถวที่ผิดพลาด"></span>
+										<span class="size-2 rounded-full bg-absent" title="มีแถวที่ผิดพลาด"></span>
 									{/if}
 									ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{countForGrade(grade)}</span>
 								</button>
@@ -415,7 +415,7 @@
 									role="tab"
 									aria-selected={isSelected}
 									onclick={() => (selectedGrade = 'unknown')}
-									class="tab {isSelected ? 'tab-active' : 'bg-red-50 text-red-700'}"
+									class="tab {isSelected ? 'tab-active' : 'bg-absent-50 text-absent-ink'}"
 								>
 									ไม่ระบุชั้น<span class="count {isSelected ? 'count-active' : ''}">{countForGrade('unknown')}</span>
 								</button>

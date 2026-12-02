@@ -4,7 +4,9 @@
 import { afterAll, beforeAll } from 'bun:test';
 
 const baseUrl = process.env.DATABASE_URL;
-if (!baseUrl && !process.env.TEST_DATABASE_URL) throw new Error('Set DATABASE_URL (api/.env) or TEST_DATABASE_URL to run the tests');
+if (!baseUrl && !process.env.TEST_DATABASE_URL) {
+	throw new Error('Set DATABASE_URL (api/.env) or TEST_DATABASE_URL to run the tests');
+}
 const testUrl = process.env.TEST_DATABASE_URL ?? (() => {
 	const url = new URL(baseUrl!);
 	url.pathname = `${url.pathname.replace(/^\//, '')}_test`;
@@ -19,7 +21,9 @@ const migrate = Bun.spawnSync(['bunx', 'prisma', 'migrate', 'deploy'], {
 	stdout: 'pipe',
 	stderr: 'pipe'
 });
-if (migrate.exitCode !== 0) throw new Error(`prisma migrate deploy failed for the test database:\n${migrate.stderr.toString()}`);
+if (migrate.exitCode !== 0) {
+	throw new Error(`prisma migrate deploy failed for the test database:\n${migrate.stderr.toString()}`);
+}
 
 const { prisma } = await import('../src/shared/db');
 

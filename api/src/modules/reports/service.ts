@@ -1,3 +1,4 @@
+import { Prisma } from '../../generated/prisma/client';
 import { prisma, toDateKey, toDbDate, toDbDateRange } from '../../shared/db';
 import { sessionInclude, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
 
@@ -35,18 +36,20 @@ export abstract class ReportService {
 
 	// Whole-school picture for the home page: status counts per room per day over a range (the browser rolls them up
 	// by room / grade / school), plus which room-periods were checked on `date`.
-	static async getOverview(fromDate: string, toDate: string, dateKey: string) {
+	// group 'week' buckets each count under its week's Monday, so a year comes back as ~52 points per room, not ~250.
+	static async getOverview(fromDate: string, toDate: string, dateKey: string, group: 'day' | 'week' = 'day') {
 		const { from, to } = toDbDateRange(fromDate, toDate);
+		const bucket = group === 'week' ? Prisma.sql`date_trunc('week', s."date")::date` : Prisma.sql`s."date"`;
 		const [statusRows, sessionRows, checkedOnDate] = await Promise.all([
 			prisma.$queryRaw<{ classroomId: string; date: Date; status: string; count: bigint }[]>`
-				SELECT s."classroomId", s."date", a."status", COUNT(*) AS "count"
+				SELECT s."classroomId", ${bucket} AS "date", a."status", COUNT(*) AS "count"
 				FROM "Attendance" a JOIN "AttendanceSession" s ON s."id" = a."sessionId"
 				WHERE s."date" BETWEEN ${from} AND ${to}
-				GROUP BY s."classroomId", s."date", a."status"`,
+				GROUP BY 1, 2, 3`,
 			prisma.$queryRaw<{ classroomId: string; date: Date; count: bigint }[]>`
-				SELECT "classroomId", "date", COUNT(*) AS "count" FROM "AttendanceSession"
-				WHERE "date" BETWEEN ${from} AND ${to}
-				GROUP BY "classroomId", "date"`,
+				SELECT s."classroomId", ${bucket} AS "date", COUNT(*) AS "count" FROM "AttendanceSession" s
+				WHERE s."date" BETWEEN ${from} AND ${to}
+				GROUP BY 1, 2`,
 			prisma.attendanceSession.findMany({
 				where: { date: toDbDate(dateKey) },
 				select: { classroomId: true, period: true, subjectCode: true, recordedBy: { select: { name: true } } }

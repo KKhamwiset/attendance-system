@@ -89,15 +89,6 @@ class RosterStore {
 		this.students = this.students.filter((student) => student.id !== id);
 	}
 
-	/** Excel import (admin): all-or-nothing upsert on the server, then reload roster. */
-	async importStudents(
-		rows: { line: number; classroomId: string; number: number; code: string; prefix: string; firstName: string; lastName: string }[]
-	) {
-		const result = await apiClient.request<{ created: number; updated: number }>('/import/students', { method: 'POST', body: { rows } });
-		await this.loadPrivate();
-		return result;
-	}
-
 	/** Excel import (admin): create missing classrooms/teachers and upsert students in one transaction. */
 	async importClassrooms(
 		classrooms: {

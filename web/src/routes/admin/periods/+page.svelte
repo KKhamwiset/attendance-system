@@ -152,7 +152,7 @@
 			<input id="period-end" class="input mono" type="time" bind:value={periodForm.end} />
 		</div>
 	</div>
-	{#if formError}<p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{formError}</p>{/if}
+	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{formError}</p>{/if}
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isPeriodModalOpen = false)}>ยกเลิก</button>
 		<button class="btn-primary" onclick={savePeriod}>บันทึก</button>
