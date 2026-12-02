@@ -2,6 +2,7 @@
 	import type { Period } from '#lib/types.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { HOMEROOM_PERIOD, formatPeriodLabel, formatPeriodShortLabel, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Plus, Pencil, Trash2, Clock, FileSpreadsheet } from '@lucide/svelte';
@@ -11,6 +12,7 @@
 		return hours! * 60 + minutes!;
 	};
 	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
+	const hasHomeroom = $derived(academicStore.periods.some((period) => isHomeroomPeriod(period.number)));
 	const nextFreeNumber = $derived(Math.max(0, ...academicStore.periods.map((period) => period.number)) + 1);
 
 	// ----- add / edit -----
@@ -29,6 +31,12 @@
 		formError = '';
 		isPeriodModalOpen = true;
 	}
+	function openAddHomeroom() {
+		periodForm = { number: HOMEROOM_PERIOD, start: '08:00', end: '08:30' };
+		isEditing = false;
+		formError = '';
+		isPeriodModalOpen = true;
+	}
 	function openEditPeriod(period: Period) {
 		periodForm = { ...period };
 		isEditing = true;
@@ -37,8 +45,9 @@
 	}
 	async function savePeriod() {
 		formError = '';
+		const label = formatPeriodLabel(periodForm.number);
 		if (!isEditing && academicStore.periods.some((period) => period.number === periodForm.number)) {
-			return (formError = `มีคาบ ${periodForm.number} อยู่แล้ว`);
+			return (formError = `มี${label}อยู่แล้ว`);
 		}
 		if (!periodForm.start || !periodForm.end) {
 			return (formError = 'กรุณาใส่เวลาเริ่มและเวลาสิ้นสุด');
@@ -47,7 +56,7 @@
 			return (formError = 'เวลาเริ่มต้องก่อนเวลาสิ้นสุด');
 		}
 		const period = $state.snapshot(periodForm);
-		const successMessage = isEditing ? `บันทึกเวลาคาบ ${period.number} แล้ว` : `เพิ่มคาบ ${period.number} แล้ว`;
+		const successMessage = isEditing ? `บันทึกเวลา${label}แล้ว` : `เพิ่ม${label}แล้ว`;
 		if (await toastStore.runAction(() => academicStore.savePeriod(period), successMessage)) {
 			isPeriodModalOpen = false;
 		}
@@ -58,15 +67,22 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeletePeriod() {
 		const period = periodToDelete;
-		if (period && (await toastStore.runAction(() => academicStore.deletePeriod(period.number), `ลบคาบ ${period.number} แล้ว`, `กำลังลบคาบ ${period.number}...`))) {
+		if (!period) {
+			return;
+		}
+		const label = formatPeriodLabel(period.number);
+		if (await toastStore.runAction(() => academicStore.deletePeriod(period.number), `ลบ${label}แล้ว`, `กำลังลบ${label}...`)) {
 			isDeleteModalOpen = false;
 		}
 	}
 </script>
 
-<PageHeader title="คาบเรียน" subtitle="เวลาเริ่ม–สิ้นสุดของแต่ละคาบ ใช้เหมือนกันทุกวัน · ครูจะเห็นคาบเหล่านี้ตอนเช็คชื่อ">
+<PageHeader title="คาบเรียน" subtitle="เวลาเริ่ม–สิ้นสุดของแต่ละคาบ (รวมคาบโฮมรูม) ใช้เหมือนกันทุกวัน · ครูจะเห็นคาบเหล่านี้ตอนเช็คชื่อ">
 	{#snippet actions()}
 		<a href="/admin/import?type=periods" class="btn-ghost"><FileSpreadsheet size={18} />นำเข้าจาก Excel</a>
+		{#if !hasHomeroom}
+			<button class="btn-ghost" onclick={openAddHomeroom}><Plus size={18} />เพิ่มโฮมรูม</button>
+		{/if}
 		<button class="btn-primary" onclick={openAddPeriod}><Plus size={18} />เพิ่มคาบ</button>
 	{/snippet}
 </PageHeader>
@@ -75,12 +91,13 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th w-24 max-sm:w-auto">คาบ</th><th class="th">เวลา</th><th class="th whitespace-nowrap max-sm:hidden">ความยาว</th><th class="th text-right">จัดการ</th></tr>
+				<tr><th class="th w-28 max-sm:w-auto">คาบ</th><th class="th">เวลา</th><th class="th whitespace-nowrap max-sm:hidden">ความยาว</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody>
 				{#each sortedPeriods as period, index (period.number)}
 					{@const previous = sortedPeriods[index - 1]}
 					{@const breakMinutes = previous ? toMinutes(period.start) - toMinutes(previous.end) : 0}
+					{@const periodLabel = formatPeriodLabel(period.number)}
 					{#if breakMinutes > 0}
 						<tr class="bg-page/70">
 							<td></td>
@@ -89,15 +106,25 @@
 					{/if}
 					<tr class="border-t border-line hover:bg-page/60">
 						<td class="td">
-							<span class="inline-flex size-10 items-center justify-center rounded-lg bg-brand-50 font-display text-[18px] font-semibold text-brand-700"
-								>{period.number}</span
-							>
+							<div class="flex items-center gap-2.5">
+								<span
+									class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg font-display font-semibold {isHomeroomPeriod(period.number)
+										? 'bg-mark-50 text-[14px] text-mark-700 ring-1 ring-mark-300'
+										: 'bg-brand-50 text-[18px] text-brand-700'}"
+									>{formatPeriodShortLabel(period.number)}</span
+								>
+								{#if isHomeroomPeriod(period.number)}
+									<span class="text-[15px] font-medium whitespace-nowrap text-ink max-sm:hidden">โฮมรูม</span>
+								{/if}
+							</div>
 						</td>
 						<td class="td">
 							<span class="mono text-[17px] font-medium whitespace-nowrap text-ink max-sm:text-[15px]"
 								>{period.start}<span class="max-sm:hidden">&nbsp;</span>–<span class="max-sm:hidden">&nbsp;</span>{period.end}</span
 							>
-							<span class="block text-[13px] text-ink-faint sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</span>
+							<span class="block text-[13px] text-ink-faint sm:hidden">
+								{#if isHomeroomPeriod(period.number)}โฮมรูม · {/if}{toMinutes(period.end) - toMinutes(period.start)} นาที
+							</span>
 						</td>
 						<td class="td whitespace-nowrap text-ink-soft max-sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
 						<td class="td">
@@ -106,14 +133,14 @@
 									type="button"
 									class="btn-row"
 									onclick={() => openEditPeriod(period)}
-									aria-label="แก้ไขคาบ {period.number}"
+									aria-label="แก้ไข{periodLabel}"
 								>
 									<Pencil size={15} /><span class="row-label">แก้ไข</span>
 								</button>
 								<button
 									type="button"
 									class="btn-row-danger"
-									aria-label="ลบคาบ {period.number}"
+									aria-label="ลบ{periodLabel}"
 									onclick={() => {
 										periodToDelete = period;
 										isDeleteModalOpen = true;
@@ -137,11 +164,14 @@
 	</div>
 </div>
 
-<Modal bind:open={isPeriodModalOpen} title={isEditing ? `แก้ไขเวลาคาบ ${periodForm.number}` : 'เพิ่มคาบ'}>
+<Modal bind:open={isPeriodModalOpen} title={isEditing ? `แก้ไขเวลา${formatPeriodLabel(periodForm.number)}` : isHomeroomPeriod(periodForm.number) ? 'เพิ่มโฮมรูม' : 'เพิ่มคาบ'}>
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
 			<label class="label" for="period-number">คาบที่</label>
-			<input id="period-number" class="input" type="number" min="1" max="20" disabled={isEditing} bind:value={periodForm.number} />
+			<input id="period-number" class="input" type="number" min="0" max="20" disabled={isEditing} bind:value={periodForm.number} />
+			{#if !isEditing}
+				<p class="mt-1 text-[12px] text-ink-faint">0 = โฮมรูม · 1–20 = คาบเรียน</p>
+			{/if}
 		</div>
 		<div>
 			<label class="label" for="period-start">เวลาเริ่ม</label>
@@ -159,9 +189,9 @@
 	{/snippet}
 </Modal>
 
-<Modal bind:open={isDeleteModalOpen} title="ลบคาบ {periodToDelete?.number ?? ''}">
+<Modal bind:open={isDeleteModalOpen} title="ลบ{periodToDelete ? formatPeriodLabel(periodToDelete.number) : ''}">
 	<p class="text-[15px] text-ink-soft">
-		ลบคาบ {periodToDelete?.number} ({periodToDelete?.start}–{periodToDelete?.end}) ออกจากตารางเวลา? ครูจะเลือกคาบนี้ไม่ได้อีก แต่การเช็คชื่อที่บันทึกไว้แล้วยังอยู่ครบ
+		ลบ{periodToDelete ? formatPeriodLabel(periodToDelete.number) : ''} ({periodToDelete?.start}–{periodToDelete?.end}) ออกจากตารางเวลา? ครูจะเลือกคาบนี้ไม่ได้อีก แต่การเช็คชื่อที่บันทึกไว้แล้วยังอยู่ครบ
 	</p>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>

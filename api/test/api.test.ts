@@ -293,3 +293,24 @@ describe('overview by week', () => {
 		expect((await call('GET', `/public/overview?${range}&group=month`)).status).toBe(400);
 	});
 });
+
+describe('homeroom period', () => {
+	test('allows saving homeroom (period 0) without a subject code and logs it as โฮมรูม', async () => {
+		const periods = (await call('GET', '/periods')).data;
+		expect(periods.some((period: { number: number }) => period.number === 0)).toBe(true);
+
+		const remainingStudents = await prisma.student.findMany({ where: { classroomId }, select: { id: true } });
+		const homeroomRecords = Object.fromEntries(remainingStudents.map((student) => [student.id, 'present']));
+		const saved = await call('PUT', '/attendance', {
+			token: homeroomToken,
+			body: { classroomId, date: MONDAY, period: 0, subjectCode: '', records: homeroomRecords }
+		});
+		expect(saved.status).toBe(200);
+		expect(saved.data.period).toBe(0);
+		expect(saved.data.subjectCode).toBe('HOMEROOM');
+
+		const latestCreateLog = (await logsOf('attendance.create')).at(-1);
+		expect(latestCreateLog?.summary).toContain('ม.1/1 โฮมรูม');
+		expect(latestCreateLog?.summary).not.toContain('วิชา HOMEROOM');
+	});
+});

@@ -4,6 +4,7 @@
 	import { apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { formatPeriodLabel, formatSessionSubject, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { addDaysToDateKey, formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
@@ -83,6 +84,64 @@
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	const getClassroomsInGrade = (grade: number) =>
 		rosterStore.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
+
+	type CheckedSession = PublicOverview['checkedOnDate'][number];
+	type PeriodSpanCell = {
+		startPeriod: (typeof sortedPeriods)[number];
+		endPeriod: (typeof sortedPeriods)[number];
+		span: number;
+		session?: CheckedSession;
+		isOverdue: boolean;
+	};
+
+	function isSameConsecutiveClass(first: CheckedSession, second: CheckedSession) {
+		return first.subjectCode.toUpperCase() === second.subjectCode.toUpperCase() && first.recordedBy === second.recordedBy;
+	}
+
+	/** Group consecutive periods with the same subject & teacher into one continuous rectangle. */
+	function buildPeriodCells(classroomId: string): PeriodSpanCell[] {
+		const sessions = sessionsByRoom.get(classroomId);
+		const cells: PeriodSpanCell[] = [];
+		let index = 0;
+
+		while (index < sortedPeriods.length) {
+			const startPeriod = sortedPeriods[index]!;
+			const session = sessions?.get(startPeriod.number);
+
+			if (session) {
+				let endIndex = index;
+				if (!isHomeroomPeriod(startPeriod.number)) {
+					while (endIndex + 1 < sortedPeriods.length) {
+						const nextPeriod = sortedPeriods[endIndex + 1]!;
+						const nextSession = sessions?.get(nextPeriod.number);
+						if (isHomeroomPeriod(nextPeriod.number) || !nextSession || !isSameConsecutiveClass(session, nextSession)) {
+							break;
+						}
+						endIndex++;
+					}
+				}
+				cells.push({
+					startPeriod,
+					endPeriod: sortedPeriods[endIndex]!,
+					span: endIndex - index + 1,
+					session,
+					isOverdue: false
+				});
+				index = endIndex + 1;
+			} else {
+				const isOverdue = duePeriodNumbers.includes(startPeriod.number) && startPeriod.number !== currentPeriodNumber;
+				cells.push({
+					startPeriod,
+					endPeriod: startPeriod,
+					span: 1,
+					isOverdue
+				});
+				index++;
+			}
+		}
+
+		return cells;
+	}
 </script>
 
 {#if !overview && !loadError}
@@ -113,13 +172,13 @@
 		<p class="m-5 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{loadError}</p>
 	{:else}
 		<div class="relative overflow-x-auto">
-			<table class="w-full min-w-[640px] border-collapse">
+			<table class="w-full min-w-[700px] border-collapse">
 				<thead>
 					<tr>
 						<th class="th w-36">ห้อง</th>
 						{#each sortedPeriods as period (period.number)}
 							<th class="th px-1 text-center {period.number === currentPeriodNumber ? 'text-mark-700' : ''}">
-								<span class="block">คาบ {period.number}</span>
+								<span class="block whitespace-nowrap">{formatPeriodLabel(period.number)}</span>
 								<span class="mono block text-[12px] font-normal text-ink-faint">{period.start}</span>
 							</th>
 						{/each}
@@ -133,23 +192,38 @@
 						{#if classrooms.length}
 							<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
 							{#each classrooms as classroom (classroom.id)}
-								{@const sessions = sessionsByRoom.get(classroom.id)}
 								<tr class="border-t border-line">
 									<td class="px-4 py-2">
 										<a href="/report/room/{classroom.id}?date={boardDate}" class="font-display text-[17px] font-semibold text-ink hover:text-brand-700">{classroom.name}</a>
 									</td>
-									{#each sortedPeriods as period (period.number)}
-										{@const session = sessions?.get(period.number)}
-										{@const isOverdue = !session && duePeriodNumbers.includes(period.number) && period.number !== currentPeriodNumber}
-										<td class="px-1 py-2 text-center">
+									{#each buildPeriodCells(classroom.id) as cell (cell.startPeriod.number)}
+										{@const isHomeroomCell = isHomeroomPeriod(cell.startPeriod.number)}
+										{@const periodRangeLabel =
+											cell.span > 1
+												? `คาบ ${cell.startPeriod.number}–${cell.endPeriod.number} (${cell.startPeriod.start}–${cell.endPeriod.end})`
+												: formatPeriodLabel(cell.startPeriod.number)}
+										{@const sessionDisplay = cell.session ? formatSessionSubject(cell.startPeriod.number, cell.session.subjectCode) : ''}
+										<td colspan={cell.span} class="px-1.5 py-2 text-center">
 											<span
-												class="mx-auto flex h-9 max-w-20 items-center justify-center rounded-md text-[13px] font-medium
-												{session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
-												title={session
-													? `คาบ ${period.number} · ${session.subjectCode}${session.recordedBy ? ` · ครู${session.recordedBy}` : ''}`
-													: `คาบ ${period.number} · ยังไม่เช็คชื่อ`}
+												class="flex h-9 w-full items-center justify-center gap-1.5 rounded-md px-2 text-[13px] font-medium
+												{cell.session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : cell.isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
+												title={cell.session
+													? isHomeroomCell
+														? `โฮมรูม (${cell.startPeriod.start}–${cell.startPeriod.end})${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
+														: `${periodRangeLabel} · ${cell.session.subjectCode}${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
+													: `${formatPeriodLabel(cell.startPeriod.number)} · ยังไม่เช็คชื่อ`}
 											>
-												{#if session}<span class="truncate px-1">{session.subjectCode}</span>{:else}<span aria-hidden="true">–</span><span class="sr-only">{isOverdue ? 'ยังไม่เช็ค' : 'ยังไม่ถึงเวลา'}</span>{/if}
+												{#if cell.session}
+													<span class="truncate">{sessionDisplay}</span>
+													{#if cell.span > 1}
+														<span class="shrink-0 rounded bg-present/20 px-1.5 py-0.5 text-[11px] font-semibold text-present-ink">
+															{cell.span} คาบ
+														</span>
+													{/if}
+												{:else}
+													<span aria-hidden="true">–</span>
+													<span class="sr-only">{cell.isOverdue ? 'ยังไม่เช็ค' : 'ยังไม่ถึงเวลา'}</span>
+												{/if}
 											</span>
 										</td>
 									{/each}

@@ -3,7 +3,7 @@
 	import { rosterStore } from '#lib/stores/roster.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
-	import { STATUS, countStatuses, getAttendanceRate } from '#lib/utils/attendance.js';
+	import { STATUS, countStatuses, formatPeriodLabel, getAttendanceRate, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
@@ -12,7 +12,7 @@
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
-	const currentPeriod = currentPeriodNumber ? academicStore.getPeriod(currentPeriodNumber) : null;
+	const currentPeriod = currentPeriodNumber !== undefined ? academicStore.getPeriod(currentPeriodNumber) : null;
 
 	// Today's aggregate attendance across all checked sessions
 	const todayStatuses = $derived(attendanceStore.sessions.flatMap((session) => Object.values(session.records)));
@@ -58,7 +58,7 @@
 
 <PageHeader
 	title="ภาพรวมระบบ"
-	subtitle={currentPeriod ? `${formatThaiDate(TODAY)} · คาบ ${currentPeriod.number} (${currentPeriod.start}–${currentPeriod.end})` : formatThaiDate(TODAY)}
+	subtitle={currentPeriod ? `${formatThaiDate(TODAY)} · ${formatPeriodLabel(currentPeriod.number)} (${currentPeriod.start}–${currentPeriod.end})` : formatThaiDate(TODAY)}
 >
 	{#snippet actions()}
 		<a href="/search" class="btn-ghost"><ExternalLink size={16} />รายงานสาธารณะ</a>
@@ -165,8 +165,10 @@
 							<span class="mono shrink-0 rounded-md bg-page px-2 py-1 text-[13px] font-medium text-ink-soft">{formatTime(item.session.updatedAt)}</span>
 							<div class="min-w-0">
 								<p class="truncate text-[15px] font-medium text-ink">
-									ห้อง {item.classroom?.name ?? '—'} · คาบ {item.session.period}
-									<span class="mono ml-1 text-ink-soft">{item.session.subjectCode}</span>
+									ห้อง {item.classroom?.name ?? '—'} · {formatPeriodLabel(item.session.period)}
+									{#if !isHomeroomPeriod(item.session.period)}
+										<span class="mono ml-1 text-ink-soft">{item.session.subjectCode}</span>
+									{/if}
 								</p>
 								<p class="text-[13px] text-ink-faint">โดย {item.session.recordedBy ?? '—'}</p>
 							</div>

@@ -2,7 +2,7 @@ import { Prisma, type AttendanceStatus } from '../../generated/prisma/client';
 import { prisma, toDbDate } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
-import { formatThaiDate, studentFullName } from '../../shared/format';
+import { formatPeriodLabel, formatThaiDate, HOMEROOM_PERIOD, HOMEROOM_SUBJECT_CODE, studentFullName } from '../../shared/format';
 import { sessionInclude, toApiStatus, toDbStatus, toSessionDto } from '../../shared/mappers';
 import { normalizeSubjectCode } from '../../shared/schemas';
 import type { SaveAttendanceInput } from './model';
@@ -26,12 +26,14 @@ export abstract class AttendanceService {
 		if (weekday === 0 || weekday === 6) {
 			throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
 		}
-		const subjectCode = normalizeSubjectCode(body.subjectCode);
+		const isHomeroom = body.period === HOMEROOM_PERIOD;
+		const normalizedSubjectCode = normalizeSubjectCode(body.subjectCode);
+		const subjectCode = isHomeroom ? normalizedSubjectCode || HOMEROOM_SUBJECT_CODE : normalizedSubjectCode;
 		if (!subjectCode) {
 			throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
 		}
 		if (!(await prisma.period.count({ where: { number: body.period } }))) {
-			throw new HttpError(400, `ไม่มีคาบ ${body.period} ในตารางเวลา`);
+			throw new HttpError(400, `ไม่มี${formatPeriodLabel(body.period)}ในตารางเวลา`);
 		}
 		const classroom = await prisma.classroom.findUnique({ where: { id: body.classroomId }, select: { id: true, name: true } });
 		if (!classroom) {
@@ -101,16 +103,20 @@ export abstract class AttendanceService {
 				data: [...newStatusById].map(([studentId, status]) => ({ sessionId, studentId, status }))
 			});
 
-			const where = `${classroom.name} คาบ ${body.period} วันที่ ${formatThaiDate(date)}`;
+			const periodLabel = formatPeriodLabel(body.period);
+			const where = `${classroom.name} ${periodLabel} วันที่ ${formatThaiDate(date)}`;
+			const subjectSummary = body.period === HOMEROOM_PERIOD ? '' : ` วิชา ${subjectCode}`;
 			if (!existing) {
 				const counts = { PRESENT: 0, LATE: 0, ABSENT: 0, LEAVE: 0 } as Record<AttendanceStatus, number>;
-				for (const status of newStatusById.values()) counts[status]++;
+				for (const status of newStatusById.values()) {
+					counts[status]++;
+				}
 				const countText = (Object.keys(counts) as AttendanceStatus[]).map((status) => `${STATUS_WORDS[status]} ${counts[status]}`).join(' · ');
 				await writeAuditLog(
 					teacher,
 					{
 						action: 'attendance.create',
-						summary: `เช็คชื่อ ${where} วิชา ${subjectCode} — ${countText}`,
+						summary: `เช็คชื่อ ${where}${subjectSummary} — ${countText}`,
 						classroomId: classroom.id,
 						details: {
 							date: body.date,

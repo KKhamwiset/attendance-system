@@ -408,9 +408,10 @@ export function parsePeriods(sheet: Sheet, existingPeriods: { number: number }[]
 		const line = rowIndex + 1;
 		const errors: string[] = [];
 		const numberText = toText(rowCells[columns.number]);
-		const number = Number.parseInt(numberText, 10);
-		if (!Number.isInteger(number) || number < 1 || number > 20) {
-			errors.push(`คาบ "${numberText}" ไม่ถูกต้อง (1–20)`);
+		const normalizedNumberText = numberText.toLowerCase().replace(/\s+/g, '');
+		const number = ['โฮมรูม', 'homeroom', 'hr'].includes(normalizedNumberText) ? 0 : Number.parseInt(numberText, 10);
+		if (!Number.isInteger(number) || number < 0 || number > 20) {
+			errors.push(`คาบ "${numberText}" ไม่ถูกต้อง (0 = โฮมรูม หรือ 1–20)`);
 		} else if (firstLineByNumber.has(number)) {
 			errors.push(`คาบซ้ำกับแถว ${firstLineByNumber.get(number)}`);
 		} else {
@@ -431,10 +432,12 @@ export function parsePeriods(sheet: Sheet, existingPeriods: { number: number }[]
 	}
 	// Overlaps between valid rows in the file (the server also checks against periods not in the file).
 	const validRows = rows.filter((row) => !row.errors.length).sort((first, second) => first.start.localeCompare(second.start));
-	for (let index = 1; index < validRows.length; index++)
+	for (let index = 1; index < validRows.length; index++) {
 		if (validRows[index]!.start < validRows[index - 1]!.end) {
-			validRows[index]!.errors.push(`เวลาทับกับคาบ ${validRows[index - 1]!.number}`);
+			const previousLabel = validRows[index - 1]!.number === 0 ? 'โฮมรูม' : `คาบ ${validRows[index - 1]!.number}`;
+			validRows[index]!.errors.push(`เวลาทับกับ${previousLabel}`);
 			validRows[index]!.status = 'error';
 		}
+	}
 	return { rows, error: rows.length ? undefined : 'ไม่มีข้อมูลคาบใต้หัวตาราง' };
 }

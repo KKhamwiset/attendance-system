@@ -5,7 +5,7 @@
 // Production's first admin comes from seed-if-empty.ts (ADMIN_EMAIL / ADMIN_PASSWORD) instead.
 import type { AttendanceStatus } from '../src/generated/prisma/client';
 import { prisma, toDbDate } from '../src/shared/db';
-import { formatThaiDate, studentFullName } from '../src/shared/format';
+import { formatPeriodLabel, formatThaiDate, HOMEROOM_PERIOD, HOMEROOM_SUBJECT_CODE, studentFullName } from '../src/shared/format';
 
 if (process.env.NODE_ENV === 'production') {
 	console.error('seed.ts wipes the database and loads demo data with known passwords — it does not run with NODE_ENV=production.');
@@ -22,6 +22,7 @@ let randomState = 42;
 const random = () => ((randomState = (randomState * 16807) % 2147483647) - 1) / 2147483646;
 
 const DEFAULT_PERIODS = [
+	{ number: 0, start: '08:00', end: '08:30' },
 	{ number: 1, start: '08:30', end: '09:20' },
 	{ number: 2, start: '09:20', end: '10:10' },
 	{ number: 3, start: '10:20', end: '11:10' },
@@ -30,6 +31,7 @@ const DEFAULT_PERIODS = [
 	{ number: 6, start: '13:50', end: '14:40' },
 	{ number: 7, start: '14:40', end: '15:30' }
 ];
+const REGULAR_PERIODS = DEFAULT_PERIODS.filter((period) => period.number > HOMEROOM_PERIOD);
 
 const TEACHERS = [
 	{ key: 't1', name: 'สมศรี ใจดี', subject: 'คณิตศาสตร์', codePrefix: 'ค' },
@@ -269,6 +271,8 @@ async function main() {
 		room: string;
 		absentBias: number;
 		todayPeriods: number;
+		homeroomTeacherId: string;
+		homeroomTeacherName: string;
 		students: { id: string; number: number; prefix: string; firstName: string; lastName: string }[];
 		slotByDayPeriod: Map<string, { teacherId: string; teacherName: string; subjectCode: string }>;
 	}[] = [];
@@ -310,7 +314,7 @@ async function main() {
 		const slots = [];
 		const slotByDayPeriod = new Map<string, { teacherId: string; teacherName: string; subjectCode: string }>();
 		for (let day = 1; day <= 5; day++) {
-			for (const period of DEFAULT_PERIODS) {
+			for (const period of REGULAR_PERIODS) {
 				if ((period.number + day + classIndex) % 7 === 0) {
 					continue;
 				}
@@ -340,6 +344,8 @@ async function main() {
 		}
 		await prisma.scheduleSlot.createMany({ data: slots });
 
+		const primaryHomeroomKey = classSeed.homeroom[0];
+		const primaryHomeroomTeacher = teachers.find((teacher) => teacher.key === primaryHomeroomKey) ?? teachers[0]!;
 		seededClassrooms.push({
 			id: classroom.id,
 			name: classSeed.name,
@@ -347,6 +353,8 @@ async function main() {
 			room: classSeed.room,
 			absentBias: classSeed.absentBias,
 			todayPeriods: classSeed.todayPeriods,
+			homeroomTeacherId: primaryHomeroomTeacher.id,
+			homeroomTeacherName: primaryHomeroomTeacher.name,
 			students: createdStudents,
 			slotByDayPeriod
 		});
@@ -375,19 +383,58 @@ async function main() {
 		const isToday = dateKey === latestDayKey;
 
 		for (const [classIndex, classroom] of seededClassrooms.entries()) {
-			const maxPeriods = isToday ? classroom.todayPeriods : DEFAULT_PERIODS.length;
+			const maxPeriods = isToday ? classroom.todayPeriods : REGULAR_PERIODS.length;
+			// Morning Homeroom check-in (period 0) recorded by the homeroom teacher.
+			if (!isToday || classroom.todayPeriods > 0) {
+				sessionPlans.push({
+					classroom,
+					dateKey,
+					date,
+					period: HOMEROOM_PERIOD,
+					subjectCode: HOMEROOM_SUBJECT_CODE,
+					teacherId: classroom.homeroomTeacherId,
+					teacherName: classroom.homeroomTeacherName
+				});
+			}
+
+			let previousPlan: (typeof sessionPlans)[number] | null = null;
 			for (let period = 1; period <= maxPeriods; period++) {
 				// Leave an occasional unchecked period on past days for realism.
 				if (!isToday && (classIndex + period + weekday) % 11 === 0) {
+					previousPlan = null;
 					continue;
 				}
+
+				// Make realistic double-period classes (same subject + same teacher across 2 consecutive periods).
+				const isConsecutiveDouble =
+					previousPlan !== null &&
+					previousPlan.period === period - 1 &&
+					((classIndex % 2 === 0 && (period === 2 || period === 6)) || (classIndex % 3 === 1 && period === 4));
+
+				if (isConsecutiveDouble && previousPlan) {
+					const plan = {
+						classroom,
+						dateKey,
+						date,
+						period,
+						subjectCode: previousPlan.subjectCode,
+						teacherId: previousPlan.teacherId,
+						teacherName: previousPlan.teacherName
+					};
+					sessionPlans.push(plan);
+					previousPlan = null;
+					continue;
+				}
+
 				const slot = classroom.slotByDayPeriod.get(`${weekday}:${period}`);
 				const fallbackTeacher = teachers[(classIndex + period) % teachers.length]!;
 				const teacherId = slot?.teacherId ?? fallbackTeacher.id;
 				const teacherName = slot?.teacherName ?? fallbackTeacher.name;
 				const subjectCode = slot?.subjectCode ?? subjectCodeFor(classroom.grade, fallbackTeacher.codePrefix);
 
-				sessionPlans.push({ classroom, dateKey, date, period, subjectCode, teacherId, teacherName });
+				const plan = { classroom, dateKey, date, period, subjectCode, teacherId, teacherName };
+				sessionPlans.push(plan);
+				previousPlan = plan;
 			}
 		}
 	}
@@ -425,7 +472,7 @@ async function main() {
 
 		for (const student of plan.classroom.students) {
 			const isHighRiskStudent = student.number === 3 || student.number === 11;
-			const status = pickAttendanceStatus(plan.classroom.absentBias, plan.period === 1, isHighRiskStudent);
+			const status = pickAttendanceStatus(plan.classroom.absentBias, plan.period <= 1, isHighRiskStudent);
 			counts[status]++;
 			attendanceRows.push({ sessionId: session.id, studentId: student.id, status });
 			if (status !== 'PRESENT') {
@@ -438,18 +485,19 @@ async function main() {
 		}
 
 		// Record audit logs for today's sessions so /admin/logs shows realistic recent activity.
-		if (plan.dateKey === latestDayKey && plan.period <= 3) {
+		if (plan.dateKey === latestDayKey && plan.period <= 2) {
 			const countText = (Object.keys(counts) as AttendanceStatus[])
 				.map((status) => `${STATUS_WORDS[status]} ${counts[status]}`)
 				.join(' · ');
-			const where = `${plan.classroom.name} คาบ ${plan.period} วันที่ ${formatThaiDate(plan.date)}`;
+			const where = `${plan.classroom.name} ${formatPeriodLabel(plan.period)} วันที่ ${formatThaiDate(plan.date)}`;
+			const subjectSummary = plan.period === HOMEROOM_PERIOD ? '' : ` วิชา ${plan.subjectCode}`;
 			auditLogRows.push({
 				createdAt: new Date(baseTimestamp - (sessionPlans.length - index) * 60_000),
 				actorRole: 'TEACHER',
 				actorId: plan.teacherId,
 				actorName: plan.teacherName,
 				action: 'attendance.create',
-				summary: `เช็คชื่อ ${where} วิชา ${plan.subjectCode} — ${countText}`,
+				summary: `เช็คชื่อ ${where}${subjectSummary} — ${countText}`,
 				classroomId: plan.classroom.id,
 				details: {
 					date: plan.dateKey,

@@ -1,4 +1,5 @@
 import type { PeriodImportRow, StudentImportRow, SubjectImportRow } from '#lib/utils/room-excel-import.js';
+import { formatPeriodLabel } from '#lib/utils/attendance.js';
 
 export type ImportKind = 'classrooms' | 'subjects' | 'periods';
 
@@ -54,7 +55,7 @@ export function buildSkippedItems(rows: PreviewRow[]): SkippedImportItem[] {
 			if ('start' in row) {
 				return {
 					line: row.line,
-					group: Number.isNaN(row.number) ? 'ไม่ระบุคาบ' : `คาบ ${row.number}`,
+					group: Number.isNaN(row.number) ? 'ไม่ระบุคาบ' : formatPeriodLabel(row.number),
 					code: `${row.start || '—'}–${row.end || '—'}`,
 					label: 'คาบเรียน',
 					reasons: row.errors
@@ -197,6 +198,7 @@ export async function downloadImportTemplate(
 		const examplePeriods = periods.length
 			? periods
 			: [
+					{ number: 0, start: '08:00', end: '08:30' },
 					{ number: 1, start: '08:30', end: '09:20' },
 					{ number: 2, start: '09:20', end: '10:10' }
 				];

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ArrowRightLeft, Check, CircleAlert, Plus } from '@lucide/svelte';
+	import { formatPeriodLabel } from '#lib/utils/attendance.js';
 	import { STATUS_CHIP_CLASS, STATUS_LABEL, type ImportKind, type PreviewRow } from './import-shared.js';
 
 	let {
@@ -77,7 +78,7 @@
 						<td class="td mono">{row.code || '—'}</td>
 						<td class="td min-w-48">{row.prefix}{row.firstName} {row.lastName}</td>
 					{:else if 'start' in row}
-						<td class="td mono">{Number.isNaN(row.number) ? '—' : row.number}</td>
+						<td class="td mono">{Number.isNaN(row.number) ? '—' : formatPeriodLabel(row.number)}</td>
 						<td class="td mono">{row.start || '—'}</td>
 						<td class="td mono">{row.end || '—'}</td>
 					{:else}

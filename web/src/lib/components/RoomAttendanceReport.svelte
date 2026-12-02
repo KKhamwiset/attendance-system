@@ -3,7 +3,7 @@
 	import type { ClassroomReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
-	import { STATUS, STATUS_CELL_CLASS, getFullName } from '#lib/utils/attendance.js';
+	import { STATUS, STATUS_CELL_CLASS, formatPeriodLabel, getFullName, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
@@ -133,9 +133,14 @@
 							{#each academicStore.periods as period}
 								{@const session = sessionByPeriod.get(period.number)}
 								<th class="th text-center align-top whitespace-nowrap">
-									<span class="block text-ink-soft">คาบ {period.number}</span>
+									<span class="block text-ink-soft">{formatPeriodLabel(period.number)}</span>
 									{#if session}
-										<span class="mono block font-normal text-ink-soft" title="เช็คโดย {session.recordedBy ?? '—'}">{session.subjectCode}</span>
+										<span
+											class="{isHomeroomPeriod(period.number) ? '' : 'mono'} block font-normal text-ink-soft"
+											title="เช็คโดย {session.recordedBy ?? '—'}"
+										>
+											{isHomeroomPeriod(period.number) ? 'เช็คแล้ว' : session.subjectCode}
+										</span>
 									{:else}
 										<span class="block font-normal text-ink-faint">ยังไม่เช็ค</span>
 									{/if}
@@ -184,7 +189,7 @@
 		</section>
 		{#if report.sessions.length}
 			<p class="mt-2 text-[14px] text-ink-faint">
-				ผู้เช็คชื่อ: {report.sessions.map((session) => `คาบ ${session.period} ${session.recordedBy ?? '—'}`).join(' · ')}
+				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
 		{/if}
 	</div>

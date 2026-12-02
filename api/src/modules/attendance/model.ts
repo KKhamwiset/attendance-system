@@ -6,7 +6,7 @@ export const AttendanceModel = {
 	saveBody: t.Object({
 		classroomId: t.String(),
 		date: DateSchema,
-		period: t.Integer({ minimum: 1, maximum: 20 }),
+		period: t.Integer({ minimum: 0, maximum: 20 }),
 		subjectCode: t.String({ maxLength: 20 }),
 		records: t.Record(t.String(), StatusSchema)
 	})

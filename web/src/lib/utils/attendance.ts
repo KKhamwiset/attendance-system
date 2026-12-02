@@ -18,6 +18,32 @@ export const STATUS_CELL_CLASS: Record<Status, string> = {
 /** Teacher PIN length (must match PIN_PATTERN in api/src/shared/auth.ts). */
 export const PIN_LENGTH = 4;
 
+export const HOMEROOM_PERIOD = 0;
+export const HOMEROOM_SUBJECT_CODE = 'HOMEROOM';
+
+export const isHomeroomPeriod = (periodNumber: number) => periodNumber === HOMEROOM_PERIOD;
+
+export function formatPeriodLabel(periodNumber: number) {
+	if (isHomeroomPeriod(periodNumber)) {
+		return 'โฮมรูม';
+	}
+	return `คาบ ${periodNumber}`;
+}
+
+export function formatPeriodShortLabel(periodNumber: number) {
+	if (isHomeroomPeriod(periodNumber)) {
+		return 'HR';
+	}
+	return String(periodNumber);
+}
+
+export function formatSessionSubject(periodNumber: number, subjectCode: string) {
+	if (isHomeroomPeriod(periodNumber) || subjectCode.toUpperCase() === HOMEROOM_SUBJECT_CODE) {
+		return 'โฮมรูม';
+	}
+	return subjectCode;
+}
+
 /** Same normalisation as the API: no spaces, Latin letters upper-cased. */
 export const normalizeSubjectCode = (code: string) => code.replace(/\s+/g, '').toUpperCase();
 

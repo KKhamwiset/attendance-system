@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Header date: a small calendar leaf, the full Thai date, and where the school day is right now (live).
 	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { formatPeriodLabel } from '#lib/utils/attendance.js';
 	import { TODAY, toDateKey } from '#lib/utils/date.js';
 
 	let now = $state(new Date());
@@ -22,13 +23,17 @@
 		const time = now.toTimeString().slice(0, 5);
 		const running = sortedPeriods.find((period) => time >= period.start && time < period.end);
 		if (running) {
-			return { tone: 'live', text: `คาบ ${running.number} · ถึง ${running.end}` } as const;
+			return { tone: 'live', text: `${formatPeriodLabel(running.number)} · ถึง ${running.end}` } as const;
 		}
 		const next = sortedPeriods.find((period) => time < period.start);
 		if (!next) {
 			return { tone: 'quiet', text: sortedPeriods.length ? 'เลิกเรียนแล้ว' : 'ยังไม่ได้ตั้งคาบเรียน' } as const;
 		}
-		return { tone: 'quiet', text: next === sortedPeriods[0] ? `ก่อนเข้าเรียน · คาบ 1 เริ่ม ${next.start}` : `พัก · คาบ ${next.number} เริ่ม ${next.start}` } as const;
+		const nextLabel = formatPeriodLabel(next.number);
+		return {
+			tone: 'quiet',
+			text: next === sortedPeriods[0] ? `ก่อนเข้าเรียน · ${nextLabel} เริ่ม ${next.start}` : `พัก · ${nextLabel} เริ่ม ${next.start}`
+		} as const;
 	});
 </script>
 

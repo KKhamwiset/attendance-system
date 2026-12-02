@@ -6,11 +6,18 @@
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import { STATUS, getFullName } from '#lib/utils/attendance.js';
+	import {
+		HOMEROOM_SUBJECT_CODE,
+		STATUS,
+		formatPeriodLabel,
+		formatPeriodShortLabel,
+		getFullName,
+		isHomeroomPeriod
+	} from '#lib/utils/attendance.js';
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
-	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users } from '@lucide/svelte';
+	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2 } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -29,23 +36,47 @@
 	// Default period (no ?period): the one running now, else the first not yet checked. Picked once so saving doesn't jump.
 	const defaultPeriodNumber = (() => {
 		const roomFromUrl = page.url.searchParams.get('room') ?? '';
-		return currentPeriodNumber ?? academicStore.periods.find((period) => !attendanceStore.getSession(roomFromUrl, period.number))?.number ?? 1;
+		return (
+			currentPeriodNumber ??
+			academicStore.periods.find((period) => !attendanceStore.getSession(roomFromUrl, period.number))?.number ??
+			academicStore.periods[0]?.number ??
+			1
+		);
 	})();
-	const selectedPeriodNumber = $derived(Number(page.url.searchParams.get('period')) || defaultPeriodNumber);
+	const selectedPeriodNumber = $derived.by(() => {
+		const rawPeriod = page.url.searchParams.get('period');
+		if (rawPeriod !== null && rawPeriod !== '') {
+			const parsed = Number(rawPeriod);
+			if (Number.isInteger(parsed)) {
+				return parsed;
+			}
+		}
+		return defaultPeriodNumber;
+	});
+	const isHomeroom = $derived(isHomeroomPeriod(selectedPeriodNumber));
+	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.number - second.number));
+	const selectedPeriodIndex = $derived(sortedPeriods.findIndex((period) => period.number === selectedPeriodNumber));
+	const selectedPeriod = $derived(selectedPeriodIndex >= 0 ? sortedPeriods[selectedPeriodIndex] : academicStore.getPeriod(selectedPeriodNumber));
+	const nextPeriod = $derived(!isHomeroom && selectedPeriodIndex >= 0 ? sortedPeriods[selectedPeriodIndex + 1] : undefined);
 	const savedSession = $derived(classroom ? attendanceStore.getSession(classroom.id, selectedPeriodNumber) : undefined);
+	const nextSavedSession = $derived(classroom && nextPeriod ? attendanceStore.getSession(classroom.id, nextPeriod.number) : undefined);
 
 	let statusByStudentId = $state<Record<string, Status>>({});
 	let subjectCode = $state('');
 	let hasUnsavedChanges = $state(false);
+	let isDoublePeriod = $state(false);
 
 	// Load the saved session (or default everyone to present) whenever room/period changes.
 	$effect(() => {
 		const savedStatuses = savedSession?.records ?? {};
 		const nextStatuses: Record<string, Status> = {};
-		for (const student of roster) nextStatuses[student.id] = savedStatuses[student.id] ?? 'present';
+		for (const student of roster) {
+			nextStatuses[student.id] = savedStatuses[student.id] ?? 'present';
+		}
 		statusByStudentId = nextStatuses;
-		subjectCode = savedSession?.subjectCode ?? '';
+		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
 		hasUnsavedChanges = false;
+		isDoublePeriod = false;
 	});
 
 	const statusCounts = $derived.by(() => {
@@ -90,18 +121,30 @@
 		if (!classroom) {
 			return;
 		}
-		if (!subjectCode.trim()) {
+		const effectiveSubjectCode = isHomeroom ? HOMEROOM_SUBJECT_CODE : subjectCode.trim();
+		if (!effectiveSubjectCode) {
 			return toastStore.show('กรุณากรอกรหัสวิชา', 'error');
 		}
 		const classroomToSave = classroom;
 		const periodNumber = selectedPeriodNumber;
+		const pairedNextPeriod = isDoublePeriod && !isHomeroom ? nextPeriod : undefined;
+		const snapshotRecords = $state.snapshot(statusByStudentId);
+		const periodLabel = pairedNextPeriod ? `คาบ ${periodNumber}–${pairedNextPeriod.number}` : formatPeriodLabel(periodNumber);
+
 		isSaving = true;
 		const isSaved = await toastStore.runAction(
-			() => attendanceStore.saveSession(classroomToSave.id, periodNumber, subjectCode, $state.snapshot(statusByStudentId)),
-			`บันทึกการเช็คชื่อ ${classroomToSave.name} คาบ ${periodNumber} แล้ว`
+			async () => {
+				await attendanceStore.saveSession(classroomToSave.id, periodNumber, effectiveSubjectCode, snapshotRecords);
+				if (pairedNextPeriod) {
+					await attendanceStore.saveSession(classroomToSave.id, pairedNextPeriod.number, effectiveSubjectCode, snapshotRecords);
+				}
+			},
+			`บันทึกการเช็คชื่อ ${classroomToSave.name} ${periodLabel} แล้ว`,
+			`กำลังบันทึกการเช็คชื่อ ${periodLabel}...`
 		);
 		if (isSaved) {
 			hasUnsavedChanges = false;
+			isDoublePeriod = false;
 		}
 		isSaving = false;
 	}
@@ -141,26 +184,31 @@
 					<p class="label">คาบ</p>
 					<!-- on phones the strip runs edge to edge so seven periods still get thumb-sized buttons -->
 					<div
-						class="grid grid-cols-7 overflow-hidden rounded-lg border border-line-strong max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0"
+						class="grid overflow-hidden rounded-lg border border-line-strong max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0"
+						style="grid-template-columns: repeat({Math.max(1, sortedPeriods.length)}, minmax(0, 1fr))"
 						role="radiogroup"
 						aria-label="เลือกคาบ"
 					>
-						{#each academicStore.periods as period, index}
+						{#each sortedPeriods as period, index}
 							{@const isChecked = !!attendanceStore.getSession(classroom.id, period.number)}
 							{@const isSelected = period.number === selectedPeriodNumber}
+							{@const isPairedNext = isDoublePeriod && nextPeriod?.number === period.number}
+							{@const isHighlighted = isSelected || isPairedNext}
 							<button
 								role="radio"
 								aria-checked={isSelected}
 								onclick={() => selectPeriod(period.number)}
-								title="{period.start}–{period.end}"
-								class="relative h-11 text-center transition-colors {index > 0 ? 'border-l border-line-strong' : ''} {isSelected
-									? 'bg-brand-600 text-white'
-									: 'bg-white text-ink-soft hover:bg-page'}"
+								title="{formatPeriodLabel(period.number)} ({period.start}–{period.end})"
+								class="relative h-11 text-center transition-colors {index > 0 && !isPairedNext ? 'border-l border-line-strong' : ''} {isPairedNext
+									? 'border-l border-white/20 bg-brand-600 text-white'
+									: isSelected
+										? 'bg-brand-600 text-white'
+										: 'bg-white text-ink-soft hover:bg-page'}"
 							>
-								<span class="block text-[15px] font-semibold">{period.number}</span>
-								<span class="mono block text-[12px] {isSelected ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
+								<span class="block text-[15px] font-semibold">{formatPeriodShortLabel(period.number)}</span>
+								<span class="mono block text-[12px] {isHighlighted ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
 								{#if isChecked}<span
-										class="absolute top-1 right-1 size-1.5 rounded-full {isSelected ? 'bg-white' : 'bg-present'}"
+										class="absolute top-1 right-1 size-1.5 rounded-full {isHighlighted ? 'bg-white' : 'bg-present'}"
 										aria-label="เช็คแล้ว"
 									></span>{/if}
 								{#if period.number === currentPeriodNumber}<span
@@ -170,37 +218,61 @@
 							</button>
 						{/each}
 					</div>
-				</div>
-				<div>
-					<label class="label" for="subject-code">รหัสวิชา</label>
-					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-						<input
-							id="subject-code"
-							class="input mono h-11 w-40 uppercase"
-							placeholder="เช่น ค31101"
-							maxlength="20"
-							autocomplete="off"
-							bind:value={subjectCode}
-							oninput={() => (hasUnsavedChanges = true)}
-						/>
-						{#if matchedSubject}
-							<span class="text-[16px] font-medium text-ink">{matchedSubject.name}</span>
-						{:else if subjectCode.trim() && gradeSubjects.length}
-							<span class="text-[14px] text-ink-faint">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
-						{/if}
-					</div>
-					{#if !matchedSubject && suggestedSubjects.length}
-						<div class="mt-2 flex flex-wrap gap-1.5" aria-label="รายวิชาของ ม.{classroom.grade}">
-							{#each suggestedSubjects as subject (subject.id)}
-								<button
-									type="button"
-									class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[14px] text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
-									onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-ink">{subject.code}</span> {subject.name}</button
-								>
-							{/each}
+					{#if nextPeriod}
+						<div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+							<label
+								class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[14px] transition-colors {isDoublePeriod
+									? 'border-ink bg-mark-50 font-medium text-ink'
+									: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
+							>
+								<input type="checkbox" bind:checked={isDoublePeriod} class="size-4 accent-brand-600" />
+								<Link2 size={14} class="shrink-0" />
+								<span>เช็คควบคาบถัดไปด้วย (คาบ {selectedPeriodNumber}–{nextPeriod.number})</span>
+							</label>
+							{#if isDoublePeriod && nextSavedSession}
+								<span class="chip text-ink-soft">
+									<CircleAlert size={13} class="shrink-0 text-late" />คาบ {nextPeriod.number} เช็คไว้แล้ว ({nextSavedSession.subjectCode}) · จะบันทึกทับ
+								</span>
+							{/if}
 						</div>
 					{/if}
 				</div>
+				{#if isHomeroom}
+					<div class="rounded-lg border border-line bg-page/60 px-3.5 py-2.5 text-[14px] text-ink-soft">
+						เช็คชื่อช่วงเช้า (<strong class="font-semibold text-ink">โฮมรูม</strong>) — ไม่ต้องกรอกรหัสวิชา
+					</div>
+				{:else}
+					<div>
+						<label class="label" for="subject-code">รหัสวิชา</label>
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+							<input
+								id="subject-code"
+								class="input mono h-11 w-40 uppercase"
+								placeholder="เช่น ค31101"
+								maxlength="20"
+								autocomplete="off"
+								bind:value={subjectCode}
+								oninput={() => (hasUnsavedChanges = true)}
+							/>
+							{#if matchedSubject}
+								<span class="text-[16px] font-medium text-ink">{matchedSubject.name}</span>
+							{:else if subjectCode.trim() && gradeSubjects.length}
+								<span class="text-[14px] text-ink-faint">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
+							{/if}
+						</div>
+						{#if !matchedSubject && suggestedSubjects.length}
+							<div class="mt-2 flex flex-wrap gap-1.5" aria-label="รายวิชาของ ม.{classroom.grade}">
+								{#each suggestedSubjects as subject (subject.id)}
+									<button
+										type="button"
+										class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[14px] text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
+										onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-ink">{subject.code}</span> {subject.name}</button
+									>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{/if}
 			</div>
 
 			<div class="mt-5 flex flex-wrap items-end justify-between gap-4">
@@ -296,12 +368,21 @@
 
 		<div class="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">
 			<p class="text-[14px] text-ink-faint sm:text-[15px]">
-				คาบ {selectedPeriodNumber} ({academicStore.getPeriod(selectedPeriodNumber).start}–{academicStore.getPeriod(selectedPeriodNumber).end}) · มาเรียน
+				{#if isDoublePeriod && nextPeriod}
+					คาบ {selectedPeriodNumber}–{nextPeriod.number} ({selectedPeriod.start}–{nextPeriod.end})
+				{:else}
+					{formatPeriodLabel(selectedPeriodNumber)} ({selectedPeriod.start}–{selectedPeriod.end})
+				{/if}
+				· มาเรียน
 				<span class="figure text-[16px] sm:text-[17px]">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
 			</p>
-			<button class="btn-primary w-full sm:w-auto" onclick={saveAttendance} disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges)}
-				><Save size={15} />บันทึกการเช็คชื่อ</button
+			<button
+				class="btn-primary w-full sm:w-auto"
+				onclick={saveAttendance}
+				disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges && !isDoublePeriod)}
 			>
+				<Save size={15} />{isDoublePeriod && nextPeriod ? `บันทึกการเช็คชื่อ (คาบ ${selectedPeriodNumber}–${nextPeriod.number})` : 'บันทึกการเช็คชื่อ'}
+			</button>
 		</div>
 	</section>
 {/if}

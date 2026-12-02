@@ -4,7 +4,7 @@
 	import type { Status, StudentReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
-	import { STATUS, STATUS_CELL_CLASS, countStatuses, getAttendanceRate } from '#lib/utils/attendance.js';
+	import { STATUS, STATUS_CELL_CLASS, countStatuses, formatPeriodLabel, formatSessionSubject, getAttendanceRate } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatShortThaiDate } from '#lib/utils/date.js';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
@@ -129,7 +129,7 @@
 			</span>
 			{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 		</div>
-		<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ 7 คาบ</p>
+		<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 	</div>
 
 	<section class="card overflow-hidden">
@@ -138,7 +138,7 @@
 				<thead>
 					<tr>
 						<th class="th sticky left-0 z-[1] w-40 bg-page whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
-						{#each academicStore.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
+						{#each academicStore.periods as period}<th class="th text-center whitespace-nowrap">{formatPeriodLabel(period.number)}</th>{/each}
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
@@ -153,7 +153,7 @@
 									{#if record}
 										<span
 											class="inline-flex h-9 min-w-12 items-center justify-center rounded-md px-2 text-[14px] font-medium {STATUS_CELL_CLASS[record.status]}"
-											title="{record.subjectCode} · {STATUS[record.status].label}">{STATUS[record.status].shortLabel}</span
+											title="{formatSessionSubject(period.number, record.subjectCode)} · {STATUS[record.status].label}">{STATUS[record.status].shortLabel}</span
 										>
 									{:else}
 										<span class="text-[14px] text-ink-faint">–</span>

@@ -1,14 +1,15 @@
 import { prisma } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
+import { formatPeriodLabel } from '../../shared/format';
 import type { UpsertPeriodInput } from './model';
 
 export abstract class PeriodService {
-	/** Period number from the URL: a whole number 1–20. */
+	/** Period number from the URL: 0 (Homeroom) or a whole number 1–20. */
 	static parsePeriodNumber(value: string) {
 		const number = Number(value);
-		if (!Number.isInteger(number) || number < 1 || number > 20) {
-			throw new HttpError(400, 'เลขคาบต้องเป็น 1–20');
+		if (!Number.isInteger(number) || number < 0 || number > 20) {
+			throw new HttpError(400, 'เลขคาบต้องเป็น 0 (โฮมรูม) หรือ 1–20');
 		}
 		return number;
 	}
@@ -16,14 +17,16 @@ export abstract class PeriodService {
 	/** Each period must start before it ends, and no two periods may overlap. */
 	static assertValidPeriods(periods: { number: number; start: string; end: string }[]) {
 		const sorted = [...periods].sort((first, second) => first.start.localeCompare(second.start));
-		for (const period of sorted)
+		for (const period of sorted) {
 			if (period.start >= period.end) {
-				throw new HttpError(400, `คาบ ${period.number}: เวลาเริ่มต้องก่อนเวลาสิ้นสุด`);
+				throw new HttpError(400, `${formatPeriodLabel(period.number)}: เวลาเริ่มต้องก่อนเวลาสิ้นสุด`);
 			}
-		for (let index = 1; index < sorted.length; index++)
+		}
+		for (let index = 1; index < sorted.length; index++) {
 			if (sorted[index]!.start < sorted[index - 1]!.end) {
-				throw new HttpError(400, `คาบ ${sorted[index]!.number} เวลาทับกับคาบ ${sorted[index - 1]!.number}`);
+				throw new HttpError(400, `${formatPeriodLabel(sorted[index]!.number)} เวลาทับกับ${formatPeriodLabel(sorted[index - 1]!.number)}`);
 			}
+		}
 	}
 
 	static list() {
@@ -37,9 +40,10 @@ export abstract class PeriodService {
 		PeriodService.assertValidPeriods([...periods.filter((period) => period.number !== number), { number, start: data.start, end: data.end }]);
 		return prisma.$transaction(async (transaction) => {
 			const period = await transaction.period.upsert({ where: { number }, create: { number, ...data }, update: data });
+			const label = formatPeriodLabel(number);
 			const summary = before
-				? `แก้เวลาคาบ ${number}: ${before.start}–${before.end} → ${period.start}–${period.end}`
-				: `เพิ่มคาบ ${number} เวลา ${period.start}–${period.end}`;
+				? `แก้เวลา${label}: ${before.start}–${before.end} → ${period.start}–${period.end}`
+				: `เพิ่ม${label} เวลา ${period.start}–${period.end}`;
 			if (!before || before.start !== period.start || before.end !== period.end) {
 				await writeAuditLog(actor, { action: 'period.save', summary }, transaction);
 			}
@@ -51,7 +55,11 @@ export abstract class PeriodService {
 		const number = PeriodService.parsePeriodNumber(rawNumber);
 		await prisma.$transaction(async (transaction) => {
 			const period = await transaction.period.delete({ where: { number } });
-			await writeAuditLog(actor, { action: 'period.delete', summary: `ลบคาบ ${number} (${period.start}–${period.end})` }, transaction);
+			await writeAuditLog(
+				actor,
+				{ action: 'period.delete', summary: `ลบ${formatPeriodLabel(number)} (${period.start}–${period.end})` },
+				transaction
+			);
 		});
 		return { ok: true };
 	}

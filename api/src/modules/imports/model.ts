@@ -10,11 +10,11 @@ export const ImportModel = {
 		rows: t.Array(
 			t.Object({
 				line: t.Optional(t.Integer()),
-				number: t.Integer({ minimum: 1, maximum: 20 }),
+				number: t.Integer({ minimum: 0, maximum: 20 }),
 				start: TimeSchema,
 				end: TimeSchema
 			}),
-			{ minItems: 1, maxItems: 20 }
+			{ minItems: 1, maxItems: 21 }
 		),
 		skipped: SkippedLinesSchema
 	}),

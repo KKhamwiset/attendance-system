@@ -3,6 +3,7 @@
 	import { rosterStore } from '#lib/stores/roster.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { formatPeriodLabel, formatPeriodShortLabel, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { formatThaiDate, TODAY } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { MapPin, Users } from '@lucide/svelte';
@@ -10,9 +11,10 @@
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
 	const sortedClassrooms = $derived([...rosterStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
 	const isHomeroom = (classroomId: string) => !!rosterStore.getClassroom(classroomId)?.homeroomTeacherIds.includes(authStore.currentTeacherId);
-	const currentPeriodText = currentPeriodNumber
-		? `ตอนนี้คาบ ${currentPeriodNumber} (${academicStore.getPeriod(currentPeriodNumber).start}–${academicStore.getPeriod(currentPeriodNumber).end})`
-		: 'นอกเวลาเรียน';
+	const currentPeriodText =
+		currentPeriodNumber !== undefined
+			? `ตอนนี้${formatPeriodLabel(currentPeriodNumber)} (${academicStore.getPeriod(currentPeriodNumber).start}–${academicStore.getPeriod(currentPeriodNumber).end})`
+			: 'นอกเวลาเรียน';
 </script>
 
 <PageHeader title="เช็คชื่อ" subtitle="{formatThaiDate(TODAY)} · {currentPeriodText} · เลือกห้องที่จะเช็คชื่อ" />
@@ -35,7 +37,11 @@
 				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{academicStore.periods.length}</span>
 			</div>
 			<!-- today's periods: filled = checked, marigold ring = running now -->
-			<ol class="mt-4 grid grid-cols-7 gap-1.5" aria-label="คาบที่เช็คแล้ววันนี้">
+			<ol
+				class="mt-4 grid gap-1.5"
+				style="grid-template-columns: repeat({Math.max(1, academicStore.periods.length)}, minmax(0, 1fr))"
+				aria-label="คาบที่เช็คแล้ววันนี้"
+			>
 				{#each academicStore.periods as period}
 					{@const session = attendanceStore.getSession(classroom.id, period.number)}
 					<li
@@ -43,10 +49,12 @@
 							? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset'
 							: 'bg-page text-ink-faint'} {period.number === currentPeriodNumber ? 'ring-2 ring-mark-400 ring-offset-1' : ''}"
 						title={session
-							? `คาบ ${period.number} · ${session.subjectCode} · เช็คโดย ${session.recordedBy ?? '—'}`
-							: `คาบ ${period.number} · ยังไม่เช็ค`}
+							? isHomeroomPeriod(period.number)
+								? `โฮมรูม · เช็คโดย ${session.recordedBy ?? '—'}`
+								: `คาบ ${period.number} · ${session.subjectCode} · เช็คโดย ${session.recordedBy ?? '—'}`
+							: `${formatPeriodLabel(period.number)} · ยังไม่เช็ค`}
 					>
-						{period.number}
+						{formatPeriodShortLabel(period.number)}
 					</li>
 				{/each}
 			</ol>
