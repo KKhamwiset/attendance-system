@@ -9,7 +9,24 @@
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
 	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock } from '@lucide/svelte';
 
-	const getHomeroomsOf = (teacherId: string) => rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
+	// numeric so ม.1/2 comes before ม.1/10
+	const compareRoomNames = (first: string, second: string) => first.localeCompare(second, 'th', { numeric: true });
+	const getHomeroomsOf = (teacherId: string) =>
+		rosterStore.classrooms
+			.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId))
+			.sort((first, second) => compareRoomNames(first.name, second.name));
+	// by first homeroom (ม.1/1, ม.1/2, …); teachers with no homeroom go last; ties by name
+	const sortedTeachers = $derived.by(() => {
+		const firstRoomByTeacher = new Map(
+			rosterStore.teachers.map((teacher) => [teacher.id, getHomeroomsOf(teacher.id)[0]?.name])
+		);
+		return [...rosterStore.teachers].sort((first, second) => {
+			const firstRoom = firstRoomByTeacher.get(first.id);
+			const secondRoom = firstRoomByTeacher.get(second.id);
+			const byRoom = firstRoom && secondRoom ? compareRoomNames(firstRoom, secondRoom) : Number(!firstRoom) - Number(!secondRoom);
+			return byRoom || first.name.localeCompare(second.name, 'th');
+		});
+	});
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
 	const isValidPin = (pin: string) => pin.length === PIN_LENGTH;
 
@@ -147,7 +164,7 @@
 				<tr><th class="th">ครู</th><th class="th max-sm:hidden">PIN</th><th class="th max-sm:hidden">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
-				{#each rosterStore.teachers as teacher (teacher.id)}
+				{#each sortedTeachers as teacher (teacher.id)}
 					<tr class="hover:bg-page/70">
 						<td class="td">
 							<div class="flex items-center gap-3">

@@ -39,7 +39,7 @@
 	};
 </script>
 
-<div class="pointer-events-none fixed right-4 bottom-4 z-[70] flex w-[min(390px,calc(100vw-2rem))] flex-col gap-2.5" aria-live="polite">
+<div class="pointer-events-none fixed top-4 right-4 z-[70] flex w-[min(390px,calc(100vw-2rem))] flex-col gap-2.5" aria-live="polite">
 	{#each toastStore.toasts as toast (toast.id)}
 		{@const tone = STYLE_BY_KIND[toast.kind]}
 		<div
