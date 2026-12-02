@@ -7,7 +7,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
-	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock } from '@lucide/svelte';
 
 	const getHomeroomsOf = (teacherId: string) => rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
@@ -106,7 +106,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteTeacher() {
 		const teacher = teacherToDelete;
-		if (teacher && (await toastStore.runAction(() => rosterStore.deleteTeacher(teacher.id), 'ลบครูแล้ว'))) {
+		if (teacher && (await toastStore.runAction(() => rosterStore.deleteTeacher(teacher.id), 'ลบครูแล้ว', 'กำลังลบข้อมูลครู...'))) {
 			isDeleteModalOpen = false;
 		}
 	}
@@ -120,16 +120,22 @@
 
 {#snippet pinStatus(teacher: (typeof rosterStore.teachers)[number])}
 	{#if !teacher.hasPin}
-		<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่มี PIN</span>
+		<span class="chip">
+			<CircleAlert size={13} class="shrink-0 text-late" />ยังไม่มี PIN
+		</span>
 	{:else if teacher.locked}
-		<span class="chip bg-red-50 text-red-700 ring-red-200">ถูกล็อก (ใส่ PIN ผิด)</span>
+		<span class="chip-danger">
+			<Lock size={13} class="shrink-0 text-absent" />ถูกล็อก (ใส่ PIN ผิด)
+		</span>
 	{:else}
-		<span class="chip bg-present-50 text-present-ink ring-present/40">ตั้งแล้ว</span>
+		<span class="chip text-ink-soft">
+			<Check size={13} class="shrink-0 text-present" />ตั้งแล้ว
+		</span>
 	{/if}
 {/snippet}
 {#snippet homerooms(teacherId: string)}
 	<div class="flex flex-wrap gap-1.5">
-		{#each getHomeroomsOf(teacherId) as classroom}<span class="chip bg-page text-ink-soft ring-line-strong">{classroom.name}</span
+		{#each getHomeroomsOf(teacherId) as classroom}<span class="chip">{classroom.name}</span
 			>{:else}<span class="text-[14px] text-ink-faint max-sm:hidden">—</span>{/each}
 	</div>
 {/snippet}

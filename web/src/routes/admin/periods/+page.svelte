@@ -58,7 +58,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeletePeriod() {
 		const period = periodToDelete;
-		if (period && (await toastStore.runAction(() => academicStore.deletePeriod(period.number), `ลบคาบ ${period.number} แล้ว`))) {
+		if (period && (await toastStore.runAction(() => academicStore.deletePeriod(period.number), `ลบคาบ ${period.number} แล้ว`, `กำลังลบคาบ ${period.number}...`))) {
 			isDeleteModalOpen = false;
 		}
 	}

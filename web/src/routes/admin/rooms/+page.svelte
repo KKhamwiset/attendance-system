@@ -4,7 +4,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, Check, Users } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, Search, Check, Users, CircleAlert } from '@lucide/svelte';
 
 	/** 0 = all grades. */
 	let gradeFilter = $state(0);
@@ -56,7 +56,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteClassroom() {
 		const classroom = classroomToDelete;
-		if (classroom && (await toastStore.runAction(() => rosterStore.deleteClassroom(classroom.id), `ลบห้อง ${classroom.name} แล้ว`))) {
+		if (classroom && (await toastStore.runAction(() => rosterStore.deleteClassroom(classroom.id), `ลบห้อง ${classroom.name} แล้ว`, `กำลังลบห้อง ${classroom.name}...`))) {
 			isDeleteModalOpen = false;
 		}
 	}
@@ -120,9 +120,11 @@
 					<div class="flex flex-wrap gap-1.5">
 						{#each classroom.homeroomTeacherIds as teacherId}
 							{@const teacher = rosterStore.getTeacher(teacherId)}
-							{#if teacher}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">{teacher.name}</span>{/if}
+							{#if teacher}<span class="chip">{teacher.name}</span>{/if}
 						{:else}
-							<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่กำหนด</span>
+							<span class="chip text-ink-soft">
+								<CircleAlert size={13} class="shrink-0 text-late" />ยังไม่กำหนด
+							</span>
 						{/each}
 					</div>
 					<a href="/admin/rooms/{classroom.id}" class="text-[14px] font-medium whitespace-nowrap text-brand-600 tabular-nums hover:underline">
@@ -149,9 +151,11 @@
 							<div class="flex flex-wrap gap-1.5">
 								{#each classroom.homeroomTeacherIds as teacherId}
 									{@const teacher = rosterStore.getTeacher(teacherId)}
-									{#if teacher}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">{teacher.name}</span>{/if}
+									{#if teacher}<span class="chip">{teacher.name}</span>{/if}
 								{:else}
-									<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่กำหนด</span>
+									<span class="chip text-ink-soft">
+										<CircleAlert size={13} class="shrink-0 text-late" />ยังไม่กำหนด
+									</span>
 								{/each}
 							</div>
 						</td>

@@ -39,7 +39,6 @@ model Teacher {
   avatar         Bytes?
   avatarMimeType String?
   pinHash        String?
-  /// Consecutive wrong PINs; 5 in a row locks the teacher until pinLockedUntil.
   pinFailedCount Int                 @default(0)
   pinLockedUntil DateTime?
   homerooms      Classroom[]         @relation("Homeroom")
@@ -139,10 +138,10 @@ model Attendance {
 }
 
 model School {
-  id           String  @id @default(cuid())
-  name         String
-  logo         Bytes?
-  logoMimeType String?
+  id                 String  @id @default(cuid())
+  name               String
+  logo               Bytes?
+  logoMimeType       String?
   /// Landing page photo; without one the landing page shows its drawn scene.
   background         Bytes?
   backgroundMimeType String?

@@ -1,0 +1,214 @@
+import type { PeriodImportRow, StudentImportRow, SubjectImportRow } from '#lib/utils/room-excel-import.js';
+
+export type ImportKind = 'classrooms' | 'subjects' | 'periods';
+
+export type PreviewRow = StudentImportRow | SubjectImportRow | PeriodImportRow;
+
+export interface ParsedHomeroomTeacher {
+	name: string;
+	isNew: boolean;
+}
+
+export interface ParsedClassroomSheet {
+	sheetName: string;
+	roomName: string;
+	grade: number | null;
+	classroomId?: string;
+	teachers: ParsedHomeroomTeacher[];
+	rows: StudentImportRow[];
+	error?: string;
+}
+
+export interface SkippedImportItem {
+	line: number;
+	group: string;
+	code: string;
+	label: string;
+	reasons: string[];
+}
+
+export interface ImportResultSummary {
+	created: number;
+	updated: number;
+	skipped: number;
+	classroomsCreated?: number;
+	teachersCreated?: number;
+	sourceFileName?: string;
+	skippedItems: SkippedImportItem[];
+}
+
+export function buildSkippedItems(rows: PreviewRow[]): SkippedImportItem[] {
+	return rows
+		.filter((row) => row.status === 'error')
+		.map((row) => {
+			if ('firstName' in row) {
+				const fullName = `${row.prefix}${row.firstName} ${row.lastName}`.trim();
+				return {
+					line: row.line,
+					group: row.roomName || 'ไม่ระบุห้อง',
+					code: row.code || '—',
+					label: fullName || '—',
+					reasons: row.errors
+				};
+			}
+			if ('start' in row) {
+				return {
+					line: row.line,
+					group: Number.isNaN(row.number) ? 'ไม่ระบุคาบ' : `คาบ ${row.number}`,
+					code: `${row.start || '—'}–${row.end || '—'}`,
+					label: 'คาบเรียน',
+					reasons: row.errors
+				};
+			}
+			return {
+				line: row.line,
+				group: row.grade ? `ม.${row.grade}` : 'ไม่ระบุชั้น',
+				code: row.code || '—',
+				label: row.name || '—',
+				reasons: row.errors
+			};
+		});
+}
+
+export function formatSkippedLogLine(item: SkippedImportItem) {
+	const namePart = item.label && item.label !== '—' ? ` ${item.label}` : '';
+	const codePart = item.code && item.code !== '—' ? ` (${item.code})` : '';
+	return `ข้าม ${item.group} แถว ${item.line}:${namePart}${codePart} — ${item.reasons.join(' · ')}`;
+}
+
+export async function downloadSkippedReport(items: SkippedImportItem[], sourceFileName = '') {
+	const { default: writeXlsxFile } = await import('write-excel-file/browser');
+	const toHeaderCell = (title: string) => ({ value: title, fontWeight: 'bold' as const });
+	const baseName = sourceFileName.replace(/\.xlsx$/i, '') || 'import';
+	await writeXlsxFile(
+		[
+			['ห้อง / กลุ่ม', 'แถวในไฟล์', 'รหัส', 'รายการ / ชื่อ-สกุล', 'สาเหตุที่ยังไม่ได้นำเข้า'].map(toHeaderCell),
+			...items.map((item) => [
+				{ value: item.group },
+				{ value: item.line },
+				{ value: item.code },
+				{ value: item.label },
+				{ value: item.reasons.join(' · ') }
+			])
+		],
+		{
+			columns: [{ width: 14 }, { width: 12 }, { width: 16 }, { width: 28 }, { width: 42 }]
+		}
+	).toFile(`รายการที่ยังไม่ได้นำเข้า-${baseName}.xlsx`);
+}
+
+const TEACHER_PREFIXES = ['ว่าที่ร้อยตรี', 'นางสาว', 'นาย', 'นาง', 'ดร.', 'ผศ.', 'ครู', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
+
+export function normalizeTeacherKey(rawName: string) {
+	let normalized = rawName.trim().replace(/\s+/g, ' ');
+	for (const prefix of TEACHER_PREFIXES) {
+		if (normalized.startsWith(prefix)) {
+			normalized = normalized.slice(prefix.length).trim();
+			break;
+		}
+	}
+	return normalized.toLowerCase();
+}
+
+export const STATUS_LABEL = {
+	new: 'ใหม่',
+	update: 'อัปเดต',
+	move: 'ย้ายห้อง',
+	error: 'ผิดพลาด'
+} as const;
+
+export const STATUS_CHIP_CLASS = {
+	new: '',
+	update: 'text-ink-soft',
+	move: '',
+	error: 'border-[#e6b5b0] text-absent-ink'
+} as const;
+
+export async function downloadImportTemplate(
+	importKind: ImportKind,
+	periods: { number: number; start: string; end: string }[],
+	schoolName = 'โรงเรียนตัวอย่างวิทยา'
+) {
+	const { default: writeXlsxFile } = await import('write-excel-file/browser');
+	const toHeaderCell = (title: string) => ({ value: title, fontWeight: 'bold' as const, align: 'center' as const });
+	const toCell = (value: string | number) => ({ value });
+
+	if (importKind === 'classrooms') {
+		const columns = [{ width: 8 }, { width: 14 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 16 }, { width: 22 }];
+		const buildRoomSheet = (
+			sheetName: string,
+			roomNumber: string,
+			teacherLine: string,
+			students: [number, string, string, string, string, string?][]
+		) => ({
+			sheet: sheetName,
+			columns,
+			data: [
+				[{ value: schoolName, fontWeight: 'bold' as const, align: 'center' as const, columnSpan: 7 }, null, null, null, null, null, null],
+				[
+					{
+						value: `รายชื่อนักเรียนชั้นมัธยมศึกษาปีที่ ${roomNumber}  ภาคเรียนที่ 1  ปีการศึกษา 2569`,
+						fontWeight: 'bold' as const,
+						align: 'center' as const,
+						columnSpan: 7
+					},
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				],
+				[{ value: teacherLine, align: 'center' as const, columnSpan: 7 }, null, null, null, null, null, null],
+				[
+					toHeaderCell('ลำดับ'),
+					toHeaderCell('เลขประจำตัว'),
+					toHeaderCell('คำนำหน้า'),
+					{ value: 'ชื่อ-สกุล', fontWeight: 'bold' as const, align: 'center' as const, columnSpan: 2 },
+					null,
+					toHeaderCell('ลายมือชื่อ'),
+					toHeaderCell('หมายเหตุ')
+				],
+				...students.map(([number, code, prefix, firstName, lastName, remark]) => [
+					{ value: number, align: 'center' as const },
+					{ value: code, align: 'center' as const },
+					{ value: prefix },
+					{ value: firstName },
+					{ value: lastName },
+					{ value: '' },
+					{ value: remark ?? '' }
+				])
+			]
+		});
+
+		await writeXlsxFile([
+			buildRoomSheet('1-1', '1/1', 'ครูที่ปรึกษา  1. นางสาวสมศรี ใจดี    2. นายประเสริฐ วงศ์ไทย', [
+				[1, '04581', 'เด็กชาย', 'สมชาย', 'ใจดี'],
+				[2, '04582', 'เด็กชาย', 'ธนกร', 'มีสุข'],
+				[3, '04583', 'เด็กหญิง', 'พิมพ์ชนก', 'ทองดี', 'ย้ายเข้าใหม่']
+			]),
+			buildRoomSheet('1-2', '1/2', 'ครูที่ปรึกษา  1. นายวิชัย ศรีสุข    2.', [
+				[1, '04601', 'เด็กชาย', 'ภูมิพัฒน์', 'สุขสวัสดิ์'],
+				[2, '04602', 'เด็กหญิง', 'ณัฐธิดา', 'แสงทอง']
+			])
+		]).toFile('แม่แบบ-ห้องเรียนและนักเรียน.xlsx');
+	} else if (importKind === 'periods') {
+		const examplePeriods = periods.length
+			? periods
+			: [
+					{ number: 1, start: '08:30', end: '09:20' },
+					{ number: 2, start: '09:20', end: '10:10' }
+				];
+		await writeXlsxFile([
+			['คาบ', 'เวลาเริ่ม', 'เวลาสิ้นสุด'].map(toHeaderCell),
+			...examplePeriods.map((period) => [period.number, period.start, period.end].map(toCell))
+		]).toFile('แม่แบบ-คาบเรียน.xlsx');
+	} else {
+		await writeXlsxFile([
+			['ระดับชั้น', 'รหัสวิชา', 'ชื่อวิชา'].map(toHeaderCell),
+			['ม.1', 'ท21101', 'ภาษาไทย 1'].map(toCell),
+			['ม.1', 'ค21101', 'คณิตศาสตร์ 1'].map(toCell),
+			['ม.2', 'ท22101', 'ภาษาไทย 3'].map(toCell)
+		]).toFile('แม่แบบ-รายวิชา.xlsx');
+	}
+}

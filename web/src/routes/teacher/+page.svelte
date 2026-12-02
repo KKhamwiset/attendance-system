@@ -25,7 +25,7 @@
 				<div class="min-w-0">
 					<h2 class="flex items-center gap-2 text-[20px] font-semibold text-ink group-hover:text-brand-700">
 						{classroom.name}
-						{#if isHomeroom(classroom.id)}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">ประจำชั้น</span>{/if}
+						{#if isHomeroom(classroom.id)}<span class="chip"><Users size={13} class="shrink-0 text-mark-700" />ประจำชั้น</span>{/if}
 					</h2>
 					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>

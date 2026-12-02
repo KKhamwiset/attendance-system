@@ -1,0 +1,59 @@
+<script lang="ts">
+	import { CircleAlert, Download, History } from '@lucide/svelte';
+	import { downloadSkippedReport, type SkippedImportItem } from './import-shared.js';
+
+	let {
+		items,
+		sourceFileName = ''
+	}: {
+		items: SkippedImportItem[];
+		sourceFileName?: string;
+	} = $props();
+</script>
+
+<div class="space-y-4 p-5">
+	<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/70 px-4 py-3">
+		<div class="flex items-start gap-2.5 text-red-800">
+			<CircleAlert size={18} class="mt-0.5 shrink-0" />
+			<div>
+				<p class="text-[15px] font-semibold">มี {items.length} รายการที่ยังไม่ได้นำเข้าระบบ</p>
+				<p class="text-[14px] text-red-700/90">
+					บันทึกเก็บไว้ใน <a href="/admin/logs" class="underline hover:text-red-900">ประวัติการแก้ไข</a> แล้ว — ดาวน์โหลดเป็นไฟล์ Excel เพื่อส่งแก้ไขต่อได้
+				</p>
+			</div>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<a href="/admin/logs" class="btn-ghost text-[14px]">
+				<History size={15} />ดูในประวัติการแก้ไข
+			</a>
+			<button class="btn-primary text-[14px]" onclick={() => downloadSkippedReport(items, sourceFileName)}>
+				<Download size={15} />ดาวน์โหลดรายการที่ข้าม (.xlsx)
+			</button>
+		</div>
+	</div>
+
+	<div class="max-h-[420px] overflow-auto rounded-xl border border-line">
+		<table class="w-full">
+			<thead class="sticky top-0 bg-white">
+				<tr>
+					<th class="th whitespace-nowrap">ห้อง / กลุ่ม</th>
+					<th class="th w-16">แถว</th>
+					<th class="th whitespace-nowrap">รหัส</th>
+					<th class="th">ชื่อ - สกุล / รายการ</th>
+					<th class="th">สาเหตุที่ยังไม่ได้นำเข้า</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-line">
+				{#each items as item, index (`${item.group}-${item.line}-${index}`)}
+					<tr class="bg-red-50/30">
+						<td class="td whitespace-nowrap font-medium text-ink">{item.group}</td>
+						<td class="td mono text-ink-faint">{item.line}</td>
+						<td class="td mono">{item.code}</td>
+						<td class="td">{item.label}</td>
+						<td class="td text-red-700">{item.reasons.join(' · ')}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+</div>

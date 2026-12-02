@@ -98,6 +98,28 @@ class RosterStore {
 		return result;
 	}
 
+	/** Excel import (admin): create missing classrooms/teachers and upsert students in one transaction. */
+	async importClassrooms(
+		classrooms: {
+			name: string;
+			grade: number;
+			room?: string;
+			teacherNames?: string[];
+			students: { line: number; number: number; code: string; prefix: string; firstName: string; lastName: string }[];
+		}[],
+		skipped?: string[]
+	) {
+		const result = await apiClient.request<{
+			classroomsCreated: number;
+			classroomsUpdated: number;
+			teachersCreated: number;
+			created: number;
+			updated: number;
+		}>('/import/classrooms', { method: 'POST', body: { classrooms, ...(skipped?.length ? { skipped } : {}) } });
+		await Promise.all([this.loadPublic(), this.loadPrivate()]);
+		return result;
+	}
+
 	// ---------- classrooms ----------
 	async upsertClassroom(classroom: Omit<Classroom, 'id'> & { id?: string }, isAdmin: boolean) {
 		const { id, ...classroomFields } = classroom;

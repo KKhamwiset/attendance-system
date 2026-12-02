@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = [
 	'import.students',
 	'import.subjects',
 	'import.periods',
+	'import.classrooms',
 	'school.update'
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

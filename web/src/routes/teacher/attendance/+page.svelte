@@ -10,7 +10,7 @@
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
-	import { ArrowLeft, CheckCheck, Save, CircleCheck, MapPin, Users } from '@lucide/svelte';
+	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -126,13 +126,13 @@
 					</p>
 				</div>
 				{#if savedSession && !hasUnsavedChanges}
-					<span class="chip bg-present-50 text-present-ink ring-present/40"
-						><CircleCheck size={12} />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</span
+					<span class="chip text-ink-soft"
+						><CircleCheck size={13} class="shrink-0 text-present" />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</span
 					>
 				{:else if hasUnsavedChanges}
-					<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">มีการแก้ไขที่ยังไม่บันทึก</span>
+					<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />มีการแก้ไขที่ยังไม่บันทึก</span>
 				{:else}
-					<span class="chip bg-page text-ink-soft ring-line-strong">ยังไม่เช็คคาบนี้</span>
+					<span class="chip text-ink-faint"><Clock size={13} class="shrink-0 text-ink-faint" />ยังไม่เช็คคาบนี้</span>
 				{/if}
 			</div>
 

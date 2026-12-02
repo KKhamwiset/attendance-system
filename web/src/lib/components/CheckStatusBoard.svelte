@@ -7,7 +7,7 @@
 	import { addDaysToDateKey, formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
-	import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, CircleAlert, LoaderCircle } from '@lucide/svelte';
 
 	let boardDate = $state(TODAY_KEY);
 	let overview = $state<PublicOverview | null>(null);
@@ -155,7 +155,7 @@
 									{/each}
 									<td class="px-4 py-2 text-right">
 										{#if getOverdueCount(classroom.id)}
-											<span class="chip bg-late-50 text-late-ink ring-late/50">{getOverdueCount(classroom.id)} คาบ</span>
+											<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{getOverdueCount(classroom.id)} คาบ</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
 									</td>
 									<td class="px-4 py-2 text-right">

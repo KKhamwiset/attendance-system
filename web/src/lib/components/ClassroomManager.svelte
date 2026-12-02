@@ -80,7 +80,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteStudent() {
 		const student = studentToDelete;
-		if (student && (await toastStore.runAction(() => rosterStore.deleteStudent(student.id), 'ลบนักเรียนออกจากห้องแล้ว'))) {
+		if (student && (await toastStore.runAction(() => rosterStore.deleteStudent(student.id), 'ลบนักเรียนออกจากห้องแล้ว', 'กำลังลบข้อมูลนักเรียน...'))) {
 			isDeleteModalOpen = false;
 		}
 	}

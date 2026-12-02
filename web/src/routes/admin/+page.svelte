@@ -8,7 +8,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
-	import { AlertTriangle, ChevronRight, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
+	import { AlertTriangle, Check, ChevronRight, CircleAlert, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
@@ -80,7 +80,7 @@
 							<span class="ml-1 text-[14px] text-ink-faint">({teachersNeedingPin.slice(0, 3).map((t) => t.name).join(', ')}{teachersNeedingPin.length > 3 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip bg-red-50 text-red-700 ring-red-200">{teachersNeedingPin.length} คน</span>
+							<span class="chip-danger"><CircleAlert size={13} class="shrink-0 text-absent" />{teachersNeedingPin.length} คน</span>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -94,7 +94,7 @@
 							<span class="ml-1 text-[14px] text-ink-faint">({roomsWithoutHomeroom.slice(0, 4).map((r) => r.name).join(', ')}{roomsWithoutHomeroom.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">{roomsWithoutHomeroom.length} ห้อง</span>
+							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{roomsWithoutHomeroom.length} ห้อง</span>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -108,7 +108,7 @@
 							<span class="ml-1 text-[14px] text-ink-faint">({emptyRooms.slice(0, 4).map((r) => r.name).join(', ')}{emptyRooms.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">{emptyRooms.length} ห้อง</span>
+							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{emptyRooms.length} ห้อง</span>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -172,9 +172,9 @@
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
-							<span class="chip bg-present-50 text-present-ink ring-present/40 tabular-nums">มา {item.presentOrLate}/{item.total}</span>
+							<span class="chip tabular-nums"><Check size={13} class="shrink-0 text-present" />มา {item.presentOrLate}/{item.total}</span>
 							{#if item.absentCount > 0}
-								<span class="chip bg-absent-50 text-absent-ink ring-absent/40 tabular-nums">ขาด {item.absentCount}</span>
+								<span class="chip-danger tabular-nums"><CircleAlert size={13} class="shrink-0 text-absent" />ขาด {item.absentCount}</span>
 							{/if}
 							<ChevronRight size={16} class="text-ink-faint" />
 						</div>

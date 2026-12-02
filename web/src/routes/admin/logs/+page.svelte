@@ -5,7 +5,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { STATUS } from '#lib/utils/attendance.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { History, LoaderCircle, ChevronDown } from '@lucide/svelte';
+	import { History, LoaderCircle, ChevronDown, ShieldCheck } from '@lucide/svelte';
 
 	const CATEGORIES: { value: string; label: string }[] = [
 		{ value: '', label: 'ทุกประเภท' },
@@ -122,7 +122,7 @@
 						<span class="text-[14px] font-medium text-ink">
 							{entry.actorRole === 'ADMIN' ? entry.actorName : `ครู${entry.actorName}`}
 						</span>
-						{#if entry.actorRole === 'ADMIN'}<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ผู้ดูแล</span>{/if}
+						{#if entry.actorRole === 'ADMIN'}<span class="chip"><ShieldCheck size={13} class="shrink-0 text-mark-700" />ผู้ดูแล</span>{/if}
 					</div>
 					<p class="mt-1 text-[15px] break-words text-ink-soft">{entry.summary}</p>
 

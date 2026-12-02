@@ -165,7 +165,10 @@
 	@apply px-4 py-3.5 text-[15px] max-sm:px-3;
 }
 @utility chip {
-	@apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ring-1 ring-inset;
+	@apply inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-0.5 text-[13px] font-medium whitespace-nowrap text-ink shadow-[0_1px_0_rgba(20,20,20,0.06)];
+}
+@utility chip-danger {
+	@apply chip border-[#e6b5b0] text-absent-ink;
 }
 /* tab strip with count chips */
 @utility tab-strip {
@@ -216,6 +219,28 @@
 	from {
 		opacity: 0;
 		transform: translateY(6px);
+	}
+}
+@utility toast-card {
+	animation: toast-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.98);
+	}
+}
+@utility toast-progress {
+	animation-name: toast-shrink;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+@keyframes toast-shrink {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0);
 	}
 }
 /* Chart marks: bars rise from the baseline, donut segments draw around the ring. */

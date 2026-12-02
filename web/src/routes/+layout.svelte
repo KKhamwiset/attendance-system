@@ -21,13 +21,12 @@
 		FileSearch,
 		School,
 		LogIn,
-		CircleCheck,
-		CircleAlert,
 		Menu,
 		ChevronDown,
 		LogOut,
 		Clock,
-		History
+		History,
+		LoaderCircle
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from '#lib/components/TodayHeader.svelte';
@@ -36,6 +35,7 @@
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import ToastStack from '#lib/components/ToastStack.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
 
 	let { children }: LayoutProps = $props();
@@ -330,12 +330,20 @@
 	</div></div>
 {/if}
 
-<!-- Toasts -->
-<div class="fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
-	{#each toastStore.toasts as toast (toast.id)}
-		<div class="flex items-center gap-2.5 rounded-lg bg-brand-900 px-4 py-3 text-[15px] text-white shadow-lg">
-			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-present-100" />{:else}<CircleAlert size={17} class="text-red-300" />{/if}
-			{toast.message}
+<!-- Transaction busy overlay: blocks clicks while saves/deletes/imports are in flight -->
+{#if toastStore.isBusy}
+	<div
+		class="fixed inset-0 z-[60] flex cursor-wait items-center justify-center bg-ink/25 p-4 backdrop-blur-[1.5px]"
+		role="status"
+		aria-live="assertive"
+		aria-busy="true"
+	>
+		<div class="flex items-center gap-3 rounded-xl border border-ink bg-white px-5 py-3.5 shadow-xl shadow-ink/15">
+			<LoaderCircle size={19} class="shrink-0 animate-spin text-mark-700" />
+			<span class="text-[15px] font-medium text-ink">{toastStore.busyLabel}</span>
 		</div>
-	{/each}
-</div>
+	</div>
+{/if}
+
+<!-- Toasts -->
+<ToastStack />

@@ -40,7 +40,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteSubject() {
 		const subject = subjectToDelete;
-		if (subject && (await toastStore.runAction(() => academicStore.deleteSubject(subject.id), 'ลบรายวิชาแล้ว'))) {
+		if (subject && (await toastStore.runAction(() => academicStore.deleteSubject(subject.id), 'ลบรายวิชาแล้ว', 'กำลังลบรายวิชา...'))) {
 			isDeleteModalOpen = false;
 		}
 	}

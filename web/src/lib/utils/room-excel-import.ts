@@ -3,6 +3,8 @@
 
 export type Cell = string | number | boolean | Date | null;
 export type Sheet = Cell[][];
+export type ExcelSheet = { sheet: string; data: Sheet };
+export type ExcelFile = ExcelSheet[];
 
 // ---------- headers ----------
 
@@ -13,13 +15,13 @@ const normalizeHeader = (value: Cell) =>
 		.replace(/[\s\-._/()]+/g, '');
 
 const STUDENT_COLUMN_ALIASES = {
-	room: ['ห้อง', 'ห้องเรียน', 'ชั้นห้อง', 'room', 'class', 'classroom'],
 	number: ['เลขที่', 'ที่', 'ลำดับ', 'ลำดับที่', 'no', 'number'],
 	code: ['รหัส', 'รหัสนักเรียน', 'เลขประจำตัว', 'เลขประจำตัวนักเรียน', 'code', 'studentid', 'studentcode', 'id'],
 	prefix: ['คำนำหน้า', 'คำนำหน้าชื่อ', 'prefix', 'title'],
 	firstName: ['ชื่อ', 'firstname', 'name'],
 	lastName: ['นามสกุล', 'สกุล', 'lastname', 'surname'],
-	fullName: ['ชื่อสกุล', 'ชื่อนามสกุล', 'fullname']
+	fullName: ['ชื่อสกุล', 'ชื่อนามสกุล', 'fullname'],
+	remark: ["หมายเหตุ"]
 } as const;
 
 const SUBJECT_COLUMN_ALIASES = {
@@ -28,7 +30,14 @@ const SUBJECT_COLUMN_ALIASES = {
 	name: ['ชื่อวิชา', 'วิชา', 'รายวิชา', 'name', 'subject', 'subjectname']
 } as const;
 
+const ROOM_DETAIL_ALIAS = {
+	room: ['ชั้น', 'ห้อง', 'มัธยมศึกษา', 'ประถมศึกษา'],
+	teachers: ['ครู', 'ครูประจำชั้น', 'ครูที่ปรึกษา']
+}
+
+
 type ColumnIndexes<ColumnKey extends string> = Partial<Record<ColumnKey, number>>;
+type RowIndexes<RowKey extends string> = Partial<Record<RowKey, number>>;
 
 /** Find the header row in the first 15 rows: the row matching the most known column names (at least 2). */
 function findHeaderRow<ColumnKey extends string>(sheet: Sheet, columnAliases: Record<ColumnKey, readonly string[]>) {
@@ -77,7 +86,6 @@ export function parseGrade(value: Cell | undefined): number | null {
 	const match = toText(value).match(/[1-6]/);
 	return match ? Number(match[0]) : null;
 }
-
 /** Longest first so "นางสาว" wins over "นาง". */
 const NAME_PREFIXES = ['เด็กชาย', 'เด็กหญิง', 'นางสาว', 'ด.ช.', 'ด.ญ.', 'ดช.', 'ดญ.', 'นาย', 'นาง', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
 
@@ -100,42 +108,84 @@ export function splitThaiName(fullName: string) {
 export interface StudentImportRow {
 	/** Spreadsheet row number (1-based), for messages. */
 	line: number;
-	roomName: string;
+	roomName?: string;
 	classroomId?: string;
 	number: number;
 	code: string;
 	prefix: string;
 	firstName: string;
 	lastName: string;
+	remark?: string;
 	status: 'new' | 'update' | 'move' | 'error';
 	errors: string[];
 }
 
-export function parseStudents(
+export interface HomeroomTeacherImportRow {
+	name: string;
+}
+
+
+export function parseRoomAndTeacher(sheet: Sheet,): {
+	roomName: string, teachers: string[], error?: string;
+} {
+	let data = sheet.slice(0, 15)
+	let room = '';
+	let teachers: string[] = [];
+	let teacherText = '';
+	data.forEach((row) => {
+		const rfound = row.find((cell) => {
+			return ROOM_DETAIL_ALIAS.room.some((word) => toText(cell).includes(word));
+		});
+		const tfound = row.find((cell) => {
+			return ROOM_DETAIL_ALIAS.teachers.some((word) => toText(cell).includes(word))
+		});
+		if (!room && rfound) {
+			const match = toText(rfound).match(/\d+\/\d+/);
+			if (match) {
+				room = normalizeRoomName(match[0]);
+			}
+		}
+		if (!teacherText && tfound) {
+			teacherText = toText(tfound);
+			teachers = teacherText.split(/\d+\.\s*/).slice(1).map((s) => s.trim()).filter(Boolean)
+		}
+	});
+
+	return {
+		roomName: room,
+		teachers: teachers,
+	}
+}
+
+
+export function parseStudentData(
 	sheet: Sheet,
-	classrooms: { id: string; name: string }[],
-	existingStudents: { code: string; classroomId: string }[]
-): { rows: StudentImportRow[]; error?: string } {
+	existingStudents: { code: string; classroomId: string }[],
+	classroomId?: string
+): { rows: StudentImportRow[]; headerRowIndex?: number; error?: string } {
 	const header = findHeaderRow(sheet, STUDENT_COLUMN_ALIASES);
 	if (!header) {
-		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์อย่างน้อย ห้อง, รหัสนักเรียน, ชื่อ (ดูไฟล์ตัวอย่าง)' };
+		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์อย่างน้อย รหัสนักเรียน, ชื่อ (หรือ ชื่อ-สกุล)' };
 	}
 	const columns = header.columnIndexes;
-	if (columns.room === undefined) {
-		return { rows: [], error: 'ไม่พบคอลัมน์ "ห้อง"' };
-	}
 	if (columns.code === undefined) {
-		return { rows: [], error: 'ไม่พบคอลัมน์ "รหัสนักเรียน"' };
+		return { rows: [], error: 'ไม่พบคอลัมน์ "รหัสนักเรียน" หรือ "เลขประจำตัว"' };
 	}
 	if (columns.firstName === undefined && columns.fullName === undefined) {
 		return { rows: [], error: 'ไม่พบคอลัมน์ "ชื่อ" หรือ "ชื่อ-สกุล"' };
 	}
 
-	const classroomByName = new Map(classrooms.map((classroom) => [normalizeRoomName(classroom.name), classroom]));
+	// If "ชื่อ-สกุล" has an empty header right next to it, firstName and lastName may be in two adjacent columns.
+	const headerRow = sheet[header.rowIndex] ?? [];
+	const adjacentLastNameIndex =
+		columns.fullName !== undefined && columns.lastName === undefined && !normalizeHeader(headerRow[columns.fullName + 1] ?? null)
+			? columns.fullName + 1
+			: undefined;
+
 	const classroomIdByCode = new Map(existingStudents.map((student) => [student.code, student.classroomId]));
-	const lastNumberByRoom = new Map<string, number>();
 	const firstLineByCode = new Map<string, number>();
 	const rows: StudentImportRow[] = [];
+	let nextNumber = 0;
 
 	for (let rowIndex = header.rowIndex + 1; rowIndex < sheet.length; rowIndex++) {
 		const rowCells = sheet[rowIndex]!;
@@ -147,15 +197,21 @@ export function parseStudents(
 		const line = rowIndex + 1;
 		const errors: string[] = [];
 
-		const roomName = toText(getCell('room'));
-		const classroom = classroomByName.get(normalizeRoomName(roomName));
-		if (!roomName) {
-			errors.push('ไม่มีห้อง');
-		} else if (!classroom) {
-			errors.push(`ไม่พบห้อง "${roomName}" ในระบบ`);
+		const code = toCodeText(getCell('code'));
+		let prefix = toText(getCell('prefix'));
+		let firstName = toText(getCell('firstName'));
+		let lastName = toText(getCell('lastName'));
+		const fullNameText = toText(getCell('fullName'));
+		const adjacentLastNameText = adjacentLastNameIndex === undefined ? '' : toText(rowCells[adjacentLastNameIndex]);
+
+		// Skip footer/summary rows (e.g. "รวม ...", "ลงชื่อ ...") that have no student code or name.
+		if (!code && !firstName && !fullNameText && !lastName && !adjacentLastNameText) {
+			continue;
+		}
+		if (!code && rowCells.some((cell) => /^(?:รวม|ลงชื่อ)/.test(toText(cell)))) {
+			continue;
 		}
 
-		const code = toCodeText(getCell('code'));
 		if (!code) {
 			errors.push('ไม่มีรหัสนักเรียน');
 		} else if (firstLineByCode.has(code)) {
@@ -164,15 +220,23 @@ export function parseStudents(
 			firstLineByCode.set(code, line);
 		}
 
-		// Name: separate columns, or one "ชื่อ-สกุล" column (prefix detected when there's no prefix column).
-		let prefix = toText(getCell('prefix'));
-		let firstName = toText(getCell('firstName'));
-		let lastName = toText(getCell('lastName'));
+		// Name: separate columns, two adjacent columns under "ชื่อ-สกุล", or one combined "ชื่อ-สกุล" cell.
 		if (columns.fullName !== undefined && (!firstName || columns.lastName === undefined)) {
-			const splitName = splitThaiName(toText(getCell('fullName')));
-			firstName = splitName.firstName;
-			lastName = splitName.lastName;
-			prefix ||= splitName.prefix;
+			if (adjacentLastNameText) {
+				const splitFirst = splitThaiName(fullNameText);
+				if (splitFirst.prefix) {
+					prefix ||= splitFirst.prefix;
+					firstName = splitFirst.firstName + (splitFirst.lastName ? ` ${splitFirst.lastName}` : '');
+				} else {
+					firstName = fullNameText;
+				}
+				lastName = adjacentLastNameText;
+			} else {
+				const splitName = splitThaiName(fullNameText);
+				firstName = splitName.firstName;
+				lastName = splitName.lastName;
+				prefix ||= splitName.prefix;
+			}
 		} else if (columns.prefix === undefined) {
 			const splitName = splitThaiName(firstName);
 			if (splitName.prefix) {
@@ -187,31 +251,42 @@ export function parseStudents(
 			errors.push('ไม่มีนามสกุล');
 		}
 
-		// เลขที่: from the sheet, or counted per room in file order when the column is missing/empty.
-		const roomKey = classroom?.id ?? roomName;
-		const nextNumber = (lastNumberByRoom.get(roomKey) ?? 0) + 1;
-		lastNumberByRoom.set(roomKey, nextNumber);
+		// เลขที่: from the sheet, or counted in file order when the column is missing/empty.
+		nextNumber++;
 		const numberText = toText(getCell('number'));
 		const number = numberText ? Number.parseInt(numberText, 10) : nextNumber;
 		if (!Number.isInteger(number) || number < 1) {
 			errors.push(`เลขที่ "${numberText}" ไม่ถูกต้อง`);
 		}
 
+		const remark = toText(getCell('remark')) || undefined;
 		const previousClassroomId = classroomIdByCode.get(code);
+		const status: StudentImportRow['status'] = errors.length
+			? 'error'
+			: previousClassroomId === undefined
+				? 'new'
+				: !classroomId || previousClassroomId === classroomId
+					? 'update'
+					: 'move';
+
 		rows.push({
 			line,
-			roomName,
-			classroomId: classroom?.id,
+			classroomId,
 			number,
 			code,
 			prefix,
 			firstName,
 			lastName,
+			remark,
 			errors,
-			status: errors.length ? 'error' : previousClassroomId === undefined ? 'new' : previousClassroomId === classroom?.id ? 'update' : 'move'
+			status
 		});
 	}
-	return { rows, error: rows.length ? undefined : 'ไม่มีข้อมูลนักเรียนใต้หัวตาราง' };
+	return {
+		rows,
+		headerRowIndex: header.rowIndex,
+		error: rows.length ? undefined : 'ไม่มีข้อมูลนักเรียนใต้หัวตาราง'
+	};
 }
 
 // ---------- subjects ----------

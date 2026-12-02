@@ -61,10 +61,20 @@ export interface AuthUser {
 	hasAvatar?: boolean;
 }
 
+export type ToastKind = 'success' | 'info' | 'warning' | 'error';
+
+export interface ToastAction {
+	label: string;
+	onClick: () => void;
+}
+
 export interface Toast {
 	id: number;
-	message: string;
-	kind: 'success' | 'error';
+	title: string;
+	description?: string;
+	kind: ToastKind;
+	duration: number;
+	action?: ToastAction;
 }
 
 /** One period of the school day (same every weekday); times are "HH:MM". Edited by the admin. */
@@ -115,3 +125,4 @@ export interface PublicOverview {
 	checkedPeriodCounts: { classroomId: string; date: string; count: number }[];
 	checkedOnDate: { classroomId: string; period: number; subjectCode: string; recordedBy: string | null }[];
 }
+

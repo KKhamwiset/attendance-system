@@ -231,7 +231,7 @@
 					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="lg" />
 					<div class="min-w-0">
 						<p class="truncate font-display text-[20px] font-semibold text-ink">{activeName}</p>
-						<span class="chip mt-1 bg-mark-50 text-mark-700 ring-mark-400/40">{activeRoleLabel}</span>
+						<span class="chip mt-1"><ShieldCheck size={13} class="shrink-0 text-mark-700" />{activeRoleLabel}</span>
 					</div>
 				</div>
 
@@ -240,7 +240,7 @@
 						<p class="field-label mb-2">ครูประจำชั้น</p>
 						<div class="flex flex-wrap gap-1.5">
 							{#each activeHomerooms as classroom (classroom.id)}
-								<span class="chip bg-page text-ink-soft ring-line-strong">{classroom.name}</span>
+								<span class="chip">{classroom.name}</span>
 							{/each}
 						</div>
 					</div>

@@ -50,8 +50,11 @@ class AcademicStore {
 		this.periods = this.periods.filter((period) => period.number !== periodNumber);
 	}
 
-	async importPeriods(rows: { line: number; number: number; start: string; end: string }[]) {
-		const result = await apiClient.request<{ created: number; updated: number }>('/import/periods', { method: 'POST', body: { rows } });
+	async importPeriods(rows: { line: number; number: number; start: string; end: string }[], skipped?: string[]) {
+		const result = await apiClient.request<{ created: number; updated: number }>('/import/periods', {
+			method: 'POST',
+			body: { rows, ...(skipped?.length ? { skipped } : {}) }
+		});
 		await this.loadPublic();
 		return result;
 	}
@@ -69,8 +72,11 @@ class AcademicStore {
 		this.subjects = this.subjects.filter((subject) => subject.id !== id);
 	}
 
-	async importSubjects(rows: { line: number; grade: number; code: string; name: string }[]) {
-		const result = await apiClient.request<{ created: number; updated: number }>('/import/subjects', { method: 'POST', body: { rows } });
+	async importSubjects(rows: { line: number; grade: number; code: string; name: string }[], skipped?: string[]) {
+		const result = await apiClient.request<{ created: number; updated: number }>('/import/subjects', {
+			method: 'POST',
+			body: { rows, ...(skipped?.length ? { skipped } : {}) }
+		});
 		await this.loadPrivate();
 		return result;
 	}
