@@ -245,6 +245,10 @@
 @utility sheet-page {
 	@apply relative m-2.5 flex min-h-[calc(100dvh-1.25rem)] items-center overflow-hidden justify-center rounded-2xl border border-ink bg-white p-6 sm:m-4 sm:min-h-[calc(100dvh-2rem)];
 }
+/* a white panel over a photo: mostly opaque, the picture behind it blurred */
+@utility glass {
+	@apply bg-white/80 backdrop-blur-xl backdrop-saturate-150;
+}
 /* the sign-in card rises off the sheet: a crisp ink edge underneath plus a soft drop shadow */
 @utility lift {
 	box-shadow:

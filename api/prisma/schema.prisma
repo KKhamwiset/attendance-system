@@ -143,6 +143,9 @@ model School {
   name         String
   logo         Bytes?
   logoMimeType String?
+  /// Landing page photo; without one the landing page shows its drawn scene.
+  background         Bytes?
+  backgroundMimeType String?
 }
 
 /// Who changed what: attendance saves (with per-student before/after) and admin/teacher data changes.

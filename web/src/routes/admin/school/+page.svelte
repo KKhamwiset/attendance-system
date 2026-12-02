@@ -3,7 +3,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
-	import { School, Upload, Trash2, LoaderCircle, Save, Image as ImageIcon } from '@lucide/svelte';
+	import { School, Upload, Trash2, LoaderCircle, Save, Image as ImageIcon, ExternalLink } from '@lucide/svelte';
 
 
 	// ----- school name -----
@@ -31,51 +31,56 @@
 		}
 	}
 
-	// ----- school logo -----
+	// ----- school logo and landing background -----
+	type SchoolImage = 'logo' | 'background';
+	const IMAGE_LABEL: Record<SchoolImage, string> = { logo: 'โลโก้โรงเรียน', background: 'พื้นหลังหน้าแรก' };
 	let fileInput = $state<HTMLInputElement>();
-	let isUploadingLogo = $state(false);
+	let backgroundInput = $state<HTMLInputElement>();
+	let uploading = $state<SchoolImage | null>(null);
 	let isDragging = $state(false);
+	/** Which image the remove dialog is asking about. */
+	let removing = $state<SchoolImage | null>(null);
 	let isRemoveModalOpen = $state(false);
-	let isRemovingLogo = $state(false);
+	let isRemovingImage = $state(false);
+	const isUploadingLogo = $derived(uploading === 'logo');
 
-	async function processLogoFile(file: File | undefined) {
-		if (!file || isUploadingLogo) return;
-		isUploadingLogo = true;
+	async function processImage(kind: SchoolImage, file: File | undefined, input?: HTMLInputElement) {
+		if (!file || uploading) return;
+		uploading = kind;
 		try {
-			await app.runAction(() => app.uploadSchoolLogo(file), 'อัปโหลดโลโก้โรงเรียนแล้ว');
+			await app.runAction(() => app.uploadSchoolImage(kind, file), `อัปโหลด${IMAGE_LABEL[kind]}แล้ว`);
 		} finally {
-			isUploadingLogo = false;
-			if (fileInput) fileInput.value = '';
+			uploading = null;
+			if (input) input.value = '';
 		}
-	}
-
-	function handleFileSelect(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		void processLogoFile(input.files?.[0]);
 	}
 
 	function handleDrop(event: DragEvent) {
 		event.preventDefault();
 		isDragging = false;
-		void processLogoFile(event.dataTransfer?.files?.[0]);
+		void processImage('logo', event.dataTransfer?.files?.[0]);
 	}
 
-	async function confirmRemoveLogo() {
-		if (isRemovingLogo) return;
-		isRemovingLogo = true;
+	function askRemove(kind: SchoolImage) {
+		removing = kind;
+		isRemoveModalOpen = true;
+	}
+
+	async function confirmRemoveImage() {
+		if (isRemovingImage || !removing) return;
+		const kind = removing;
+		isRemovingImage = true;
 		try {
-			if (await app.runAction(() => app.removeSchoolLogo(), 'ลบโลโก้โรงเรียนแล้ว')) {
-				isRemoveModalOpen = false;
-			}
+			if (await app.runAction(() => app.removeSchoolImage(kind), `ลบ${IMAGE_LABEL[kind]}แล้ว`)) isRemoveModalOpen = false;
 		} finally {
-			isRemovingLogo = false;
+			isRemovingImage = false;
 		}
 	}
 </script>
 
 <svelte:head><title>ข้อมูลโรงเรียน · ผู้ดูแลระบบ</title></svelte:head>
 
-<PageHeader title="ข้อมูลโรงเรียน" subtitle="ตั้งชื่อโรงเรียนและโลโก้ที่จะแสดงบนแถบเมนู หน้าเข้าสู่ระบบ และไอคอนแท็บเบราว์เซอร์" />
+<PageHeader title="ข้อมูลโรงเรียน" subtitle="ตั้งชื่อโรงเรียน โลโก้ และรูปพื้นหลังหน้าแรก" />
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 	<div class="space-y-6">
@@ -134,7 +139,7 @@
 						type="file"
 						accept="image/*"
 						class="hidden"
-						onchange={handleFileSelect}
+						onchange={(event) => processImage('logo', event.currentTarget.files?.[0], event.currentTarget)}
 					/>
 					<div
 						role="button"
@@ -168,21 +173,67 @@
 					</div>
 
 					<div class="flex flex-wrap items-center gap-2">
-						<button type="button" class="btn-ghost" disabled={isUploadingLogo} onclick={() => fileInput?.click()}>
+						<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => fileInput?.click()}>
 							<Upload size={16} />{app.school.hasLogo ? 'เปลี่ยนโลโก้' : 'อัปโหลดโลโก้'}
 						</button>
 						{#if app.school.hasLogo}
 							<button
 								type="button"
 								class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
-								disabled={isUploadingLogo}
-								onclick={() => (isRemoveModalOpen = true)}
+								disabled={!!uploading}
+								onclick={() => askRemove('logo')}
 							>
 								<Trash2 size={16} />ลบโลโก้
 							</button>
 						{/if}
 					</div>
 				</div>
+			</div>
+		</section>
+
+		<!-- Landing background -->
+		<section class="card p-6" id="background">
+			<h2 class="text-[20px] font-semibold">พื้นหลังหน้าแรก</h2>
+			<p class="mt-1 text-[14px] text-ink-faint">รูปเต็มจอหลังกล่อง "ระบบเช็คชื่อ" และ "ค้นหาและรายงาน" — ภาพแนวนอน เช่น ภาพมุมสูงของโรงเรียน ไม่เกิน 15 MB ระบบย่อให้เอง</p>
+
+			<div class="relative mt-5 aspect-video overflow-hidden rounded-xl border border-line bg-page">
+				{#if app.schoolBackgroundUrl}
+					<img src={app.schoolBackgroundUrl} alt="พื้นหลังหน้าแรกปัจจุบัน" class="size-full object-cover" />
+				{:else}
+					<div class="flex size-full flex-col items-center justify-center gap-2 text-center text-ink-faint">
+						<ImageIcon size={24} />
+						<p class="text-[14px]">ยังไม่มีรูป — หน้าแรกใช้ภาพวาดเริ่มต้น</p>
+					</div>
+				{/if}
+				{#if uploading === 'background'}
+					<div class="absolute inset-0 flex items-center justify-center gap-2 bg-white/70 text-[14px] font-medium">
+						<LoaderCircle size={18} class="animate-spin" />กำลังอัปโหลด...
+					</div>
+				{/if}
+			</div>
+
+			<input
+				bind:this={backgroundInput}
+				type="file"
+				accept="image/*"
+				class="hidden"
+				onchange={(event) => processImage('background', event.currentTarget.files?.[0], event.currentTarget)}
+			/>
+			<div class="mt-4 flex flex-wrap items-center gap-2">
+				<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => backgroundInput?.click()}>
+					<Upload size={16} />{app.school.hasBackground ? 'เปลี่ยนพื้นหลัง' : 'อัปโหลดพื้นหลัง'}
+				</button>
+				{#if app.school.hasBackground}
+					<a href="/" target="_blank" rel="noopener" class="btn-ghost"><ExternalLink size={16} />ดูหน้าแรก</a>
+					<button
+						type="button"
+						class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
+						disabled={!!uploading}
+						onclick={() => askRemove('background')}
+					>
+						<Trash2 size={16} />ลบพื้นหลัง
+					</button>
+				{/if}
 			</div>
 		</section>
 	</div>
@@ -212,12 +263,16 @@
 	</aside>
 </div>
 
-<Modal bind:open={isRemoveModalOpen} title="ลบโลโก้โรงเรียน">
-	<p class="text-[15px] text-ink-soft">ต้องการลบโลโก้โรงเรียนใช่หรือไม่? ระบบจะกลับไปแสดงไอคอนเริ่มต้นแทน</p>
+<Modal bind:open={isRemoveModalOpen} title={removing ? `ลบ${IMAGE_LABEL[removing]}` : ''}>
+	<p class="text-[15px] text-ink-soft">
+		{removing === 'background'
+			? 'ต้องการลบรูปพื้นหลังใช่หรือไม่? หน้าแรกจะกลับไปใช้ภาพวาดเริ่มต้น'
+			: 'ต้องการลบโลโก้โรงเรียนใช่หรือไม่? ระบบจะกลับไปแสดงไอคอนเริ่มต้นแทน'}
+	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingLogo}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmRemoveLogo} disabled={isRemovingLogo}>
-			{#if isRemovingLogo}<LoaderCircle size={15} class="animate-spin" />{/if}ลบโลโก้
+		<button class="btn-ghost" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingImage}>ยกเลิก</button>
+		<button class="btn-danger" onclick={confirmRemoveImage} disabled={isRemovingImage}>
+			{#if isRemovingImage}<LoaderCircle size={15} class="animate-spin" />{/if}ลบ{removing === 'background' ? 'พื้นหลัง' : 'โลโก้'}
 		</button>
 	{/snippet}
 </Modal>

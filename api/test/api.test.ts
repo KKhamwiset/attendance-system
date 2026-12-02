@@ -203,3 +203,23 @@ describe('image uploads are checked by content', () => {
 		expect(served.headers.get('content-type')).toBe('image/png');
 	});
 });
+
+describe('landing background', () => {
+	const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+	const upload = (token: string) => {
+		const form = new FormData();
+		form.append('file', new File([png], 'bg.png', { type: 'image/png' }));
+		return call('PUT', '/school/background', { token, form });
+	};
+
+	test('only the admin sets it; then it is served, flagged, logged, and can be removed', async () => {
+		expect((await upload(homeroomToken)).status).toBe(403);
+		expect((await call('GET', '/school')).data.hasBackground).toBe(false);
+		expect((await upload(adminToken)).status).toBe(200);
+		expect((await call('GET', '/school')).data).toMatchObject({ hasBackground: true, hasLogo: false });
+		expect((await call('GET', '/school/background')).headers.get('content-type')).toBe('image/png');
+		expect((await logsOf('school.update')).at(-1)?.summary).toBe('เปลี่ยนพื้นหลังหน้าแรก');
+		expect((await call('DELETE', '/school/background', { token: adminToken })).status).toBe(200);
+		expect((await call('GET', '/school/background')).status).toBe(404);
+	});
+});

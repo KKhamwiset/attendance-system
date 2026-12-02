@@ -13,8 +13,14 @@
 <svelte:head><title>{app.school.name} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
 
 <div class="frame">
-	<div class="sheet relative flex flex-col overflow-hidden max-md:bg-brand-100">
-		<LandingScene />
+	<div class="sheet relative flex flex-col overflow-hidden {app.schoolBackgroundUrl ? '' : 'max-md:bg-brand-100'}">
+		{#if app.schoolBackgroundUrl}
+			<!-- the school's own photo (set in ข้อมูลโรงเรียน), washed light at the top so the title stays readable -->
+			<img src={app.schoolBackgroundUrl} alt="" class="pointer-events-none absolute inset-0 size-full object-cover" fetchpriority="high" />
+			<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/80 via-white/25 to-ink/10"></div>
+		{:else}
+			<LandingScene />
+		{/if}
 
 		<header class="relative z-10 flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8">
 			<a href="/" class="flex min-w-0 items-center gap-3"><SchoolBrand variant="light" /></a>
@@ -33,7 +39,7 @@
 
 			<div class="grid gap-5 md:grid-cols-2 md:gap-6">
 				<!-- teachers -->
-				<section class="card lift flex flex-col p-6 sm:p-7" aria-labelledby="teacher-door">
+				<section class="card glass lift flex flex-col p-6 sm:p-7" aria-labelledby="teacher-door">
 					<p class="flex items-center gap-2 text-[15px] font-medium text-ink-soft">
 						<span class="flex size-7 items-center justify-center rounded-full bg-mark-300 text-ink ring-1 ring-ink"><GraduationCap size={15} /></span>
 						สำหรับคุณครู
@@ -50,7 +56,7 @@
 				</section>
 
 				<!-- students and parents -->
-				<section class="card lift flex flex-col p-6 sm:p-7 [animation-delay:220ms]" aria-labelledby="family-door">
+				<section class="card glass lift flex flex-col p-6 sm:p-7 [animation-delay:220ms]" aria-labelledby="family-door">
 					<p class="flex items-center gap-2 text-[15px] font-medium text-ink-soft">
 						<span class="flex size-7 items-center justify-center rounded-full bg-mark-300 text-ink ring-1 ring-ink"><Users size={15} /></span>
 						สำหรับนักเรียนและผู้ปกครอง

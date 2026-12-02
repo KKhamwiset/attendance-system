@@ -82,6 +82,7 @@ export interface AuditLogEntry {
 export interface SchoolInfo {
 	name: string;
 	hasLogo: boolean;
+	hasBackground: boolean;
 }
 
 export const STATUS: Record<Status, { label: string; shortLabel: string; dotClass: string }> = {
@@ -126,18 +127,17 @@ class ApiError extends Error {
 
 /** Largest photo a person may pick; it is shrunk before upload, so this only guards the browser's memory. */
 const MAX_IMAGE_PICK_BYTES = 15 * 1024 * 1024;
-const MAX_IMAGE_SIDE = 512;
 
 /**
- * Any image the browser can open (a 12 MB phone photo included) -> at most 512px on its long side, as WebP
- * (PNG where the browser can't write WebP). Avatars and the logo never show larger, and the API takes at most 2 MB.
+ * Any image the browser can open (a 12 MB phone photo included) -> at most `maxSide` px on its long side, as WebP
+ * (PNG where the browser can't write WebP). Avatars and the logo never show above 512px; the API takes at most 2 MB.
  */
-export async function prepareImage(file: File): Promise<File> {
+export async function prepareImage(file: File, maxSide = 512): Promise<File> {
 	if (file.size > MAX_IMAGE_PICK_BYTES) throw new Error('ไฟล์รูปต้องไม่เกิน 15 MB');
 	const bitmap = await createImageBitmap(file).catch(() => {
 		throw new Error('เปิดไฟล์นี้เป็นรูปภาพไม่ได้ — ลองใช้ไฟล์ JPG, PNG หรือ WebP');
 	});
-	const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+	const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
 	const canvas = document.createElement('canvas');
 	canvas.width = Math.max(1, Math.round(bitmap.width * scale));
 	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -166,10 +166,10 @@ class AppState {
 	subjects = $state<Subject[]>([]);
 	/** The school day's periods, loaded for everyone (public). */
 	periods = $state<Period[]>([]);
-	/** School name and logo status, loaded for everyone (public). */
-	school = $state<SchoolInfo>({ name: 'โรงเรียนตัวอย่างวิทยา', hasLogo: false });
-	/** Bumped after an upload; a fixed start value lets the browser cache logo and avatars between visits. */
-	schoolLogoVersion = $state(1);
+	/** School name and which school images exist, loaded for everyone (public). */
+	school = $state<SchoolInfo>({ name: 'โรงเรียนตัวอย่างวิทยา', hasLogo: false, hasBackground: false });
+	/** Bumped after an upload; a fixed start value lets the browser cache the school images between visits. */
+	schoolImageVersion = $state(1);
 	private initialAvatarVersion = 1;
 	avatarVersions = $state<Record<string, number>>({});
 	/** Today's attendance sessions (all rooms). */
@@ -177,7 +177,10 @@ class AppState {
 	toasts = $state<Toast[]>([]);
 
 	get schoolLogoUrl() {
-		return this.school.hasLogo ? `/api/school/logo?v=${this.schoolLogoVersion}` : null;
+		return this.school.hasLogo ? `/api/school/logo?v=${this.schoolImageVersion}` : null;
+	}
+	get schoolBackgroundUrl() {
+		return this.school.hasBackground ? `/api/school/background?v=${this.schoolImageVersion}` : null;
 	}
 	getAvatarUrl(role: 'ADMIN' | 'TEACHER' | 'STUDENT', id: string | null | undefined, hasAvatar?: boolean) {
 		if (!id || !hasAvatar) return null;
@@ -476,9 +479,9 @@ class AppState {
 	async updateSchoolName(name: string) {
 		this.school = await this.request<SchoolInfo>('/school', { method: 'PUT', body: { name } });
 	}
-	private async uploadFile<T>(path: string, file: File): Promise<T> {
+	private async uploadFile<T>(path: string, file: File, maxSide?: number): Promise<T> {
 		const formData = new FormData();
-		formData.append('file', await prepareImage(file));
+		formData.append('file', await prepareImage(file, maxSide));
 		const response = await fetch(`/api${path}`, {
 			method: 'PUT',
 			headers: { ...(this.token && { authorization: `Bearer ${this.token}` }) },
@@ -492,15 +495,16 @@ class AppState {
 		}
 		return data as T;
 	}
-	async uploadSchoolLogo(file: File) {
-		await this.uploadFile('/school/logo', file);
-		this.school = { ...this.school, hasLogo: true };
-		this.schoolLogoVersion = Date.now();
+	/** The background fills the landing page, so it keeps full-HD width; the logo is small. */
+	async uploadSchoolImage(kind: 'logo' | 'background', file: File) {
+		await this.uploadFile(`/school/${kind}`, file, kind === 'background' ? 1920 : undefined);
+		this.school = { ...this.school, [kind === 'logo' ? 'hasLogo' : 'hasBackground']: true };
+		this.schoolImageVersion = Date.now();
 	}
-	async removeSchoolLogo() {
-		await this.request('/school/logo', { method: 'DELETE' });
-		this.school = { ...this.school, hasLogo: false };
-		this.schoolLogoVersion = Date.now();
+	async removeSchoolImage(kind: 'logo' | 'background') {
+		await this.request(`/school/${kind}`, { method: 'DELETE' });
+		this.school = { ...this.school, [kind === 'logo' ? 'hasLogo' : 'hasBackground']: false };
+		this.schoolImageVersion = Date.now();
 	}
 	private syncOwnProfile(updated: AuthUser, bumpAvatar = false) {
 		this.user = updated;

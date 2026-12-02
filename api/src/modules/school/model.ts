@@ -4,7 +4,7 @@ export const SchoolModel = {
 	updateBody: t.Object({
 		name: t.String({ minLength: 1, maxLength: 200 })
 	}),
-	uploadLogoBody: t.Object({
+	uploadImageBody: t.Object({
 		file: t.File({ maxSize: '2m' })
 	})
 };
