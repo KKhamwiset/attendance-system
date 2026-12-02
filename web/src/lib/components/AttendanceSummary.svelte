@@ -7,7 +7,7 @@
 	import { STATUS, getAttendanceRate } from '#lib/utils/attendance.js';
 	import StatusDonut from '#lib/components/StatusDonut.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import { ChevronRight } from '@lucide/svelte';
+	import RoomAttendanceReport from '#lib/components/RoomAttendanceReport.svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const RANGE_OPTIONS = [
@@ -258,9 +258,9 @@
 					</div>
 				</div>
 			{/if}
-			{#if !scope.startsWith('grade:') && scope !== 'all'}
-				<a href="/report/room/{scope}" class="btn-ghost">ดูรายชื่อนักเรียนห้อง {classroomById.get(scope)?.name} รายคาบ<ChevronRight size={17} /></a>
-			{/if}
+		{/if}
+		{#if !scope.startsWith('grade:') && scope !== 'all'}
+			<RoomAttendanceReport classroomId={scope} embedded />
 		{/if}
 	{/if}
 </section>

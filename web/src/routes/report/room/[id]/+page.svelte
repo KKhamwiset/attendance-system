@@ -1,154 +1,15 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
 	import { page } from '$app/state';
-	import type { ClassroomReport } from '#lib/types.js';
-	import { apiClient } from '#lib/stores/api.svelte.js';
-	import { academicStore } from '#lib/stores/academic.svelte.js';
-	import { STATUS, STATUS_CELL_CLASS, getFullName } from '#lib/utils/attendance.js';
-	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
-	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import DatePicker from '#lib/components/DatePicker.svelte';
-	import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
+	import RoomAttendanceReport from '#lib/components/RoomAttendanceReport.svelte';
+	import { ArrowLeft } from '@lucide/svelte';
 
 	// ?date=YYYY-MM-DD opens a given day (links from the home page's status board).
-	const requestedDate = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('date');
-	let selectedDate = $state(requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= TODAY_KEY ? requestedDate : TODAY_KEY);
-	let report = $state<ClassroomReport | null>(null);
-	let isLoading = $state(true);
-	let errorMessage = $state('');
-
-	$effect(() => {
-		const classroomId = page.params.id!;
-		const date = selectedDate;
-		let isCurrent = true;
-		isLoading = true;
-		errorMessage = '';
-		apiClient
-			.request<ClassroomReport>(`/public/classrooms/${classroomId}?date=${date}`)
-			.then((result) => isCurrent && (report = result))
-			.catch((error: Error) => isCurrent && (errorMessage = error.message))
-			.finally(() => isCurrent && (isLoading = false));
-		return () => (isCurrent = false);
-	});
-
-	const sessionByPeriod = $derived(new Map((report?.sessions ?? []).map((session) => [session.period, session])));
-	const countPresent = (period: number) => {
-		const records = sessionByPeriod.get(period)?.records;
-		return records ? Object.values(records).filter((status) => status === 'present' || status === 'late').length : null;
-	};
+	const requestedDate = typeof location === 'undefined' ? undefined : (new URLSearchParams(location.search).get('date') ?? undefined);
 </script>
-
-<svelte:head><title>{report ? `ห้อง ${report.classroom.name}` : 'รายงานห้องเรียน'} · รายงานการเช็คชื่อ</title></svelte:head>
 
 <button class="back-link" onclick={() => history.back()}>
 	<ArrowLeft size={16} />กลับ
 </button>
 
-{#if errorMessage && !report}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage === 'ไม่พบข้อมูล' ? 'ไม่พบห้องเรียนนี้' : errorMessage}</div>
-{:else if !report}
-	<PageSkeleton variant="table" />
-{:else}
-	{@const classroom = report.classroom}
-<div class="reveal">
-	<section class="mb-5 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 class="text-[30px] leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
-			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
-				<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
-				<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
-				<span>เช็คแล้ว {report.sessions.length}/{academicStore.periods.length} คาบ</span>
-			</p>
-		</div>
-		<!-- Day picker -->
-		<div class="flex items-center gap-1.5">
-			<button
-				class="btn-ghost w-11 px-0"
-				aria-label="วันก่อนหน้า"
-				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={18} /></button
-			>
-			<DatePicker bind:value={selectedDate} label="เลือกวันที่" />
-			<button
-				class="btn-ghost w-11 px-0"
-				aria-label="วันถัดไป"
-				disabled={selectedDate >= TODAY_KEY}
-				onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={18} /></button
-			>
-			{#if selectedDate !== TODAY_KEY}<button class="btn-ghost px-3.5 text-[14px]" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>{/if}
-		</div>
-	</section>
-
-	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-		<p class="flex items-center gap-2 text-[16px] font-medium text-ink-soft">
-			{formatThaiDate(fromDateKey(selectedDate))}
-			{#if isLoading}<LoaderCircle size={15} class="animate-spin text-ink-faint" />{/if}
-		</p>
-		<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ 7 คาบ</p>
-	</div>
-
-	<section class="card overflow-hidden">
-		<div class="overflow-x-auto">
-			<table class="w-full min-w-[760px]">
-				<thead>
-					<tr>
-						<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
-						<th class="th sticky left-0 z-[1] bg-[#faf7fc] align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
-						{#each academicStore.periods as period}
-							{@const session = sessionByPeriod.get(period.number)}
-							<th class="th text-center align-top whitespace-nowrap">
-								<span class="block text-ink-soft">คาบ {period.number}</span>
-								{#if session}
-									<span class="mono block font-normal text-ink-soft" title="เช็คโดย {session.recordedBy ?? '—'}">{session.subjectCode}</span>
-								{:else}
-									<span class="block font-normal text-ink-faint">ยังไม่เช็ค</span>
-								{/if}
-							</th>
-						{/each}
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line">
-					{#each report.students as student (student.id)}
-						<tr class="group hover:bg-page/70">
-							<td class="td mono text-ink-faint">{student.number}</td>
-							<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-[#faf7fc] md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
-								<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
-							</td>
-							{#each academicStore.periods as period}
-								{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
-								<td class="px-1 py-1.5 text-center">
-									{#if status}
-										<span class="inline-flex h-9 min-w-11 items-center justify-center rounded-md px-2 text-[14px] font-medium {STATUS_CELL_CLASS[status]}"
-											>{STATUS[status].shortLabel}</span
-										>
-									{:else}
-										<span class="text-[14px] text-ink-faint">–</span>
-									{/if}
-								</td>
-							{/each}
-						</tr>
-					{:else}
-						<tr><td colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
-					{/each}
-				</tbody>
-				{#if report.students.length}
-					<tfoot>
-						<tr class="border-t border-line-strong bg-page/60">
-							<td></td>
-							<td class="td sticky left-0 z-[1] bg-[#faf7fc] text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
-							{#each academicStore.periods as period}
-								{@const presentCount = countPresent(period.number)}
-								<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
-							{/each}
-						</tr>
-					</tfoot>
-				{/if}
-			</table>
-		</div>
-	</section>
-	{#if report.sessions.length}
-		<p class="mt-2 text-[14px] text-ink-faint">
-			ผู้เช็คชื่อ: {report.sessions.map((session) => `คาบ ${session.period} ${session.recordedBy ?? '—'}`).join(' · ')}
-		</p>
-	{/if}
-</div>
-{/if}
+<RoomAttendanceReport classroomId={page.params.id!} initialDate={requestedDate} />
