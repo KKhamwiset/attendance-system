@@ -8,9 +8,6 @@
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon } from '@lucide/svelte';
 
-	const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-	const ALLOWED_AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-
 	const activeName = $derived(app.user?.name ?? '');
 	const activeHasAvatar = $derived(Boolean(app.user?.hasAvatar));
 	const activeRoleLabel = $derived(app.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
@@ -53,21 +50,11 @@
 	let fileInput = $state<HTMLInputElement>();
 	let isUploadingAvatar = $state(false);
 	let isDragging = $state(false);
-	let avatarError = $state('');
 	let isRemoveModalOpen = $state(false);
 	let isRemovingAvatar = $state(false);
 
 	async function processAvatarFile(file: File | undefined) {
 		if (!file || isUploadingAvatar) return;
-		avatarError = '';
-		if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-			avatarError = 'รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP';
-			return;
-		}
-		if (file.size > MAX_AVATAR_BYTES) {
-			avatarError = 'ขนาดไฟล์ต้องไม่เกิน 2 MB';
-			return;
-		}
 		isUploadingAvatar = true;
 		try {
 			await app.runAction(() => app.uploadMyAvatar(file), 'อัปโหลดรูปโปรไฟล์แล้ว');
@@ -160,7 +147,7 @@
 			<!-- Profile Picture -->
 			<section class="card p-6">
 				<h2 class="text-[20px] font-semibold">รูปโปรไฟล์</h2>
-				<p class="mt-1 text-[14px] text-ink-faint">รองรับไฟล์ PNG, JPG หรือ WebP ขนาดไม่เกิน 2 MB (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
+				<p class="mt-1 text-[14px] text-ink-faint">ใช้รูปจากมือถือได้เลย ไม่เกิน 15 MB — ระบบย่อให้เอง (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
 
 				<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
 					<UserAvatar src={app.currentUserAvatarUrl} name={activeName} size="xl" />
@@ -169,7 +156,7 @@
 						<input
 							bind:this={fileInput}
 							type="file"
-							accept="image/png,image/jpeg,image/webp"
+							accept="image/*"
 							class="hidden"
 							onchange={handleFileSelect}
 						/>
@@ -200,7 +187,7 @@
 							{:else}
 								<ImageIcon size={22} class="text-ink-faint" />
 								<p class="mt-2 text-[14px] font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
-								<p class="mt-0.5 text-[13px] text-ink-faint">PNG, JPG, WebP · สูงสุด 2 MB</p>
+								<p class="mt-0.5 text-[13px] text-ink-faint">JPG, PNG, WebP · สูงสุด 15 MB</p>
 							{/if}
 						</div>
 
@@ -222,9 +209,6 @@
 					</div>
 				</div>
 
-				{#if avatarError}
-					<p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[14px] text-red-700" role="alert">{avatarError}</p>
-				{/if}
 			</section>
 		</div>
 

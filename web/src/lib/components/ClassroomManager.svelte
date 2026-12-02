@@ -25,16 +25,6 @@
 		const file = input.files?.[0];
 		const studentId = studentForm.id;
 		if (!file || !studentId || isUpdatingStudentAvatar) return;
-		if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-			app.showToast('รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP', 'error');
-			input.value = '';
-			return;
-		}
-		if (file.size > 2 * 1024 * 1024) {
-			app.showToast('ขนาดไฟล์ต้องไม่เกิน 2 MB', 'error');
-			input.value = '';
-			return;
-		}
 		isUpdatingStudentAvatar = true;
 		try {
 			await app.runAction(() => app.uploadStudentAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
@@ -191,7 +181,7 @@
 					<input
 						bind:this={studentAvatarInput}
 						type="file"
-						accept="image/png,image/jpeg,image/webp"
+						accept="image/*"
 						class="hidden"
 						onchange={handleStudentAvatarChange}
 					/>

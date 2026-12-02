@@ -5,8 +5,6 @@
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 	import { School, Upload, Trash2, LoaderCircle, Save, Image as ImageIcon } from '@lucide/svelte';
 
-	const MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024;
-	const ALLOWED_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 	// ----- school name -----
 	let schoolName = $state(app.school.name);
@@ -37,21 +35,11 @@
 	let fileInput = $state<HTMLInputElement>();
 	let isUploadingLogo = $state(false);
 	let isDragging = $state(false);
-	let logoError = $state('');
 	let isRemoveModalOpen = $state(false);
 	let isRemovingLogo = $state(false);
 
 	async function processLogoFile(file: File | undefined) {
 		if (!file || isUploadingLogo) return;
-		logoError = '';
-		if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-			logoError = 'รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP';
-			return;
-		}
-		if (file.size > MAX_LOGO_SIZE_BYTES) {
-			logoError = 'ขนาดไฟล์ต้องไม่เกิน 2 MB';
-			return;
-		}
 		isUploadingLogo = true;
 		try {
 			await app.runAction(() => app.uploadSchoolLogo(file), 'อัปโหลดโลโก้โรงเรียนแล้ว');
@@ -127,7 +115,7 @@
 		<!-- School Logo -->
 		<section class="card p-6">
 			<h2 class="text-[20px] font-semibold">โลโก้โรงเรียน</h2>
-			<p class="mt-1 text-[14px] text-ink-faint">แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังโปร่งใส (PNG / WebP) หรือ JPG ขนาดไม่เกิน 2 MB</p>
+			<p class="mt-1 text-[14px] text-ink-faint">แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังโปร่งใส (PNG / WebP) หรือ JPG ไม่เกิน 15 MB — ระบบย่อให้เอง</p>
 
 			<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
 				<div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-page p-2">
@@ -144,7 +132,7 @@
 					<input
 						bind:this={fileInput}
 						type="file"
-						accept="image/png,image/jpeg,image/webp"
+						accept="image/*"
 						class="hidden"
 						onchange={handleFileSelect}
 					/>
@@ -175,7 +163,7 @@
 						{:else}
 							<ImageIcon size={22} class="text-ink-faint" />
 							<p class="mt-2 text-[14px] font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
-							<p class="mt-0.5 text-[13px] text-ink-faint">PNG, JPG, WebP · สูงสุด 2 MB</p>
+							<p class="mt-0.5 text-[13px] text-ink-faint">PNG, JPG, WebP · สูงสุด 15 MB</p>
 						{/if}
 					</div>
 
@@ -196,10 +184,6 @@
 					</div>
 				</div>
 			</div>
-
-			{#if logoError}
-				<p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[14px] text-red-700" role="alert">{logoError}</p>
-			{/if}
 		</section>
 	</div>
 

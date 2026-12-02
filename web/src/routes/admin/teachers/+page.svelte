@@ -22,16 +22,6 @@
 		const file = input.files?.[0];
 		const teacherId = teacherForm.id;
 		if (!file || !teacherId || isUpdatingAvatar) return;
-		if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-			app.showToast('รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP', 'error');
-			input.value = '';
-			return;
-		}
-		if (file.size > 2 * 1024 * 1024) {
-			app.showToast('ขนาดไฟล์ต้องไม่เกิน 2 MB', 'error');
-			input.value = '';
-			return;
-		}
 		isUpdatingAvatar = true;
 		try {
 			await app.runAction(() => app.uploadTeacherAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
@@ -190,7 +180,7 @@
 					<input
 						bind:this={avatarFileInput}
 						type="file"
-						accept="image/png,image/jpeg,image/webp"
+						accept="image/*"
 						class="hidden"
 						onchange={handleTeacherAvatarChange}
 					/>
