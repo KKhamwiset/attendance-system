@@ -9,7 +9,7 @@
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
-	import { LoaderCircle, Search, X } from '@lucide/svelte';
+	import { ArrowLeft, LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name is preselected next time.
 	const LAST_TEACHER_STORAGE_KEY = 'last-teacher';
@@ -73,13 +73,14 @@
 
 <div class="sheet-page">
 	<LoginBackdrop />
-	<div class="relative z-10 w-full max-w-sm">
-		<a href="/" class="mb-8 inline-flex max-w-full items-center gap-3">
-			<SchoolBrand variant="light" />
+	<!-- one card holds the school, the form and the way out -->
+	<div class="card lift relative z-10 w-full max-w-sm overflow-hidden">
+		<a href="/" class="flex items-center gap-3.5 border-b border-line bg-page px-6 py-5">
+			<SchoolBrand variant="light" size="lg" />
 		</a>
 
-		<div class="card lift p-6">
-			<h1 class="text-[26px] font-semibold">เข้าสู่ระบบครู</h1>
+		<div class="p-6">
+			<h1 class="text-[24px] font-semibold">เข้าสู่ระบบครู</h1>
 			<p class="mt-1 text-[15px] text-ink-faint">เลือกชื่อแล้วใส่ PIN {PIN_LENGTH} หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
 
 			<form class="mt-6 space-y-4" onsubmit={submitTeacherSignIn}>
@@ -156,8 +157,9 @@
 			<p class="mt-4 text-center text-[14px] text-ink-faint">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>
 		</div>
 
-		<p class="mt-4 text-center">
-			<a href="/admin" class="text-[14px] text-ink-faint hover:text-ink-soft">เข้าสู่ระบบผู้ดูแล</a>
-		</p>
+		<div class="flex items-center justify-between border-t border-line px-6 text-[14px] text-ink-faint">
+			<a href="/" class="inline-flex h-11 items-center gap-1 hover:text-ink"><ArrowLeft size={14} />กลับหน้าแรก</a>
+			<a href="/admin" class="inline-flex h-11 items-center hover:text-ink">เข้าสู่ระบบผู้ดูแล</a>
+		</div>
 	</div>
 </div>

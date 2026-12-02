@@ -44,13 +44,14 @@
 {:else}
 	<div class="sheet-page">
 		<LoginBackdrop />
-		<div class="relative z-10 w-full max-w-sm">
-			<a href="/" class="mb-8 inline-flex max-w-full items-center gap-3">
-				<SchoolBrand variant="light" />
+		<!-- one card holds the school, the form and the way out -->
+		<div class="card lift relative z-10 w-full max-w-sm overflow-hidden">
+			<a href="/" class="flex items-center gap-3.5 border-b border-line bg-page px-6 py-5">
+				<SchoolBrand variant="light" size="lg" />
 			</a>
 
-			<div class="card lift p-6">
-				<h1 class="text-[26px] font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
+			<div class="p-6">
+				<h1 class="text-[24px] font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
 				<p class="mt-1 text-[15px] text-ink-faint">กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ</p>
 
 				{#if authStore.role === 'teacher'}
@@ -78,7 +79,7 @@
 				</form>
 			</div>
 
-			<div class="mt-2 flex items-center justify-between text-[14px] text-ink-faint">
+			<div class="flex items-center justify-between border-t border-line px-6 text-[14px] text-ink-faint">
 				<a href={authStore.role === 'teacher' ? '/teacher' : '/'} class="inline-flex h-11 items-center gap-1 hover:text-ink">
 					<ArrowLeft size={14} />{authStore.role === 'teacher' ? 'กลับหน้าครู' : 'กลับหน้าแรก'}
 				</a>
