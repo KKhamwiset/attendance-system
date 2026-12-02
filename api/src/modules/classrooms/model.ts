@@ -2,9 +2,9 @@ import { t } from 'elysia';
 
 export const ClassroomModel = {
 	createBody: t.Object({
-		name: t.String({ minLength: 1 }),
+		name: t.String({ minLength: 1, maxLength: 50 }),
 		grade: t.Integer({ minimum: 1, maximum: 6 }),
-		room: t.String({ minLength: 1 }),
+		room: t.String({ minLength: 1, maxLength: 100 }),
 		homeroomTeacherIds: t.Array(t.String())
 	}),
 	updateBody: t.Object({

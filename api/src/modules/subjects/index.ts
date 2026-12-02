@@ -10,23 +10,6 @@ export const subjectController = new Elysia({ prefix: '/subjects' })
 		requireUser(user);
 		return SubjectService.list();
 	})
-	.post(
-		'/',
-		({ user, body }) => {
-			requireAdmin(user);
-			return SubjectService.create(body);
-		},
-		{ body: SubjectModel.createBody }
-	)
-	.patch(
-		'/:id',
-		({ user, params, body }) => {
-			requireAdmin(user);
-			return SubjectService.update(params.id, body);
-		},
-		{ body: SubjectModel.updateBody }
-	)
-	.delete('/:id', ({ user, params }) => {
-		requireAdmin(user);
-		return SubjectService.remove(params.id);
-	});
+	.post('/', ({ user, body }) => SubjectService.create(requireAdmin(user), body), { body: SubjectModel.createBody })
+	.patch('/:id', ({ user, params, body }) => SubjectService.update(requireAdmin(user), params.id, body), { body: SubjectModel.updateBody })
+	.delete('/:id', ({ user, params }) => SubjectService.remove(requireAdmin(user), params.id));

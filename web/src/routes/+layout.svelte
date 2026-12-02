@@ -23,7 +23,8 @@
 		ChevronDown,
 		LogOut,
 		Clock,
-		UserRound
+		UserRound,
+		History
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from '#lib/components/TodayHeader.svelte';
@@ -74,7 +75,8 @@
 					{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
 					{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length },
 					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet },
-					{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School }
+					{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School },
+					{ href: '/admin/logs', label: 'ประวัติการแก้ไข', icon: History }
 				]
 			});
 		groups.push({ title: 'รายงาน', items: [{ href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });

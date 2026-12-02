@@ -1,7 +1,9 @@
-import { Elysia } from 'elysia';
+import { Elysia, ValidationError } from 'elysia';
+import { createHash } from 'node:crypto';
 import { join, normalize, resolve, sep } from 'node:path';
 import { Prisma } from './generated/prisma/client';
-import { HttpError } from './shared/auth';
+import { HttpError } from './shared/errors';
+import { describeValidationError } from './shared/validation-messages';
 import { authController } from './modules/auth';
 import { scheduleController } from './modules/schedule';
 import { studentController } from './modules/students';
@@ -14,15 +16,28 @@ import { reportController } from './modules/reports';
 import { attendanceController } from './modules/attendance';
 import { schoolController } from './modules/school';
 import { profileController } from './modules/profile';
+import { auditLogController } from './modules/audit-logs';
 
+const INTERNAL_ERROR_MESSAGE = 'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่อีกครั้ง — ถ้ายังไม่ได้ ให้แจ้งผู้ดูแลระบบ';
+
+// Every error reaches the browser as { message } in Thai. Unexpected errors are logged here and never sent as-is,
+// so database/query details stay on the server.
 export const app = new Elysia({ prefix: '/api' })
-	.onError({ as: 'global' }, ({ error, status }) => {
+	.onError({ as: 'global' }, ({ code, error, status, request }) => {
 		if (error instanceof HttpError) return status(error.code, { message: error.message });
 		if (error instanceof Prisma.PrismaClientKnownRequestError) {
 			if (error.code === 'P2002')
 				return status(409, { message: 'ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น รหัสนักเรียน ชื่อห้อง หรือรหัสวิชาในระดับชั้นเดียวกัน)' });
-			if (error.code === 'P2025') return status(404, { message: 'ไม่พบข้อมูล' });
+			if (error.code === 'P2025') return status(404, { message: 'ไม่พบข้อมูล อาจถูกลบไปแล้ว — ลองรีเฟรชหน้า' });
+			if (error.code === 'P2003') return status(400, { message: 'ข้อมูลที่อ้างถึงไม่มีอยู่ในระบบ (เช่น ห้องหรือครูที่ถูกลบไปแล้ว) — ลองรีเฟรชหน้า' });
 		}
+		if (error instanceof ValidationError) return status(400, { message: describeValidationError(error) });
+		if (code === 'PARSE') return status(400, { message: 'อ่านข้อมูลที่ส่งมาไม่ได้ — ลองใหม่อีกครั้ง' });
+		if (code === 'INVALID_FILE_TYPE') return status(400, { message: 'ชนิดไฟล์ไม่ถูกต้อง' });
+		if (code === 'NOT_FOUND') return status(404, { message: 'ไม่พบสิ่งที่ต้องการ' });
+		if (typeof code === 'number') return; // an explicit status(...) thrown by a handler: keep it as it is
+		console.error(`[${request.method} ${new URL(request.url).pathname}]`, error);
+		return status(500, { message: INTERNAL_ERROR_MESSAGE });
 	})
 	.use(authController)
 	.use(scheduleController)
@@ -35,25 +50,52 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(reportController)
 	.use(attendanceController)
 	.use(schoolController)
-	.use(profileController);
+	.use(profileController)
+	.use(auditLogController);
+
+/**
+ * Content-Security-Policy for the SPA. Scripts: only this site, plus the build's own inline bootstrap script, allowed
+ * by its hash (computed here from index.html, so a rebuild never needs this list edited). Styles allow inline
+ * `style=` attributes (used by the app shell and components) and Google Fonts.
+ */
+export async function buildContentSecurityPolicy(indexHtml: string) {
+	const inlineScripts = [...indexHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]!);
+	const scriptHashes = inlineScripts.map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`);
+	return [
+		"default-src 'self'",
+		`script-src 'self' ${scriptHashes.join(' ')}`.trim(),
+		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+		"font-src 'self' https://fonts.gstatic.com",
+		"img-src 'self' data: blob:",
+		"connect-src 'self'",
+		"object-src 'none'",
+		"base-uri 'self'",
+		"form-action 'self'",
+		"frame-ancestors 'none'"
+	].join('; ');
+}
 
 // In production (WEB_DIR set) the same server also serves the built SvelteKit SPA (web/build).
-function withWebApp(webDir: string) {
+async function withWebApp(webDir: string) {
 	const rootDir = resolve(webDir);
+	const indexPath = join(rootDir, 'index.html');
+	const contentSecurityPolicy = await buildContentSecurityPolicy(await Bun.file(indexPath).text());
 	return new Elysia().use(app).get('/*', async ({ params, set }) => {
 		const filePath = resolve(rootDir, normalize(params['*'] || 'index.html'));
 		if (filePath.startsWith(rootDir + sep) && (await Bun.file(filePath).exists())) {
 			if (filePath.includes(`${sep}_app${sep}immutable${sep}`)) set.headers['cache-control'] = 'public, max-age=31536000, immutable';
+			if (filePath.endsWith('.html')) set.headers['content-security-policy'] = contentSecurityPolicy;
 			return Bun.file(filePath);
 		}
-		if (params['*'].startsWith('api/')) return new Response('Not found', { status: 404 });
-		return Bun.file(join(rootDir, 'index.html'));
+		if (params['*'].startsWith('api/')) return new Response(JSON.stringify({ message: 'ไม่พบสิ่งที่ต้องการ' }), { status: 404, headers: { 'content-type': 'application/json' } });
+		set.headers['content-security-policy'] = contentSecurityPolicy;
+		return Bun.file(indexPath);
 	});
 }
 
 if (import.meta.main) {
 	const port = Number(process.env.PORT ?? 3000);
-	(process.env.WEB_DIR ? withWebApp(process.env.WEB_DIR) : app).listen(port);
+	(process.env.WEB_DIR ? await withWebApp(process.env.WEB_DIR) : app).listen(port);
 	console.log(`API running at http://localhost:${port}/api`);
 }
 

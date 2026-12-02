@@ -144,3 +144,23 @@ model School {
   logo         Bytes?
   logoMimeType String?
 }
+
+/// Who changed what: attendance saves (with per-student before/after) and admin/teacher data changes.
+/// No foreign keys on purpose, so entries outlive the rows they describe (deleted students, rooms, teachers).
+model AuditLog {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  actorRole   Role
+  actorId     String
+  actorName   String
+  /// e.g. "attendance.update", "student.delete" (see AUDIT_ACTIONS in src/shared/audit.ts)
+  action      String
+  /// Human-readable Thai sentence shown in the admin log page.
+  summary     String
+  classroomId String?
+  details     Json?
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([classroomId, createdAt])
+}

@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { jwt } from '@elysiajs/jwt';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
+import { HttpError } from './errors';
 
 export interface AuthUser {
 	id: string;
@@ -13,14 +14,7 @@ export interface AuthUser {
 	hasAvatar: boolean;
 }
 
-export class HttpError extends Error {
-	constructor(
-		public code: number,
-		message: string
-	) {
-		super(message);
-	}
-}
+export { HttpError };
 
 const secret = process.env.JWT_SECRET;
 if (!secret) throw new Error('JWT_SECRET is not set (see .env.example)');

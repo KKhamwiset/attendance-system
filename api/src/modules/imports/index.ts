@@ -8,24 +8,21 @@ export const importController = new Elysia({ prefix: '/import' })
 	.post(
 		'/periods',
 		({ user, body }) => {
-			requireAdmin(user);
-			return ImportService.importPeriods(body.rows);
+			return ImportService.importPeriods(requireAdmin(user), body.rows);
 		},
 		{ body: ImportModel.periodsBody }
 	)
 	.post(
 		'/students',
 		({ user, body }) => {
-			requireAdmin(user);
-			return ImportService.importStudents(body.rows);
+			return ImportService.importStudents(requireAdmin(user), body.rows);
 		},
 		{ body: ImportModel.studentsBody }
 	)
 	.post(
 		'/subjects',
 		({ user, body }) => {
-			requireAdmin(user);
-			return ImportService.importSubjects(body.rows);
+			return ImportService.importSubjects(requireAdmin(user), body.rows);
 		},
 		{ body: ImportModel.subjectsBody }
 	);

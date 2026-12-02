@@ -67,6 +67,18 @@ export interface Period {
 	start: string;
 	end: string;
 }
+/** One change-history entry (admin log page); see api/src/shared/audit.ts. */
+export interface AuditLogEntry {
+	id: string;
+	createdAt: string;
+	actorRole: 'ADMIN' | 'TEACHER';
+	actorId: string;
+	actorName: string;
+	action: string;
+	summary: string;
+	classroomId: string | null;
+	details: unknown;
+}
 export interface SchoolInfo {
 	name: string;
 	hasLogo: boolean;
@@ -431,6 +443,11 @@ class AppState {
 	async deletePeriod(periodNumber: number) {
 		await this.request(`/periods/${periodNumber}`, { method: 'DELETE' });
 		this.periods = this.periods.filter((period) => period.number !== periodNumber);
+	}
+	/** Change history (admin): newest first; pass the previous page's `nextCursor` as `before` for older entries. */
+	loadAuditLogs(filters: { category?: string; classroomId?: string; before?: string }) {
+		const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => !!entry[1]));
+		return this.request<{ entries: AuditLogEntry[]; nextCursor: string | null }>(`/audit-logs?${query}`);
 	}
 	async updateSchoolName(name: string) {
 		this.school = await this.request<SchoolInfo>('/school', { method: 'PUT', body: { name } });

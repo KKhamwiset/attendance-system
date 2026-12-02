@@ -7,15 +7,5 @@ import { PeriodService } from './service';
 export const periodController = new Elysia({ prefix: '/periods' })
 	.use(auth)
 	.get('/', () => PeriodService.list())
-	.put(
-		'/:number',
-		({ user, params, body }) => {
-			requireAdmin(user);
-			return PeriodService.upsert(params.number, body);
-		},
-		{ body: PeriodModel.upsertBody }
-	)
-	.delete('/:number', ({ user, params }) => {
-		requireAdmin(user);
-		return PeriodService.remove(params.number);
-	});
+	.put('/:number', ({ user, params, body }) => PeriodService.upsert(requireAdmin(user), params.number, body), { body: PeriodModel.upsertBody })
+	.delete('/:number', ({ user, params }) => PeriodService.remove(requireAdmin(user), params.number));

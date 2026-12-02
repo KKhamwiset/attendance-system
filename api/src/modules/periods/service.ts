@@ -1,5 +1,6 @@
 import { prisma } from '../../shared/db';
-import { HttpError } from '../../shared/auth';
+import { HttpError } from '../../shared/errors';
+import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import type { UpsertPeriodInput } from './model';
 
 export abstract class PeriodService {
@@ -24,15 +25,28 @@ export abstract class PeriodService {
 		return prisma.period.findMany({ orderBy: { number: 'asc' } });
 	}
 
-	static async upsert(rawNumber: string, data: UpsertPeriodInput) {
+	static async upsert(actor: AuditActor, rawNumber: string, data: UpsertPeriodInput) {
 		const number = PeriodService.parsePeriodNumber(rawNumber);
-		const others = (await prisma.period.findMany()).filter((period) => period.number !== number);
-		PeriodService.assertValidPeriods([...others, { number, start: data.start, end: data.end }]);
-		return prisma.period.upsert({ where: { number }, create: { number, ...data }, update: data });
+		const periods = await prisma.period.findMany();
+		const before = periods.find((period) => period.number === number);
+		PeriodService.assertValidPeriods([...periods.filter((period) => period.number !== number), { number, start: data.start, end: data.end }]);
+		return prisma.$transaction(async (transaction) => {
+			const period = await transaction.period.upsert({ where: { number }, create: { number, ...data }, update: data });
+			const summary = before
+				? `แก้เวลาคาบ ${number}: ${before.start}–${before.end} → ${period.start}–${period.end}`
+				: `เพิ่มคาบ ${number} เวลา ${period.start}–${period.end}`;
+			if (!before || before.start !== period.start || before.end !== period.end)
+				await writeAuditLog(actor, { action: 'period.save', summary }, transaction);
+			return period;
+		});
 	}
 
-	static async remove(rawNumber: string) {
-		await prisma.period.delete({ where: { number: PeriodService.parsePeriodNumber(rawNumber) } });
+	static async remove(actor: AuditActor, rawNumber: string) {
+		const number = PeriodService.parsePeriodNumber(rawNumber);
+		await prisma.$transaction(async (transaction) => {
+			const period = await transaction.period.delete({ where: { number } });
+			await writeAuditLog(actor, { action: 'period.delete', summary: `ลบคาบ ${number} (${period.start}–${period.end})` }, transaction);
+		});
 		return { ok: true };
 	}
 }

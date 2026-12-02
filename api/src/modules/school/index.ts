@@ -6,14 +6,7 @@ import { SchoolService } from './service';
 export const schoolController = new Elysia({ prefix: '/school' })
 	.use(auth)
 	.get('/', () => SchoolService.getInfo())
-	.put(
-		'/',
-		({ user, body }) => {
-			requireAdmin(user);
-			return SchoolService.updateName(body.name);
-		},
-		{ body: SchoolModel.updateBody }
-	)
+	.put('/', ({ user, body }) => SchoolService.updateName(requireAdmin(user), body.name), { body: SchoolModel.updateBody })
 	.get('/logo', async () => {
 		const { bytes, mimeType } = await SchoolService.getLogo();
 		return new Response(bytes, {
@@ -23,15 +16,5 @@ export const schoolController = new Elysia({ prefix: '/school' })
 			}
 		});
 	})
-	.put(
-		'/logo',
-		({ user, body }) => {
-			requireAdmin(user);
-			return SchoolService.uploadLogo(body.file);
-		},
-		{ body: SchoolModel.uploadLogoBody }
-	)
-	.delete('/logo', ({ user }) => {
-		requireAdmin(user);
-		return SchoolService.removeLogo();
-	});
+	.put('/logo', ({ user, body }) => SchoolService.uploadLogo(requireAdmin(user), body.file), { body: SchoolModel.uploadLogoBody })
+	.delete('/logo', ({ user }) => SchoolService.removeLogo(requireAdmin(user)));

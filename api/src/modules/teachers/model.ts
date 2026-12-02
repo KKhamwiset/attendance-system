@@ -2,7 +2,7 @@ import { t } from 'elysia';
 
 export const TeacherModel = {
 	createBody: t.Object({
-		name: t.String({ minLength: 1 }),
+		name: t.String({ minLength: 1, maxLength: 100 }),
 		pin: t.String({ maxLength: 12 }),
 		homeroomClassroomIds: t.Array(t.String())
 	}),

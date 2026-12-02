@@ -18,7 +18,7 @@ export const attendanceController = new Elysia({ prefix: '/attendance' })
 		'/',
 		({ user, body }) => {
 			const signedInTeacher = requireTeacher(user);
-			return AttendanceService.saveSession(signedInTeacher.teacherId, body);
+			return AttendanceService.saveSession(signedInTeacher, body);
 		},
 		{ body: AttendanceModel.saveBody }
 	);

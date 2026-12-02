@@ -1,12 +1,17 @@
-// Seeds demo data (same data set as the UI prototype).
+// Seeds demo data (same data set as the UI prototype). DELETES everything first, so it refuses to run in production.
 // Demo logins (development only):
 //   admin: admin@school.ac.th / admin1234
 //   teachers: pick a name on the login page, PIN 1234
-// With NODE_ENV=production teachers get no PIN (the admin sets each one), so nothing guessable ships.
+// Production's first admin comes from seed-if-empty.ts (ADMIN_EMAIL / ADMIN_PASSWORD) instead.
 import { prisma } from '../src/shared/db';
 
+if (process.env.NODE_ENV === 'production') {
+	console.error('seed.ts wipes the database and loads demo data with known passwords — it does not run with NODE_ENV=production.');
+	process.exit(1);
+}
+
 const ADMIN_PASSWORD = 'admin1234';
-const TEACHER_PIN = process.env.NODE_ENV === 'production' ? null : '1234';
+const TEACHER_PIN = '1234';
 
 // Deterministic pseudo-random numbers in [0, 1) so every seed run produces the same data.
 let randomState = 42;
@@ -52,6 +57,7 @@ const composeDemoSubjects = (grades: number[]) =>
 	);
 
 async function main() {
+	await prisma.auditLog.deleteMany();
 	await prisma.subject.deleteMany();
 	await prisma.attendanceSession.deleteMany();
 	await prisma.scheduleSlot.deleteMany();
@@ -64,7 +70,7 @@ async function main() {
 		data: { email: 'admin@school.ac.th', passwordHash: await Bun.password.hash(ADMIN_PASSWORD), role: 'ADMIN' }
 	});
 
-	const pinHash = TEACHER_PIN ? await Bun.password.hash(TEACHER_PIN) : null;
+	const pinHash = await Bun.password.hash(TEACHER_PIN);
 	const teacherIdByKey: Record<string, string> = {};
 	const teachers = [];
 	for (const teacherSeed of TEACHERS) {

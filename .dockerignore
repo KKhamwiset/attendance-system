@@ -7,3 +7,4 @@ web/build-demo
 web/.svelte-kit
 api/src/generated
 .git
+api/test

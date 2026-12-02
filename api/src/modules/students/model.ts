@@ -1,12 +1,12 @@
 import { t } from 'elysia';
 
 const studentBase = t.Object({
-	code: t.String({ minLength: 1 }),
-	number: t.Integer({ minimum: 1 }),
-	prefix: t.String(),
-	firstName: t.String({ minLength: 1 }),
-	lastName: t.String({ minLength: 1 }),
-	classroomId: t.String()
+	code: t.String({ minLength: 1, maxLength: 30 }),
+	number: t.Integer({ minimum: 1, maximum: 999 }),
+	prefix: t.String({ maxLength: 30 }),
+	firstName: t.String({ minLength: 1, maxLength: 100 }),
+	lastName: t.String({ minLength: 1, maxLength: 100 }),
+	classroomId: t.String({ maxLength: 40 })
 });
 
 export const StudentModel = {

@@ -1,0 +1,161 @@
+<script lang="ts">
+	import { app, STATUS, type AuditLogEntry, type Status } from '#lib/store.svelte.js';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { History, LoaderCircle, ChevronDown } from '@lucide/svelte';
+
+	const CATEGORIES: { value: string; label: string }[] = [
+		{ value: '', label: 'ทุกประเภท' },
+		{ value: 'attendance', label: 'การเช็คชื่อ' },
+		{ value: 'student', label: 'นักเรียน' },
+		{ value: 'classroom', label: 'ห้องเรียน' },
+		{ value: 'teacher', label: 'ครู' },
+		{ value: 'subject', label: 'รายวิชา' },
+		{ value: 'period', label: 'คาบเรียน' },
+		{ value: 'import', label: 'นำเข้าจาก Excel' },
+		{ value: 'school', label: 'ข้อมูลโรงเรียน' }
+	];
+
+	let category = $state('');
+	let classroomId = $state('');
+	let entries = $state<AuditLogEntry[]>([]);
+	let nextCursor = $state<string | null>(null);
+	let isLoading = $state(true);
+	let isLoadingMore = $state(false);
+	let errorMessage = $state('');
+
+	const sortedClassrooms = $derived([...app.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
+
+	// Reload from the newest entry whenever a filter changes.
+	$effect(() => {
+		const filters = { category, classroomId };
+		let isCurrent = true;
+		isLoading = true;
+		errorMessage = '';
+		app
+			.loadAuditLogs(filters)
+			.then((page) => {
+				if (!isCurrent) return;
+				entries = page.entries;
+				nextCursor = page.nextCursor;
+			})
+			.catch((error: Error) => isCurrent && (errorMessage = error.message))
+			.finally(() => isCurrent && (isLoading = false));
+		return () => (isCurrent = false);
+	});
+
+	async function loadMore() {
+		if (!nextCursor || isLoadingMore) return;
+		isLoadingMore = true;
+		try {
+			const page = await app.loadAuditLogs({ category, classroomId, before: nextCursor });
+			entries = [...entries, ...page.entries];
+			nextCursor = page.nextCursor;
+		} catch (error) {
+			app.showToast((error as Error).message, 'error');
+		} finally {
+			isLoadingMore = false;
+		}
+	}
+
+	const formatTime = (iso: string) =>
+		new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+	type StudentChange = { studentId: string; name: string; from: Status | null; to: Status };
+	type StudentStatus = { studentId: string; name: string; status: Status };
+	/** Per-student lines for attendance entries (who changed, or who was not present on the first save). */
+	function getStudentLines(entry: AuditLogEntry): { name: string; from: Status | null; to: Status }[] {
+		const details = entry.details as { changes?: StudentChange[]; notPresent?: StudentStatus[] } | null;
+		if (entry.action === 'attendance.update') return details?.changes ?? [];
+		if (entry.action === 'attendance.create') return (details?.notPresent ?? []).map((student) => ({ name: student.name, from: null, to: student.status }));
+		return [];
+	}
+	/** Other entries keep their field-by-field changes as plain sentences. */
+	const getChangeLines = (entry: AuditLogEntry) =>
+		entry.action.startsWith('attendance.') ? [] : ((entry.details as { changes?: unknown } | null)?.changes as string[] | undefined) ?? [];
+</script>
+
+<svelte:head><title>ประวัติการแก้ไข · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+
+<PageHeader title="ประวัติการแก้ไข" subtitle="ใครแก้อะไร เมื่อไร — การเช็คชื่อ (รายคนว่าเปลี่ยนจากอะไรเป็นอะไร) ข้อมูลนักเรียน ห้อง ครู และการตั้งค่าอื่นๆ" />
+
+<div class="mb-5 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+	<div>
+		<label class="label" for="log-category">ประเภท</label>
+		<select id="log-category" class="input" bind:value={category}>
+			{#each CATEGORIES as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+		</select>
+	</div>
+	<div>
+		<label class="label" for="log-classroom">ห้องเรียน</label>
+		<select id="log-classroom" class="input" bind:value={classroomId}>
+			<option value="">ทุกห้อง</option>
+			{#each sortedClassrooms as classroom (classroom.id)}<option value={classroom.id}>{classroom.name}</option>{/each}
+		</select>
+	</div>
+</div>
+
+<div class="card overflow-hidden">
+	{#if isLoading}
+		<div class="flex items-center justify-center gap-2 px-4 py-14 text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
+	{:else if errorMessage}
+		<p class="m-4 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{errorMessage}</p>
+	{:else}
+		<ul>
+			{#each entries as entry (entry.id)}
+				{@const studentLines = getStudentLines(entry)}
+				{@const changeLines = getChangeLines(entry)}
+				<li class="border-t border-line px-4 py-3.5 first:border-t-0">
+					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+						<time class="mono shrink-0 text-ink-faint" datetime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
+						<span class="text-[14px] font-medium text-ink">
+							{entry.actorRole === 'ADMIN' ? entry.actorName : `ครู${entry.actorName}`}
+						</span>
+						{#if entry.actorRole === 'ADMIN'}<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ผู้ดูแล</span>{/if}
+					</div>
+					<p class="mt-1 text-[15px] break-words text-ink-soft">{entry.summary}</p>
+
+					{#if studentLines.length || changeLines.length}
+						<details class="group mt-2">
+							<summary class="inline-flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-ink-soft hover:text-ink">
+								<ChevronDown size={15} class="transition-transform group-open:rotate-180" />
+								{#if entry.action === 'attendance.create'}นักเรียนที่ไม่ได้ "มา" ({studentLines.length} คน)
+								{:else if studentLines.length}ดูรายคน ({studentLines.length} คน)
+								{:else}ดูรายละเอียด{/if}
+							</summary>
+							<ul class="mt-2 space-y-1 rounded-lg bg-page/70 px-3 py-2 text-[14px]">
+								{#each studentLines as line}
+									<li class="flex flex-wrap items-center gap-x-2">
+										<span class="text-ink">{line.name}</span>
+										{#if line.from}
+											<span class="inline-flex items-center gap-1 text-ink-faint"
+												><span class="size-2 rounded-full {STATUS[line.from].dotClass}"></span>{STATUS[line.from].label}</span
+											>
+											<span class="text-ink-faint" aria-label="เปลี่ยนเป็น">→</span>
+										{/if}
+										<span class="inline-flex items-center gap-1 font-medium text-ink"
+											><span class="size-2 rounded-full {STATUS[line.to].dotClass}"></span>{STATUS[line.to].label}</span
+										>
+									</li>
+								{/each}
+								{#each changeLines as line}<li class="text-ink-soft">{line}</li>{/each}
+							</ul>
+						</details>
+					{/if}
+				</li>
+			{:else}
+				<li class="px-4 py-14 text-center">
+					<History size={28} class="mx-auto mb-2 text-ink-faint" />
+					<p class="text-[16px] text-ink-soft">ยังไม่มีประวัติ{category || classroomId ? 'ตามที่เลือก' : ''}</p>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</div>
+
+{#if nextCursor && !isLoading}
+	<div class="mt-4 flex justify-center">
+		<button class="btn-ghost" onclick={loadMore} disabled={isLoadingMore}>
+			{#if isLoadingMore}<LoaderCircle size={15} class="animate-spin" />{/if}โหลดเพิ่ม
+		</button>
+	</div>
+{/if}

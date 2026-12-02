@@ -1,17 +1,7 @@
 import { prisma } from '../../shared/db';
-import { HttpError, type AuthUser } from '../../shared/auth';
-
-export const ALLOWED_AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-
-export async function parseAvatarFile(file: File) {
-	if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-		throw new HttpError(400, 'รองรับเฉพาะไฟล์ PNG, JPG หรือ WebP');
-	}
-	return {
-		bytes: new Uint8Array(await file.arrayBuffer()),
-		mimeType: file.type
-	};
-}
+import type { AuthUser } from '../../shared/auth';
+import { HttpError } from '../../shared/errors';
+import { readImageUpload } from '../../shared/images';
 
 export abstract class ProfileService {
 	static async updateOwnName(user: AuthUser, rawName: string): Promise<AuthUser> {
@@ -39,7 +29,7 @@ export abstract class ProfileService {
 	}
 
 	static async uploadOwnAvatar(user: AuthUser, file: File): Promise<AuthUser> {
-		const { bytes, mimeType } = await parseAvatarFile(file);
+		const { bytes, mimeType } = await readImageUpload(file);
 
 		if (user.role === 'ADMIN') {
 			await prisma.user.update({

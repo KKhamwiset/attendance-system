@@ -249,6 +249,11 @@
 		<p class="text-[15px] text-ink-soft">
 			ต้องการลบ <span class="font-medium text-ink">{studentToDelete && getFullName(studentToDelete)}</span> ออกจากห้อง {classroom.name} ใช่หรือไม่?
 		</p>
+		<p class="mt-2 text-[14px] text-ink-faint">
+			{app.role === 'admin'
+				? 'ประวัติการเช็คชื่อทั้งหมดของนักเรียนคนนี้จะถูกลบด้วย ถ้าแค่ย้ายห้อง ให้แก้ไขห้องแทน'
+				: 'ลบได้เฉพาะนักเรียนที่ยังไม่มีประวัติการเช็คชื่อ — ถ้ามีแล้ว ให้ย้ายห้อง หรือติดต่อผู้ดูแลระบบ'}
+		</p>
 		{#snippet footer()}
 			<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
 			<button class="btn-danger" onclick={confirmDeleteStudent}>ลบ</button>

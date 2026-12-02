@@ -1,4 +1,4 @@
-import { prisma, toDateKey, toDbDate } from '../../shared/db';
+import { prisma, toDateKey, toDbDate, toDbDateRange } from '../../shared/db';
 import { sessionInclude, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
 
 export abstract class ReportService {
@@ -34,8 +34,7 @@ export abstract class ReportService {
 	// Whole-school picture for the home page: status counts per room per day over a range (the browser rolls them up
 	// by room / grade / school), plus which room-periods were checked on `date`.
 	static async getOverview(fromDate: string, toDate: string, dateKey: string) {
-		const from = toDbDate(fromDate);
-		const to = toDbDate(toDate);
+		const { from, to } = toDbDateRange(fromDate, toDate);
 		const [statusRows, sessionRows, checkedOnDate] = await Promise.all([
 			prisma.$queryRaw<{ classroomId: string; date: Date; status: string; count: bigint }[]>`
 				SELECT s."classroomId", s."date", a."status", COUNT(*) AS "count"
@@ -69,12 +68,13 @@ export abstract class ReportService {
 	}
 
 	static async getStudentReport(studentId: string, fromDate: string, toDate: string) {
+		const { from, to } = toDbDateRange(fromDate, toDate);
 		const student = await prisma.student.findUniqueOrThrow({
 			where: { id: studentId },
 			select: { ...studentSelect, classroom: { select: { id: true, name: true, room: true } } }
 		});
 		const attendance = await prisma.attendance.findMany({
-			where: { studentId: student.id, session: { date: { gte: toDbDate(fromDate), lte: toDbDate(toDate) } } },
+			where: { studentId: student.id, session: { date: { gte: from, lte: to } } },
 			include: { session: { select: { date: true, period: true, subjectCode: true } } },
 			orderBy: [{ session: { date: 'desc' } }, { session: { period: 'asc' } }]
 		});
@@ -91,11 +91,12 @@ export abstract class ReportService {
 	}
 
 	static async getClassroomReport(classroomId: string, dateKey: string) {
+		const date = toDbDate(dateKey);
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } });
 		const [students, sessions] = await Promise.all([
 			prisma.student.findMany({ where: { classroomId: classroom.id }, select: studentSelect, orderBy: { number: 'asc' } }),
 			prisma.attendanceSession.findMany({
-				where: { classroomId: classroom.id, date: toDbDate(dateKey) },
+				where: { classroomId: classroom.id, date },
 				include: sessionInclude,
 				orderBy: { period: 'asc' }
 			})

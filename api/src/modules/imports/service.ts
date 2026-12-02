@@ -1,5 +1,6 @@
 import { prisma } from '../../shared/db';
-import { HttpError } from '../../shared/auth';
+import { HttpError } from '../../shared/errors';
+import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import { normalizeSubjectCode } from '../../shared/schemas';
 import { PeriodService } from '../periods/service';
 import type { ImportPeriodsInput, ImportStudentsInput, ImportSubjectsInput } from './model';
@@ -7,26 +8,30 @@ import type { ImportPeriodsInput, ImportStudentsInput, ImportSubjectsInput } fro
 // Excel import (admin). The browser parses the sheet; rows arrive already mapped.
 // All-or-nothing: any invalid row -> 400 listing the rows, nothing written. Upserts, never deletes.
 export abstract class ImportService {
-	static async importPeriods(rows: ImportPeriodsInput['rows']) {
-		const existingNumbers = new Set((await prisma.period.findMany({ select: { number: true } })).map((period) => period.number));
+	static async importPeriods(actor: AuditActor, rows: ImportPeriodsInput['rows']) {
+		const existingPeriods = await prisma.period.findMany();
+		const existingNumbers = new Set(existingPeriods.map((period) => period.number));
 		// The imported rows replace the times of those periods; periods not in the file keep theirs.
 		const imported = new Map(rows.map((row) => [row.number, row]));
-		const merged = [...(await prisma.period.findMany()).filter((period) => !imported.has(period.number)), ...imported.values()];
-		PeriodService.assertValidPeriods(merged);
-		await prisma.$transaction(
-			rows.map((row) =>
-				prisma.period.upsert({
+		PeriodService.assertValidPeriods([...existingPeriods.filter((period) => !imported.has(period.number)), ...imported.values()]);
+		const updatedCount = rows.filter((row) => existingNumbers.has(row.number)).length;
+		await prisma.$transaction(async (transaction) => {
+			for (const row of rows)
+				await transaction.period.upsert({
 					where: { number: row.number },
 					create: { number: row.number, start: row.start, end: row.end },
 					update: { start: row.start, end: row.end }
-				})
-			)
-		);
-		const updatedCount = rows.filter((row) => existingNumbers.has(row.number)).length;
+				});
+			await writeAuditLog(
+				actor,
+				{ action: 'import.periods', summary: `นำเข้าคาบเรียนจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}` },
+				transaction
+			);
+		});
 		return { created: rows.length - updatedCount, updated: updatedCount };
 	}
 
-	static async importStudents(rows: ImportStudentsInput['rows']) {
+	static async importStudents(actor: AuditActor, rows: ImportStudentsInput['rows']) {
 		const classroomIds = new Set((await prisma.classroom.findMany({ select: { id: true } })).map((classroom) => classroom.id));
 		const errors: string[] = [];
 		const lineByCode = new Map<string, number>();
@@ -46,6 +51,7 @@ export abstract class ImportService {
 				(student) => student.code
 			)
 		);
+		const updatedCount = rows.filter((row) => existingCodes.has(row.code.trim())).length;
 		await prisma.$transaction(
 			async (transaction) => {
 				for (const row of rows) {
@@ -62,14 +68,18 @@ export abstract class ImportService {
 						update: studentFields
 					});
 				}
+				await writeAuditLog(
+					actor,
+					{ action: 'import.students', summary: `นำเข้านักเรียนจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}` },
+					transaction
+				);
 			},
 			{ timeout: 60_000 }
 		);
-		const updatedCount = rows.filter((row) => existingCodes.has(row.code.trim())).length;
 		return { created: rows.length - updatedCount, updated: updatedCount };
 	}
 
-	static async importSubjects(inputRows: ImportSubjectsInput['rows']) {
+	static async importSubjects(actor: AuditActor, inputRows: ImportSubjectsInput['rows']) {
 		const errors: string[] = [];
 		const lineByKey = new Map<string, number>();
 		const rows = inputRows.map((row, index) => ({
@@ -90,6 +100,7 @@ export abstract class ImportService {
 		const existingKeys = new Set(
 			(await prisma.subject.findMany({ select: { grade: true, code: true } })).map((subject) => `${subject.grade}|${subject.code}`)
 		);
+		const updatedCount = rows.filter((row) => existingKeys.has(`${row.grade}|${row.code}`)).length;
 		await prisma.$transaction(
 			async (transaction) => {
 				for (const row of rows)
@@ -98,10 +109,14 @@ export abstract class ImportService {
 						create: { grade: row.grade, code: row.code, name: row.name },
 						update: { name: row.name }
 					});
+				await writeAuditLog(
+					actor,
+					{ action: 'import.subjects', summary: `นำเข้ารายวิชาจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}` },
+					transaction
+				);
 			},
 			{ timeout: 60_000 }
 		);
-		const updatedCount = rows.filter((row) => existingKeys.has(`${row.grade}|${row.code}`)).length;
 		return { created: rows.length - updatedCount, updated: updatedCount };
 	}
 }
