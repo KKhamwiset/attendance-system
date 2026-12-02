@@ -109,7 +109,9 @@ async function main() {
 		const slots = [];
 		for (let day = 1; day <= 5; day++)
 			for (const period of PERIODS) {
-				if ((period + day + classIndex) % 6 === 0) continue;
+				if ((period + day + classIndex) % 6 === 0) {
+					continue;
+				}
 				// + classIndex (not classIndex * 2) so no teacher is in two classrooms in the same period
 				const teacher = teachers[(period * 3 + day * 5 + classIndex) % teachers.length]!;
 				slots.push({

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Forbidden from '#lib/components/Forbidden.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
@@ -8,13 +10,15 @@
 	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
 	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon } from '@lucide/svelte';
 
-	const activeName = $derived(app.user?.name ?? '');
-	const activeHasAvatar = $derived(Boolean(app.user?.hasAvatar));
-	const activeRoleLabel = $derived(app.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
+	const activeName = $derived(authStore.user?.name ?? '');
+	const activeHasAvatar = $derived(Boolean(authStore.user?.hasAvatar));
+	const activeRoleLabel = $derived(authStore.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
 	const activeHomerooms = $derived.by(() => {
-		const teacherId = app.user?.teacherId;
-		if (!teacherId) return [];
-		return app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
+		const teacherId = authStore.user?.teacherId;
+		if (!teacherId) {
+			return [];
+		}
+		return rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	});
 
 	// ----- name form -----
@@ -37,10 +41,12 @@
 			nameError = 'กรุณากรอกชื่อ';
 			return;
 		}
-		if (isSavingName) return;
+		if (isSavingName) {
+			return;
+		}
 		isSavingName = true;
 		try {
-			await app.runAction(() => app.updateMyProfile(trimmed), 'บันทึกชื่อโปรไฟล์แล้ว');
+			await toastStore.runAction(() => authStore.updateProfile(trimmed), 'บันทึกชื่อโปรไฟล์แล้ว');
 		} finally {
 			isSavingName = false;
 		}
@@ -54,13 +60,17 @@
 	let isRemovingAvatar = $state(false);
 
 	async function processAvatarFile(file: File | undefined) {
-		if (!file || isUploadingAvatar) return;
+		if (!file || isUploadingAvatar) {
+			return;
+		}
 		isUploadingAvatar = true;
 		try {
-			await app.runAction(() => app.uploadMyAvatar(file), 'อัปโหลดรูปโปรไฟล์แล้ว');
+			await toastStore.runAction(() => authStore.uploadAvatar(file), 'อัปโหลดรูปโปรไฟล์แล้ว');
 		} finally {
 			isUploadingAvatar = false;
-			if (fileInput) fileInput.value = '';
+			if (fileInput) {
+				fileInput.value = '';
+			}
 		}
 	}
 
@@ -76,10 +86,12 @@
 	}
 
 	async function confirmRemoveAvatar() {
-		if (isRemovingAvatar) return;
+		if (isRemovingAvatar) {
+			return;
+		}
 		isRemovingAvatar = true;
 		try {
-			if (await app.runAction(() => app.removeMyAvatar(), 'ลบรูปโปรไฟล์แล้ว')) {
+			if (await toastStore.runAction(() => authStore.removeAvatar(), 'ลบรูปโปรไฟล์แล้ว')) {
 				isRemoveModalOpen = false;
 			}
 		} finally {
@@ -94,7 +106,7 @@
 
 <svelte:head><title>โปรไฟล์ส่วนตัว · ระบบเช็คชื่อนักเรียน</title></svelte:head>
 
-{#if !app.user}
+{#if !authStore.user}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
 {:else}
 	<PageHeader title="โปรไฟล์ส่วนตัว" subtitle="จัดการชื่อที่แสดง รูปโปรไฟล์ และความปลอดภัยของบัญชีคุณ" />
@@ -106,7 +118,7 @@
 				<h2 class="text-[20px] font-semibold">ข้อมูลส่วนตัว</h2>
 				<p class="mt-1 text-[14px] text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
 
-				{#if app.role === 'teacher'}
+				{#if authStore.role === 'teacher'}
 					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
 					<div class="mt-5">
 						<p class="label">ชื่อ - สกุล</p>
@@ -120,10 +132,10 @@
 						<input id="profile-name" class="input" type="text" maxlength={100} required bind:value={displayName} />
 					</div>
 
-					{#if app.role === 'admin' && app.user.email}
+					{#if authStore.role === 'admin' && authStore.user.email}
 						<div>
 							<p class="label">อีเมลสำหรับเข้าสู่ระบบ</p>
-							<input class="input bg-page text-ink-soft" type="email" value={app.user.email} disabled />
+							<input class="input bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
 						</div>
 					{/if}
 
@@ -150,7 +162,7 @@
 				<p class="mt-1 text-[14px] text-ink-faint">ใช้รูปจากมือถือได้เลย ไม่เกิน 15 MB — ระบบย่อให้เอง (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
 
 				<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
-					<UserAvatar src={app.currentUserAvatarUrl} name={activeName} size="xl" />
+					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="xl" />
 
 					<div class="min-w-0 flex-1 space-y-3">
 						<input
@@ -216,7 +228,7 @@
 		<aside class="space-y-6">
 			<section class="card p-6">
 				<div class="flex items-center gap-4">
-					<UserAvatar src={app.currentUserAvatarUrl} name={activeName} size="lg" />
+					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="lg" />
 					<div class="min-w-0">
 						<p class="truncate font-display text-[20px] font-semibold text-ink">{activeName}</p>
 						<span class="chip mt-1 bg-mark-50 text-mark-700 ring-mark-400/40">{activeRoleLabel}</span>
@@ -240,12 +252,12 @@
 					<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
 				</div>
 				<p class="mt-1 text-[14px] text-ink-faint">
-					{app.role === 'teacher'
+					{authStore.role === 'teacher'
 						? 'เมื่อเปลี่ยน PIN เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบทันที'
 						: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
 				</p>
 				<div class="mt-4">
-					{#if app.role === 'teacher'}
+					{#if authStore.role === 'teacher'}
 						<button type="button" class="btn-ghost w-full" onclick={() => (isChangePinOpen = true)}>
 							<KeyRound size={16} />เปลี่ยน PIN
 						</button>
@@ -271,6 +283,6 @@
 		{/snippet}
 	</Modal>
 
-	{#if app.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
-	{#if app.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
+	{#if authStore.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
+	{#if authStore.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
 {/if}

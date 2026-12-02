@@ -25,12 +25,13 @@ export abstract class SubjectService {
 				where: { id },
 				data: { ...(data.code && { code: normalizeSubjectCode(data.code) }), ...(data.name && { name: data.name.trim() }) }
 			});
-			if (before.code !== subject.code || before.name !== subject.name)
+			if (before.code !== subject.code || before.name !== subject.name) {
 				await writeAuditLog(
 					actor,
 					{ action: 'subject.update', summary: `แก้วิชา ม.${subject.grade}: ${before.code} ${before.name} → ${subject.code} ${subject.name}` },
 					transaction
 				);
+			}
 			return subject;
 		});
 	}

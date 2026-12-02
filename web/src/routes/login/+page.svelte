@@ -1,7 +1,12 @@
 <script lang="ts">
 	import LoginBackdrop from '#lib/components/LoginBackdrop.svelte';
 	import { goto } from '$app/navigation';
-	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
+	import type { Teacher } from '#lib/types.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { avatarStore } from '#lib/stores/avatars.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { PIN_LENGTH } from '#lib/utils/attendance.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
 	import { LoaderCircle, Search, X } from '@lucide/svelte';
@@ -20,12 +25,12 @@
 	let errorMessage = $state('');
 
 	// ----- teacher: name + PIN -----
-	let selectedTeacher = $state<Teacher | undefined>(app.getTeacher(lastTeacherId));
+	let selectedTeacher = $state<Teacher | undefined>(rosterStore.getTeacher(lastTeacherId));
 	let nameSearch = $state('');
 	let pin = $state('');
 	let pinInput = $state<HTMLInputElement>();
 	const matchingTeachers = $derived(
-		app.teachers.filter((teacher) => !nameSearch.trim() || teacher.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 8)
+		rosterStore.teachers.filter((teacher) => !nameSearch.trim() || teacher.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 8)
 	);
 
 	function selectTeacher(teacher: Teacher) {
@@ -41,17 +46,19 @@
 	}
 	async function submitTeacherSignIn(event?: SubmitEvent) {
 		event?.preventDefault();
-		if (!selectedTeacher || pin.length !== PIN_LENGTH) return;
+		if (!selectedTeacher || pin.length !== PIN_LENGTH) {
+			return;
+		}
 		isSubmitting = true;
 		errorMessage = '';
 		try {
-			await app.loginTeacher(selectedTeacher.id, pin);
+			await authStore.loginTeacher(selectedTeacher.id, pin);
 			try {
 				localStorage.setItem(LAST_TEACHER_STORAGE_KEY, selectedTeacher.id);
 			} catch {}
-			const welcomeName = app.user?.name ?? selectedTeacher.name;
+			const welcomeName = authStore.user?.name ?? selectedTeacher.name;
 			await goto('/teacher');
-			app.showToast(`ยินดีต้อนรับ ครู${welcomeName}`);
+			toastStore.show(`ยินดีต้อนรับ ครู${welcomeName}`);
 		} catch (error) {
 			errorMessage = (error as Error).message;
 			pin = '';
@@ -81,7 +88,7 @@
 					{#if selectedTeacher}
 						<div class="flex h-12 items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3">
 							<div class="flex min-w-0 items-center gap-2.5">
-								<UserAvatar src={app.getAvatarUrl('TEACHER', selectedTeacher.id, selectedTeacher.hasAvatar)} name={selectedTeacher.name} size="sm" />
+								<UserAvatar src={avatarStore.getUrl('TEACHER', selectedTeacher.id, selectedTeacher.hasAvatar)} name={selectedTeacher.name} size="sm" />
 								<span class="truncate text-[16px] font-medium text-brand-900">{selectedTeacher.name}</span>
 							</div>
 							<button
@@ -106,7 +113,7 @@
 										class="flex h-12 w-full items-center gap-2.5 px-3 text-left text-[16px] text-ink hover:bg-page"
 										onclick={() => selectTeacher(teacher)}
 									>
-										<UserAvatar src={app.getAvatarUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
+										<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
 										<span class="truncate">{teacher.name}</span>
 									</button>
 								</li>

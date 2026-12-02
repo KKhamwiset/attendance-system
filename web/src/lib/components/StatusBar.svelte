@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Proportional bar of attendance statuses (present / late / absent / leave).
-	import { STATUS, type Status } from '#lib/store.svelte.js';
+	import type { Status } from '#lib/types.js';
+	import { STATUS } from '#lib/utils/attendance.js';
 	let { counts, height = 'h-1.5' }: { counts: Record<Status, number>; height?: string } = $props();
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const total = $derived(STATUS_ORDER.reduce((sum, status) => sum + counts[status], 0));

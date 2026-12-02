@@ -31,7 +31,9 @@ export abstract class ClassroomService {
 	static async update(user: AuthUser | null, id: string, data: UpdateClassroomInput) {
 		const actor = await requireManage(user, id);
 		const { homeroomTeacherIds, ...classroomFields } = data;
-		if (homeroomTeacherIds && actor.role !== 'ADMIN') throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูประจำชั้นได้');
+		if (homeroomTeacherIds && actor.role !== 'ADMIN') {
+			throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูประจำชั้นได้');
+		}
 		const before = await prisma.classroom.findUniqueOrThrow({ where: { id }, include: classroomInclude });
 		const classroom = await prisma.$transaction(async (transaction) => {
 			const updated = await transaction.classroom.update({
@@ -43,19 +45,27 @@ export abstract class ClassroomService {
 				include: classroomInclude
 			});
 			const changes: string[] = [];
-			if (before.name !== updated.name) changes.push(`ชื่อ ${before.name} → ${updated.name}`);
-			if (before.grade !== updated.grade) changes.push(`ระดับชั้น ม.${before.grade} → ม.${updated.grade}`);
-			if (before.room !== updated.room) changes.push(`สถานที่ ${before.room} → ${updated.room}`);
+			if (before.name !== updated.name) {
+				changes.push(`ชื่อ ${before.name} → ${updated.name}`);
+			}
+			if (before.grade !== updated.grade) {
+				changes.push(`ระดับชั้น ม.${before.grade} → ม.${updated.grade}`);
+			}
+			if (before.room !== updated.room) {
+				changes.push(`สถานที่ ${before.room} → ${updated.room}`);
+			}
 			const beforeTeacherIds = before.homeroomTeachers.map((teacher) => teacher.id).sort();
 			const afterTeacherIds = updated.homeroomTeachers.map((teacher) => teacher.id).sort();
-			if (beforeTeacherIds.join() !== afterTeacherIds.join())
+			if (beforeTeacherIds.join() !== afterTeacherIds.join()) {
 				changes.push(`ครูประจำชั้น ${await teacherNames(beforeTeacherIds)} → ${await teacherNames(afterTeacherIds)}`);
-			if (changes.length)
+			}
+			if (changes.length) {
 				await writeAuditLog(
 					actor,
 					{ action: 'classroom.update', summary: `แก้ข้อมูลห้อง ${before.name}: ${changes.join(' · ')}`, classroomId: id, details: { changes } },
 					transaction
 				);
+			}
 			return updated;
 		});
 		return toClassroomDto(classroom);

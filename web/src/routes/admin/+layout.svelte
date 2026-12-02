@@ -1,7 +1,8 @@
 <script lang="ts">
 	import LoginBackdrop from '#lib/components/LoginBackdrop.svelte';
 	import type { LayoutProps } from './$types';
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 	import { LoaderCircle, ArrowLeft } from '@lucide/svelte';
 
@@ -14,14 +15,16 @@
 
 	async function submitAdminSignIn(event: SubmitEvent) {
 		event.preventDefault();
-		if (isSubmitting) return;
+		if (isSubmitting) {
+			return;
+		}
 		isSubmitting = true;
 		errorMessage = '';
 		try {
-			await app.loginAdmin(email, password);
+			await authStore.loginAdmin(email, password);
 			email = '';
 			password = '';
-			app.showToast('เข้าสู่ระบบผู้ดูแลแล้ว');
+			toastStore.show('เข้าสู่ระบบผู้ดูแลแล้ว');
 		} catch (error) {
 			errorMessage = (error as Error).message;
 		} finally {
@@ -31,12 +34,12 @@
 </script>
 
 <svelte:head>
-	{#if app.role !== 'admin'}
+	{#if authStore.role !== 'admin'}
 		<title>เข้าสู่ระบบผู้ดูแล · ระบบเช็คชื่อนักเรียน</title>
 	{/if}
 </svelte:head>
 
-{#if app.role === 'admin'}
+{#if authStore.role === 'admin'}
 	{@render children()}
 {:else}
 	<div class="sheet-page">
@@ -50,9 +53,9 @@
 				<h1 class="text-[26px] font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
 				<p class="mt-1 text-[15px] text-ink-faint">กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ</p>
 
-				{#if app.role === 'teacher'}
+				{#if authStore.role === 'teacher'}
 					<p class="mt-4 rounded-lg bg-mark-50 px-3 py-2 text-[14px] text-mark-700">
-						ขณะนี้เข้าสู่ระบบในชื่อครู{app.currentTeacher.name} — กรอกบัญชีผู้ดูแลเพื่อสลับสิทธิ์
+						ขณะนี้เข้าสู่ระบบในชื่อครู{authStore.currentTeacher.name} — กรอกบัญชีผู้ดูแลเพื่อสลับสิทธิ์
 					</p>
 				{/if}
 
@@ -75,12 +78,12 @@
 				</form>
 			</div>
 
-			<div class="mt-4 flex items-center justify-between text-[14px] text-ink-faint">
-				<a href={app.role === 'teacher' ? '/teacher' : '/'} class="inline-flex items-center gap-1 hover:text-ink">
-					<ArrowLeft size={14} />{app.role === 'teacher' ? 'กลับหน้าครู' : 'กลับหน้าแรก'}
+			<div class="mt-2 flex items-center justify-between text-[14px] text-ink-faint">
+				<a href={authStore.role === 'teacher' ? '/teacher' : '/'} class="inline-flex h-11 items-center gap-1 hover:text-ink">
+					<ArrowLeft size={14} />{authStore.role === 'teacher' ? 'กลับหน้าครู' : 'กลับหน้าแรก'}
 				</a>
-				{#if app.role !== 'teacher'}
-					<a href="/login" class="hover:text-ink">เข้าสู่ระบบครู</a>
+				{#if authStore.role !== 'teacher'}
+					<a href="/login" class="inline-flex h-11 items-center hover:text-ink">เข้าสู่ระบบครู</a>
 				{/if}
 			</div>
 		</div>

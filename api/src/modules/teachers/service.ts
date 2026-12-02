@@ -13,7 +13,9 @@ const classroomNames = async (ids: string[]) =>
 
 export abstract class TeacherService {
 	static async create(actor: AuditActor, data: CreateTeacherInput) {
-		if (!PIN_PATTERN.test(data.pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		if (!PIN_PATTERN.test(data.pin)) {
+			throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		}
 		const pinHash = await Bun.password.hash(data.pin);
 		const createdTeacher = await prisma.$transaction(async (transaction) => {
 			const teacher = await transaction.teacher.create({
@@ -39,16 +41,21 @@ export abstract class TeacherService {
 				select: { ...teacherSelect, homerooms: { select: { id: true } } }
 			});
 			const changes: string[] = [];
-			if (before.name !== teacher.name) changes.push(`ชื่อ ${before.name} → ${teacher.name}`);
+			if (before.name !== teacher.name) {
+				changes.push(`ชื่อ ${before.name} → ${teacher.name}`);
+			}
 			const beforeIds = before.homerooms.map((room) => room.id).sort();
 			const afterIds = teacher.homerooms.map((room) => room.id).sort();
-			if (beforeIds.join() !== afterIds.join()) changes.push(`ห้องประจำชั้น ${await classroomNames(beforeIds)} → ${await classroomNames(afterIds)}`);
-			if (changes.length)
+			if (beforeIds.join() !== afterIds.join()) {
+				changes.push(`ห้องประจำชั้น ${await classroomNames(beforeIds)} → ${await classroomNames(afterIds)}`);
+			}
+			if (changes.length) {
 				await writeAuditLog(
 					actor,
 					{ action: 'teacher.update', summary: `แก้ข้อมูลครู ${before.name}: ${changes.join(' · ')}`, details: { teacherId: id, changes } },
 					transaction
 				);
+			}
 			return teacher;
 		});
 		return toTeacherDto(updatedTeacher, true);
@@ -56,7 +63,9 @@ export abstract class TeacherService {
 
 	// Admin sets a new PIN: clears any lockout and signs the teacher out of every device.
 	static async setPin(actor: AuditActor, id: string, pin: string) {
-		if (!PIN_PATTERN.test(pin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		if (!PIN_PATTERN.test(pin)) {
+			throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		}
 		const pinHash = await Bun.password.hash(pin);
 		const updatedTeacher = await prisma.$transaction(async (transaction) => {
 			const teacher = await transaction.teacher.update({

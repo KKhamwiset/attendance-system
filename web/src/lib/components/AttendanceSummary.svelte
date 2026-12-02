@@ -1,16 +1,10 @@
 <script lang="ts">
 	// Whole-school / per-grade / per-room attendance summary over a date range, with a daily chart (public).
-	import {
-		app,
-		STATUS,
-		addDaysToDateKey,
-		formatShortThaiDate,
-		fromDateKey,
-		getAttendanceRate,
-		TODAY_KEY,
-		type PublicOverview,
-		type Status
-	} from '#lib/store.svelte.js';
+	import type { PublicOverview, Status } from '#lib/types.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { addDaysToDateKey, formatShortThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
+	import { STATUS, getAttendanceRate } from '#lib/utils/attendance.js';
 	import StatusDonut from '#lib/components/StatusDonut.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import { ChevronRight } from '@lucide/svelte';
@@ -26,7 +20,7 @@
 	let overview = $state<PublicOverview | null>(null);
 	let loadError = $state('');
 	$effect(() => {
-		app.request<PublicOverview>(`/public/overview?from=${OLDEST_DAY}&to=${TODAY_KEY}&date=${TODAY_KEY}`)
+		apiClient.request<PublicOverview>(`/public/overview?from=${OLDEST_DAY}&to=${TODAY_KEY}&date=${TODAY_KEY}`)
 			.then((result) => (overview = result))
 			.catch((error) => (loadError = (error as Error).message));
 	});
@@ -36,11 +30,15 @@
 	let rangeDays = $state<number>(7);
 	const rangeStart = $derived(addDaysToDateKey(TODAY_KEY, -(rangeDays - 1)));
 
-	const grades = $derived([...new Set(app.classrooms.map((classroom) => classroom.grade))].sort());
-	const classroomById = $derived(new Map(app.classrooms.map((classroom) => [classroom.id, classroom])));
+	const grades = $derived([...new Set(rosterStore.classrooms.map((classroom) => classroom.grade))].sort());
+	const classroomById = $derived(new Map(rosterStore.classrooms.map((classroom) => [classroom.id, classroom])));
 	const isInScope = (classroomId: string) => {
-		if (scope === 'all') return true;
-		if (scope.startsWith('grade:')) return classroomById.get(classroomId)?.grade === Number(scope.slice(6));
+		if (scope === 'all') {
+			return true;
+		}
+		if (scope.startsWith('grade:')) {
+			return classroomById.get(classroomId)?.grade === Number(scope.slice(6));
+		}
 		return classroomId === scope;
 	};
 	const scopeLabel = $derived(
@@ -64,11 +62,15 @@
 	const chartDays = $derived.by(() => {
 		const days: { date: string; counts: Record<Status, number>; total: number }[] = [];
 		for (let date = rangeStart; date <= TODAY_KEY; date = addDaysToDateKey(date, 1))
-			if (![0, 6].includes(fromDateKey(date).getDay())) days.push({ date, counts: emptyCounts(), total: 0 });
+			if (![0, 6].includes(fromDateKey(date).getDay())) {
+				days.push({ date, counts: emptyCounts(), total: 0 });
+			}
 		const dayByDate = new Map(days.map((day) => [day.date, day]));
 		for (const row of scopedRows) {
 			const day = dayByDate.get(row.date);
-			if (!day) continue;
+			if (!day) {
+				continue;
+			}
 			day.counts[row.status] += row.count;
 			day.total += row.count;
 		}
@@ -85,25 +87,30 @@
 
 	// ----- breakdown: per grade (whole school) or per room (one grade) -----
 	const breakdownRows = $derived.by(() => {
-		if (!scope.startsWith('grade:') && scope !== 'all') return [];
+		if (!scope.startsWith('grade:') && scope !== 'all') {
+			return [];
+		}
 		const groups = new Map<string, { key: string; label: string; href?: string; scopeValue?: string; counts: Record<Status, number> }>();
-		const classrooms = app.classrooms
+		const classrooms = rosterStore.classrooms
 			.filter((classroom) => isInScope(classroom.id))
 			.sort((first, second) => first.grade - second.grade || first.name.localeCompare(second.name, 'th'));
 		for (const classroom of classrooms) {
 			const key = scope === 'all' ? `grade:${classroom.grade}` : classroom.id;
-			if (!groups.has(key))
+			if (!groups.has(key)) {
 				groups.set(key, {
 					key,
 					label: scope === 'all' ? `ม.${classroom.grade}` : classroom.name,
 					scopeValue: key,
 					counts: emptyCounts()
 				});
+			}
 		}
 		for (const row of scopedRows) {
 			const classroom = classroomById.get(row.classroomId);
 			const group = groups.get(scope === 'all' ? `grade:${classroom?.grade}` : row.classroomId);
-			if (group) group.counts[row.status] += row.count;
+			if (group) {
+				group.counts[row.status] += row.count;
+			}
 		}
 		return [...groups.values()].map((group) => ({ ...group, rate: getAttendanceRate(group.counts) }));
 	});
@@ -128,7 +135,7 @@
 				</optgroup>
 				{#each grades as grade}
 					<optgroup label="ห้อง ม.{grade}">
-						{#each app.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th')) as classroom (classroom.id)}
+						{#each rosterStore.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th')) as classroom (classroom.id)}
 							<option value={classroom.id}>{classroom.name}</option>
 						{/each}
 					</optgroup>

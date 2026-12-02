@@ -23,10 +23,16 @@ export abstract class AuthService {
 	}
 
 	static async changeAdminPassword(adminId: string, currentPassword: string, newPassword: string) {
-		if (newPassword.length < 8) throw new HttpError(400, 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+		if (newPassword.length < 8) {
+			throw new HttpError(400, 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+		}
 		const admin = await prisma.user.findUniqueOrThrow({ where: { id: adminId } });
-		if (!(await Bun.password.verify(currentPassword, admin.passwordHash))) throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
-		if (await Bun.password.verify(newPassword, admin.passwordHash)) throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+		if (!(await Bun.password.verify(currentPassword, admin.passwordHash))) {
+			throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
+		}
+		if (await Bun.password.verify(newPassword, admin.passwordHash)) {
+			throw new HttpError(400, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+		}
 		const updatedAdmin = await prisma.user.update({
 			where: { id: admin.id },
 			data: { passwordHash: await Bun.password.hash(newPassword) }
@@ -47,7 +53,9 @@ export abstract class AuthService {
 	}
 
 	static async changeTeacherPin(teacherId: string, currentPin: string, newPin: string) {
-		if (!PIN_PATTERN.test(newPin)) throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		if (!PIN_PATTERN.test(newPin)) {
+			throw new HttpError(400, PIN_FORMAT_MESSAGE);
+		}
 		await verifyTeacherPin(teacherId, currentPin);
 		const teacher = await prisma.teacher.update({
 			where: { id: teacherId },

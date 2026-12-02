@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { app, STATUS, type AuditLogEntry, type Status } from '#lib/store.svelte.js';
+	import type { AuditLogEntry, Status } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { STATUS } from '#lib/utils/attendance.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { History, LoaderCircle, ChevronDown } from '@lucide/svelte';
 
@@ -23,7 +27,7 @@
 	let isLoadingMore = $state(false);
 	let errorMessage = $state('');
 
-	const sortedClassrooms = $derived([...app.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
+	const sortedClassrooms = $derived([...rosterStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
 
 	// Reload from the newest entry whenever a filter changes.
 	$effect(() => {
@@ -31,10 +35,12 @@
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
-		app
+		attendanceStore
 			.loadAuditLogs(filters)
 			.then((page) => {
-				if (!isCurrent) return;
+				if (!isCurrent) {
+					return;
+				}
 				entries = page.entries;
 				nextCursor = page.nextCursor;
 			})
@@ -44,14 +50,16 @@
 	});
 
 	async function loadMore() {
-		if (!nextCursor || isLoadingMore) return;
+		if (!nextCursor || isLoadingMore) {
+			return;
+		}
 		isLoadingMore = true;
 		try {
-			const page = await app.loadAuditLogs({ category, classroomId, before: nextCursor });
+			const page = await attendanceStore.loadAuditLogs({ category, classroomId, before: nextCursor });
 			entries = [...entries, ...page.entries];
 			nextCursor = page.nextCursor;
 		} catch (error) {
-			app.showToast((error as Error).message, 'error');
+			toastStore.show((error as Error).message, 'error');
 		} finally {
 			isLoadingMore = false;
 		}
@@ -65,8 +73,12 @@
 	/** Per-student lines for attendance entries (who changed, or who was not present on the first save). */
 	function getStudentLines(entry: AuditLogEntry): { name: string; from: Status | null; to: Status }[] {
 		const details = entry.details as { changes?: StudentChange[]; notPresent?: StudentStatus[] } | null;
-		if (entry.action === 'attendance.update') return details?.changes ?? [];
-		if (entry.action === 'attendance.create') return (details?.notPresent ?? []).map((student) => ({ name: student.name, from: null, to: student.status }));
+		if (entry.action === 'attendance.update') {
+			return details?.changes ?? [];
+		}
+		if (entry.action === 'attendance.create') {
+			return (details?.notPresent ?? []).map((student) => ({ name: student.name, from: null, to: student.status }));
+		}
 		return [];
 	}
 	/** Other entries keep their field-by-field changes as plain sentences. */

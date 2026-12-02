@@ -1,40 +1,35 @@
 <script lang="ts">
-	import {
-		app,
-		STATUS,
-		TODAY,
-		countStatuses,
-		formatThaiDate,
-		getAttendanceRate,
-		getCurrentPeriod,
-		getPeriod,
-		type Status
-	} from '#lib/store.svelte.js';
+	import type { Status } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { STATUS, countStatuses, getAttendanceRate } from '#lib/utils/attendance.js';
+	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
 	import { AlertTriangle, ChevronRight, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
-	const currentPeriodNumber = getCurrentPeriod();
-	const currentPeriod = currentPeriodNumber ? getPeriod(currentPeriodNumber) : null;
+	const currentPeriodNumber = academicStore.getCurrentPeriod();
+	const currentPeriod = currentPeriodNumber ? academicStore.getPeriod(currentPeriodNumber) : null;
 
 	// Today's aggregate attendance across all checked sessions
-	const todayStatuses = $derived(app.sessions.flatMap((session) => Object.values(session.records)));
+	const todayStatuses = $derived(attendanceStore.sessions.flatMap((session) => Object.values(session.records)));
 	const todayCounts = $derived(countStatuses(todayStatuses));
 	const todayAttendanceRate = $derived(getAttendanceRate(todayCounts));
-	const totalPossibleSessions = $derived(app.classrooms.length * app.periods.length);
-	const checkedRoomIds = $derived(new Set(app.sessions.map((session) => session.classroomId)));
+	const totalPossibleSessions = $derived(rosterStore.classrooms.length * academicStore.periods.length);
+	const checkedRoomIds = $derived(new Set(attendanceStore.sessions.map((session) => session.classroomId)));
 
 	// Attention items for the school office
-	const teachersNeedingPin = $derived(app.teachers.filter((teacher) => !teacher.hasPin || teacher.locked));
-	const roomsWithoutHomeroom = $derived(app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.length === 0));
-	const emptyRooms = $derived(app.classrooms.filter((classroom) => app.getStudentsInClassroom(classroom.id).length === 0));
+	const teachersNeedingPin = $derived(rosterStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked));
+	const roomsWithoutHomeroom = $derived(rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.length === 0));
+	const emptyRooms = $derived(rosterStore.classrooms.filter((classroom) => rosterStore.getStudentsInClassroom(classroom.id).length === 0));
 	const hasAttentionItems = $derived(teachersNeedingPin.length > 0 || roomsWithoutHomeroom.length > 0 || emptyRooms.length > 0);
 
 	// Latest recorded sessions today
 	const recentSessions = $derived.by(() =>
-		[...app.sessions]
+		[...attendanceStore.sessions]
 			.sort((first, second) => second.updatedAt.localeCompare(first.updatedAt))
 			.slice(0, 6)
 			.map((session) => {
@@ -42,7 +37,7 @@
 				const total = Object.keys(session.records).length;
 				return {
 					session,
-					classroom: app.getClassroom(session.classroomId),
+					classroom: rosterStore.getClassroom(session.classroomId),
 					presentOrLate: counts.present + counts.late,
 					absentCount: counts.absent,
 					total
@@ -52,7 +47,9 @@
 
 	function formatTime(iso: string) {
 		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return '—';
+		if (Number.isNaN(date.getTime())) {
+			return '—';
+		}
 		return date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
 	}
 </script>
@@ -127,8 +124,8 @@
 		<div>
 			<h2 class="text-[20px] font-semibold">การเช็คชื่อวันนี้</h2>
 			<p class="mt-1 text-[15px] text-ink-faint">
-				เช็คแล้ว <span class="font-semibold text-ink tabular-nums">{app.sessions.length}/{totalPossibleSessions}</span> คาบ · บันทึกแล้ว
-				<span class="font-semibold text-ink tabular-nums">{checkedRoomIds.size}/{app.classrooms.length}</span> ห้อง
+				เช็คแล้ว <span class="font-semibold text-ink tabular-nums">{attendanceStore.sessions.length}/{totalPossibleSessions}</span> คาบ · บันทึกแล้ว
+				<span class="font-semibold text-ink tabular-nums">{checkedRoomIds.size}/{rosterStore.classrooms.length}</span> ห้อง
 			</p>
 		</div>
 		<div class="text-left sm:text-right">

@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { app, type Subject } from '#lib/store.svelte.js';
+	import type { Subject } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
 
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	// Start on the first grade that has rooms, so the admin lands on a list that's in use.
-	let selectedGrade = $state(GRADES.find((grade) => app.classrooms.some((classroom) => classroom.grade === grade)) ?? 1);
-	const gradeSubjects = $derived(app.getSubjectsForGrade(selectedGrade));
-	const getRoomNamesInGrade = (grade: number) => app.classrooms.filter((classroom) => classroom.grade === grade).map((classroom) => classroom.name);
+	let selectedGrade = $state(GRADES.find((grade) => rosterStore.classrooms.some((classroom) => classroom.grade === grade)) ?? 1);
+	const gradeSubjects = $derived(academicStore.getSubjectsForGrade(selectedGrade));
+	const getRoomNamesInGrade = (grade: number) => rosterStore.classrooms.filter((classroom) => classroom.grade === grade).map((classroom) => classroom.name);
 
 	// Add / edit subject
 	let isSubjectModalOpen = $state(false);
@@ -22,10 +25,14 @@
 		isSubjectModalOpen = true;
 	}
 	async function saveSubject() {
-		if (!subjectForm.code.trim() || !subjectForm.name.trim()) return app.showToast('กรุณากรอกรหัสวิชาและชื่อวิชา', 'error');
+		if (!subjectForm.code.trim() || !subjectForm.name.trim()) {
+			return toastStore.show('กรุณากรอกรหัสวิชาและชื่อวิชา', 'error');
+		}
 		const subject = { ...subjectForm, grade: selectedGrade };
 		const successMessage = subject.id ? 'บันทึกรายวิชาแล้ว' : `เพิ่มวิชาใน ม.${selectedGrade} แล้ว`;
-		if (await app.runAction(() => app.upsertSubject(subject), successMessage)) isSubjectModalOpen = false;
+		if (await toastStore.runAction(() => academicStore.upsertSubject(subject), successMessage)) {
+			isSubjectModalOpen = false;
+		}
 	}
 
 	// Delete subject
@@ -33,7 +40,9 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteSubject() {
 		const subject = subjectToDelete;
-		if (subject && (await app.runAction(() => app.deleteSubject(subject.id), 'ลบรายวิชาแล้ว'))) isDeleteModalOpen = false;
+		if (subject && (await toastStore.runAction(() => academicStore.deleteSubject(subject.id), 'ลบรายวิชาแล้ว'))) {
+			isDeleteModalOpen = false;
+		}
 	}
 </script>
 
@@ -49,7 +58,7 @@
 			{#each GRADES as grade}
 				{@const isSelected = selectedGrade === grade}
 				<button role="tab" aria-selected={isSelected} onclick={() => (selectedGrade = grade)} class="tab {isSelected ? 'tab-active' : ''}">
-					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{app.getSubjectsForGrade(grade).length}</span>
+					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{academicStore.getSubjectsForGrade(grade).length}</span>
 				</button>
 			{/each}
 		</div>
@@ -71,7 +80,7 @@
 									type="button"
 									class="btn-row"
 									onclick={() => openEditSubject(subject)}
-									aria-label="แก้ไขวิชา {subject.code}"><Pencil size={15} />แก้ไข</button
+									aria-label="แก้ไขวิชา {subject.code}"><Pencil size={15} /><span class="row-label">แก้ไข</span></button
 								>
 								<button
 									type="button"
@@ -80,7 +89,7 @@
 									onclick={() => {
 										subjectToDelete = subject;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={15} />ลบ</button
+									}}><Trash2 size={15} /><span class="row-label">ลบ</span></button
 								>
 							</div>
 						</td>

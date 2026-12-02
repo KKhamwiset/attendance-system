@@ -5,7 +5,11 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { schoolStore } from '#lib/stores/school.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import {
 		ClipboardCheck,
 		LayoutDashboard,
@@ -47,7 +51,7 @@
 	// Grouped by what the data is about. The profile lives in the user block at the bottom of the rail, not here.
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
-		if (app.role === 'teacher')
+		if (authStore.role === 'teacher') {
 			return [
 				{
 					title: 'ครูผู้สอน',
@@ -57,32 +61,33 @@
 							href: '/teacher/classes',
 							label: 'ห้องที่รับผิดชอบ',
 							icon: Users,
-							count: app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(app.currentTeacherId)).length
+							count: rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
 						},
 						reportItem
 					]
 				}
 			];
-		if (app.role === 'admin')
+		}
+		if (authStore.role === 'admin') {
 			return [
 				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, reportItem] },
 				{
 					title: 'คนและห้องเรียน',
 					items: [
-						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: app.classrooms.length },
+						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: rosterStore.classrooms.length },
 						{
 							href: '/admin/teachers',
 							label: 'ครู',
 							icon: GraduationCap,
-							alertCount: app.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
+							alertCount: rosterStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
 						}
 					]
 				},
 				{
 					title: 'วิชาและเวลาเรียน',
 					items: [
-						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
-						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length }
+						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: academicStore.subjects.length },
+						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length }
 					]
 				},
 				{
@@ -94,6 +99,7 @@
 					]
 				}
 			];
+		}
 		return [{ title: 'รายงาน', items: [reportItem] }];
 	});
 	const isProfilePage = $derived(page.route.id === '/profile');
@@ -105,24 +111,34 @@
 
 	const isActive = (href: string) => {
 		const routeId = page.route.id ?? '';
-		if (href === '/search') return routeId === '/search' || routeId.startsWith('/report');
-		if (href === '/teacher') return routeId === '/teacher' || routeId === '/teacher/attendance';
-		if (href === '/admin') return routeId === '/admin';
+		if (href === '/search') {
+			return routeId === '/search' || routeId.startsWith('/report');
+		}
+		if (href === '/teacher') {
+			return routeId === '/teacher' || routeId === '/teacher/attendance';
+		}
+		if (href === '/admin') {
+			return routeId === '/admin';
+		}
 		return routeId.startsWith(href);
 	};
 
-	onMount(() => app.initialize());
+	onMount(() => authStore.initialize());
 
 	async function confirmLogout() {
-		if (isLoggingOut) return;
+		if (isLoggingOut) {
+			return;
+		}
 		isLoggingOut = true;
 		try {
 			isLogoutModalOpen = false;
 			isMobileNavOpen = false;
 			// Leave protected routes (/admin, /teacher, /profile) before clearing the user so no Forbidden/login gate flashes.
-			if (page.url.pathname !== '/') await goto('/');
-			await app.logout();
-			app.showToast('ออกจากระบบแล้ว');
+			if (page.url.pathname !== '/') {
+				await goto('/');
+			}
+			await authStore.logout();
+			toastStore.show('ออกจากระบบแล้ว');
 		} finally {
 			isLoggingOut = false;
 		}
@@ -131,22 +147,22 @@
 	const isLoginPage = $derived(page.route.id === '/login');
 	/** The landing page draws its own full-screen scene, like the sign-in pages. */
 	const isLanding = $derived(page.route.id === '/');
-	const isAdminLoginGate = $derived((page.route.id ?? '').startsWith('/admin') && app.role !== 'admin');
+	const isAdminLoginGate = $derived((page.route.id ?? '').startsWith('/admin') && authStore.role !== 'admin');
 </script>
 
 <svelte:head>
-	<link rel="icon" href={app.schoolLogoUrl ?? favicon} />
+	<link rel="icon" href={schoolStore.logoUrl ?? favicon} />
 </svelte:head>
 
-{#if !app.isReady}
+{#if !authStore.isReady}
 	<!-- First load: the shell's own shape (sidebar when a sign-in is saved, top bar for visitors) with the page's skeleton -->
 	{#if isLanding}
 		<PageSkeleton variant="landing" />
 	{:else if isLoginPage}
 		<PageSkeleton variant="teacher-login" />
-	{:else if (page.route.id ?? '').startsWith('/admin') && !app.token}
+	{:else if (page.route.id ?? '').startsWith('/admin') && !authStore.token}
 		<PageSkeleton variant="admin-login" />
-	{:else if app.token}
+	{:else if authStore.token}
 		<div class="frame"><div class="sheet flex overflow-clip">
 			<aside class="hidden w-[272px] shrink-0 flex-col gap-3 border-r border-ink bg-rail px-4 pt-4 lg:flex" aria-hidden="true">
 				<div class="mb-4 flex h-14 items-center gap-3 px-2">
@@ -167,7 +183,7 @@
 	{/if}
 {:else if isLoginPage || isAdminLoginGate || isLanding}
 	{@render children()}
-{:else if app.role === 'guest'}
+{:else if authStore.role === 'guest'}
 	<!-- Visitors: public reports only, so a simple top bar instead of the sidebar -->
 	<div class="frame"><div class="sheet flex flex-col overflow-clip">
 		<header class="sticky top-0 z-10 rounded-t-2xl border-b border-ink bg-white/95 backdrop-blur">
@@ -241,7 +257,7 @@
 				{/each}
 			</nav>
 			<div class="border-t border-rail-line px-4 py-3">
-				{#if app.user}
+				{#if authStore.user}
 					<!-- The profile's place in the rail: tinted while /profile is open -->
 					<div class="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors {isProfilePage ? 'bg-mark-50' : ''}">
 						<a
@@ -252,14 +268,14 @@
 							title="แก้ไขโปรไฟล์"
 						>
 							<UserAvatar
-								src={app.currentUserAvatarUrl}
-								name={app.role === 'admin' ? app.user.name : app.currentTeacher.name}
+								src={authStore.currentAvatarUrl}
+								name={authStore.role === 'admin' ? authStore.user.name : authStore.currentTeacher.name}
 								size="md"
 								tone="rail"
 							/>
 							<span class="min-w-0 flex-1 leading-tight">
 								<span class="block truncate text-[16px] font-semibold text-rail-text"
-									>{app.role === 'admin' ? app.user.name : `ครู ${app.currentTeacher.name}`}</span
+									>{authStore.role === 'admin' ? authStore.user.name : `ครู ${authStore.currentTeacher.name}`}</span
 								>
 								<span class="mt-0.5 block text-[13px] text-rail-muted">แก้ไขโปรไฟล์</span>
 							</span>
@@ -276,11 +292,11 @@
 				{/if}
 			</div>
 		</aside>
-		{#if app.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
-		{#if app.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
+		{#if authStore.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
+		{#if authStore.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
 		<Modal bind:open={isLogoutModalOpen} title="ออกจากระบบ">
 			<p class="text-[15px] text-ink-soft">
-				{app.role === 'teacher'
+				{authStore.role === 'teacher'
 					? 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเลือกชื่อและใส่ PIN เพื่อเข้าสู่ระบบใหม่'
 					: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
 			</p>
@@ -316,7 +332,7 @@
 
 <!-- Toasts -->
 <div class="fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
-	{#each app.toasts as toast (toast.id)}
+	{#each toastStore.toasts as toast (toast.id)}
 		<div class="flex items-center gap-2.5 rounded-lg bg-brand-900 px-4 py-3 text-[15px] text-white shadow-lg">
 			{#if toast.kind === 'success'}<CircleCheck size={17} class="text-present-100" />{:else}<CircleAlert size={17} class="text-red-300" />{/if}
 			{toast.message}

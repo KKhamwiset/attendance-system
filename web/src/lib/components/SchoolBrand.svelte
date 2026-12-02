@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { School } from '@lucide/svelte';
 
 	let { variant = 'light' }: { variant?: 'light' | 'dark' } = $props();
@@ -7,15 +7,15 @@
 
 	$effect(() => {
 		// Reset error state whenever a new logo URL is available.
-		void app.schoolLogoUrl;
+		void schoolStore.logoUrl;
 		hasImageError = false;
 	});
 </script>
 
-{#if app.schoolLogoUrl && !hasImageError}
+{#if schoolStore.logoUrl && !hasImageError}
 	<img
-		src={app.schoolLogoUrl}
-		alt={app.school.name}
+		src={schoolStore.logoUrl}
+		alt={schoolStore.info.name}
 		onerror={() => (hasImageError = true)}
 		class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 {'ring-1 ring-ink'}"
 	/>
@@ -28,5 +28,5 @@
 {/if}
 <span class="min-w-0 leading-tight">
 	<span class="block font-display text-[19px] font-semibold {variant === 'dark' ? 'text-rail-text' : 'text-ink'}">เช็คชื่อ</span>
-	<span class="block truncate {variant === 'dark' ? 'text-[13px] text-rail-muted' : 'text-[14px] text-ink-faint'}">{app.school.name}</span>
+	<span class="block truncate {variant === 'dark' ? 'text-[13px] text-rail-muted' : 'text-[14px] text-ink-faint'}">{schoolStore.info.name}</span>
 </span>

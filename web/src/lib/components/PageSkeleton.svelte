@@ -3,11 +3,21 @@
 
 	/** Pick the skeleton that matches a route's real layout. */
 	export function getSkeletonVariant(routeId: string | null): SkeletonVariant {
-		if (routeId === '/') return 'landing';
-		if (routeId === '/search') return 'home';
-		if (routeId === '/login') return 'teacher-login';
-		if (routeId?.startsWith('/report/')) return 'report';
-		if (routeId === '/admin') return 'dashboard';
+		if (routeId === '/') {
+			return 'landing';
+		}
+		if (routeId === '/search') {
+			return 'home';
+		}
+		if (routeId === '/login') {
+			return 'teacher-login';
+		}
+		if (routeId?.startsWith('/report/')) {
+			return 'report';
+		}
+		if (routeId === '/admin') {
+			return 'dashboard';
+		}
 		return 'table';
 	}
 </script>

@@ -11,7 +11,7 @@
 		tone?: 'brand' | 'rail';
 	} = $props();
 
-	import { app } from '#lib/store.svelte.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
 
 	let hasError = $state(false);
 	/** What the <img> shows: the URL itself, or a blob URL for photos that need the sign-in token. */
@@ -20,7 +20,9 @@
 	$effect(() => {
 		hasError = false;
 		imageUrl = null;
-		if (!src) return;
+		if (!src) {
+			return;
+		}
 		// Student photos are private: an <img> can't send the Authorization header, so fetch them with it.
 		if (!src.includes('/avatar/student/')) {
 			imageUrl = src;
@@ -28,17 +30,21 @@
 		}
 		let objectUrl: string | null = null;
 		let isCurrent = true;
-		fetch(src, { headers: app.token ? { authorization: `Bearer ${app.token}` } : {} })
+		fetch(src, { headers: apiClient.token ? { authorization: `Bearer ${apiClient.token}` } : {} })
 			.then((response) => (response.ok ? response.blob() : Promise.reject()))
 			.then((blob) => {
-				if (!isCurrent) return;
+				if (!isCurrent) {
+					return;
+				}
 				objectUrl = URL.createObjectURL(blob);
 				imageUrl = objectUrl;
 			})
 			.catch(() => isCurrent && (hasError = true));
 		return () => {
 			isCurrent = false;
-			if (objectUrl) URL.revokeObjectURL(objectUrl);
+			if (objectUrl) {
+				URL.revokeObjectURL(objectUrl);
+			}
 		};
 	});
 

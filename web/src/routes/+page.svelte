@@ -1,22 +1,23 @@
 <script lang="ts">
 	// Landing: two doors on a drawn school morning — attendance for teachers, search and reports for students and parents.
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
 	import LandingScene from '#lib/components/LandingScene.svelte';
 	import { ClipboardCheck, GraduationCap, Users, ArrowRight, ChartPie, ShieldCheck } from '@lucide/svelte';
 
 	/** Signed-in staff go straight to their own area; everyone else signs in first. */
-	const teacherHref = $derived(app.role === 'teacher' ? '/teacher' : app.role === 'admin' ? '/admin' : '/login');
-	const teacherAction = $derived(app.role === 'guest' ? 'เข้าสู่ระบบด้วย PIN' : 'ไปที่ระบบเช็คชื่อ');
+	const teacherHref = $derived(authStore.role === 'teacher' ? '/teacher' : authStore.role === 'admin' ? '/admin' : '/login');
+	const teacherAction = $derived(authStore.role === 'guest' ? 'เข้าสู่ระบบด้วย PIN' : 'ไปที่ระบบเช็คชื่อ');
 </script>
 
-<svelte:head><title>{app.school.name} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>{schoolStore.info.name} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
 
 <div class="frame">
-	<div class="sheet relative flex flex-col overflow-hidden {app.schoolBackgroundUrl ? '' : 'max-md:bg-brand-100'}">
-		{#if app.schoolBackgroundUrl}
+	<div class="sheet relative flex flex-col overflow-hidden {schoolStore.backgroundUrl ? '' : 'max-md:bg-brand-100'}">
+		{#if schoolStore.backgroundUrl}
 			<!-- the school's own photo (set in ข้อมูลโรงเรียน), washed light at the top so the title stays readable -->
-			<img src={app.schoolBackgroundUrl} alt="" class="pointer-events-none absolute inset-0 size-full object-cover" fetchpriority="high" />
+			<img src={schoolStore.backgroundUrl} alt="" class="pointer-events-none absolute inset-0 size-full object-cover" fetchpriority="high" />
 			<div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/80 via-white/25 to-ink/10"></div>
 		{:else}
 			<LandingScene />
@@ -24,17 +25,17 @@
 
 		<header class="relative z-10 flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8">
 			<a href="/" class="flex min-w-0 items-center gap-3"><SchoolBrand variant="light" /></a>
-			{#if app.role === 'guest'}
+			{#if authStore.role === 'guest'}
 				<a href="/admin" class="btn-ghost h-10 px-4 text-[14px]"><ShieldCheck size={16} /><span class="hidden sm:inline">ผู้ดูแลระบบ</span></a>
 			{:else}
-				<a href={teacherHref} class="btn-ghost h-10 px-4 text-[14px]">{app.user?.name}<ArrowRight size={16} /></a>
+				<a href={teacherHref} class="btn-ghost h-10 px-4 text-[14px]">{authStore.user?.name}<ArrowRight size={16} /></a>
 			{/if}
 		</header>
 
 		<main class="relative z-10 mx-auto flex w-full max-w-[1100px] flex-1 flex-col px-5 pt-6 pb-[58vw] sm:px-8 sm:pt-10 md:pb-10 lg:pb-[22vh]">
 			<div class="reveal mb-8 text-center sm:mb-10">
 				<h1 class="text-[36px] leading-tight font-semibold sm:text-[48px]">ระบบเช็คชื่อนักเรียน</h1>
-				<p class="mt-2 text-[17px] text-ink-soft sm:text-[19px]">{app.school.name}</p>
+				<p class="mt-2 text-[17px] text-ink-soft sm:text-[19px]">{schoolStore.info.name}</p>
 			</div>
 
 			<div class="grid gap-5 md:grid-cols-2 md:gap-6">

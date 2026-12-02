@@ -26,15 +26,18 @@ export abstract class SchoolService {
 
 	static async updateName(actor: AuditActor, rawName: string) {
 		const name = rawName.trim();
-		if (!name) throw new HttpError(400, 'กรุณากรอกชื่อโรงเรียน');
+		if (!name) {
+			throw new HttpError(400, 'กรุณากรอกชื่อโรงเรียน');
+		}
 
 		const existing = await prisma.school.findFirst({ select: { id: true, name: true } });
 		const school = await prisma.$transaction(async (transaction) => {
 			const saved = existing
 				? await transaction.school.update({ where: { id: existing.id }, data: { name }, select: infoSelect })
 				: await transaction.school.create({ data: { name }, select: infoSelect });
-			if (existing?.name !== name)
+			if (existing?.name !== name) {
 				await writeAuditLog(actor, { action: 'school.update', summary: `เปลี่ยนชื่อโรงเรียน ${existing?.name ?? DEFAULT_SCHOOL_NAME} → ${name}` }, transaction);
+			}
 			return saved;
 		});
 
@@ -46,7 +49,9 @@ export abstract class SchoolService {
 		const school = await prisma.school.findFirst({ select: { [bytesField]: true, [mimeField]: true } });
 		const bytes = school?.[bytesField] as Uint8Array | null | undefined;
 		const mimeType = school?.[mimeField] as string | null | undefined;
-		if (!bytes || !mimeType) throw new HttpError(404, `ยังไม่มี${label}`);
+		if (!bytes || !mimeType) {
+			throw new HttpError(404, `ยังไม่มี${label}`);
+		}
 		return { bytes: new Uint8Array(bytes), mimeType };
 	}
 
@@ -56,8 +61,11 @@ export abstract class SchoolService {
 		const data = { [bytesField]: bytes, [mimeField]: mimeType };
 		const existing = await prisma.school.findFirst({ select: { id: true } });
 		await prisma.$transaction(async (transaction) => {
-			if (existing) await transaction.school.update({ where: { id: existing.id }, data });
-			else await transaction.school.create({ data: { name: DEFAULT_SCHOOL_NAME, ...data } });
+			if (existing) {
+				await transaction.school.update({ where: { id: existing.id }, data });
+			} else {
+				await transaction.school.create({ data: { name: DEFAULT_SCHOOL_NAME, ...data } });
+			}
 			await writeAuditLog(actor, { action: 'school.update', summary: `เปลี่ยน${label}` }, transaction);
 		});
 		return { ok: true };

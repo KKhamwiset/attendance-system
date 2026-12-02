@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
 	import Forbidden from '#lib/components/Forbidden.svelte';
 	let { children } = $props();
 </script>
 
-{#if app.role === 'teacher'}
+{#if authStore.role === 'teacher'}
 	{@render children()}
 {:else}
 	<Forbidden requiredRole="ครูผู้สอน" />

@@ -8,7 +8,9 @@ const PAGE_SIZE = 50;
 export abstract class AuditLogService {
 	/** Newest first, PAGE_SIZE at a time; `nextCursor` is passed back as `before` to load older entries. */
 	static async list({ category, classroomId, before }: ListAuditLogQuery) {
-		if (category && !AUDIT_CATEGORIES.includes(category)) throw new HttpError(400, 'ประเภทของบันทึกไม่ถูกต้อง');
+		if (category && !AUDIT_CATEGORIES.includes(category)) {
+			throw new HttpError(400, 'ประเภทของบันทึกไม่ถูกต้อง');
+		}
 		const entries = await prisma.auditLog.findMany({
 			where: {
 				...(category && { action: { startsWith: `${category}.` } }),

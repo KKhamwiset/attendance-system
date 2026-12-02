@@ -1,18 +1,11 @@
 <script lang="ts">
 	// Public: one student's attendance over a date range, by day and period.
 	import { page } from '$app/state';
-	import {
-		app,
-		STATUS,
-		STATUS_CELL_CLASS,
-		TODAY_KEY,
-		addDaysToDateKey,
-		countStatuses,
-		formatShortThaiDate,
-		getAttendanceRate,
-		type Status,
-		type StudentReport
-	} from '#lib/store.svelte.js';
+	import type { Status, StudentReport } from '#lib/types.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { STATUS, STATUS_CELL_CLASS, countStatuses, getAttendanceRate } from '#lib/utils/attendance.js';
+	import { TODAY_KEY, addDaysToDateKey, formatShortThaiDate } from '#lib/utils/date.js';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
@@ -37,7 +30,7 @@
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
-		app
+		apiClient
 			.request<StudentReport>(`/public/students/${studentId}?from=${rangeStart}&to=${rangeEnd}`)
 			.then((result) => isCurrent && (report = result))
 			.catch((error: Error) => isCurrent && (errorMessage = error.message))
@@ -59,7 +52,9 @@
 	const days = $derived.by(() => {
 		const recordsByDate = new Map<string, Map<number, StudentReport['records'][number]>>();
 		for (const record of report?.records ?? []) {
-			if (!recordsByDate.has(record.date)) recordsByDate.set(record.date, new Map());
+			if (!recordsByDate.has(record.date)) {
+				recordsByDate.set(record.date, new Map());
+			}
 			recordsByDate.get(record.date)!.set(record.period, record);
 		}
 		return [...recordsByDate.entries()].map(([date, byPeriod]) => ({ date, byPeriod }));
@@ -68,7 +63,7 @@
 
 <svelte:head><title>{report ? `${report.student.firstName} ${report.student.lastName}` : 'รายงานนักเรียน'} · รายงานการเช็คชื่อ</title></svelte:head>
 
-<button class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink" onclick={() => history.back()}>
+<button class="back-link" onclick={() => history.back()}>
 	<ArrowLeft size={16} />กลับ
 </button>
 
@@ -141,7 +136,7 @@
 				<thead>
 					<tr>
 						<th class="th sticky left-0 z-[1] w-40 bg-[#faf7fc] whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
-						{#each app.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
+						{#each academicStore.periods as period}<th class="th text-center whitespace-nowrap">คาบ {period.number}</th>{/each}
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
@@ -150,7 +145,7 @@
 							<td class="td sticky left-0 z-[1] bg-white text-[15px] whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
 								>{formatShortThaiDate(day.date)}</td
 							>
-							{#each app.periods as period}
+							{#each academicStore.periods as period}
 								{@const record = day.byPeriod.get(period.number)}
 								<td class="px-1 py-1.5 text-center">
 									{#if record}
@@ -165,7 +160,7 @@
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={app.periods.length + 1} class="px-5 py-12 text-center text-[15px] text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
+						<tr><td colspan={academicStore.periods.length + 1} class="px-5 py-12 text-center text-[15px] text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
 					{/each}
 				</tbody>
 			</table>

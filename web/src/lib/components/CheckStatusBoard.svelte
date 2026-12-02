@@ -1,6 +1,10 @@
 <script lang="ts">
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
-	import { app, addDaysToDateKey, formatThaiDate, fromDateKey, getCurrentPeriod, TODAY_KEY, type PublicOverview } from '#lib/store.svelte.js';
+	import type { PublicOverview } from '#lib/types.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { addDaysToDateKey, formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
@@ -15,7 +19,7 @@
 		let isCurrent = true;
 		isLoading = true;
 		loadError = '';
-		app.request<PublicOverview>(`/public/overview?from=${date}&to=${date}&date=${date}`)
+		apiClient.request<PublicOverview>(`/public/overview?from=${date}&to=${date}&date=${date}`)
 			.then((result) => isCurrent && (overview = result))
 			.catch((error) => isCurrent && (loadError = (error as Error).message))
 			.finally(() => isCurrent && (isLoading = false));
@@ -29,20 +33,24 @@
 		boardDate = date;
 	}
 
-	const sortedPeriods = $derived([...app.periods].sort((first, second) => first.start.localeCompare(second.start)));
-	const currentPeriodNumber = $derived(boardDate === TODAY_KEY ? getCurrentPeriod() : undefined);
+	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
+	const currentPeriodNumber = $derived(boardDate === TODAY_KEY ? academicStore.getCurrentPeriod() : undefined);
 	/** classroomId -> period -> session. */
 	const sessionsByRoom = $derived.by(() => {
 		const map = new Map<string, Map<number, PublicOverview['checkedOnDate'][number]>>();
 		for (const session of overview?.checkedOnDate ?? []) {
-			if (!map.has(session.classroomId)) map.set(session.classroomId, new Map());
+			if (!map.has(session.classroomId)) {
+				map.set(session.classroomId, new Map());
+			}
 			map.get(session.classroomId)!.set(session.period, session);
 		}
 		return map;
 	});
 	const absentByRoom = $derived.by(() => {
 		const map = new Map<string, number>();
-		for (const row of overview?.statusCounts ?? []) if (row.status === 'absent') map.set(row.classroomId, (map.get(row.classroomId) ?? 0) + row.count);
+		for (const row of overview?.statusCounts ?? []) if (row.status === 'absent') {
+			map.set(row.classroomId, (map.get(row.classroomId) ?? 0) + row.count);
+		}
 		return map;
 	});
 	/** Periods that have started on this day (all of them for a past day) — a room "should" have checked these. */
@@ -60,17 +68,21 @@
 		let complete = 0;
 		let partial = 0;
 		let none = 0;
-		for (const classroom of app.classrooms) {
+		for (const classroom of rosterStore.classrooms) {
 			const checkedCount = sessionsByRoom.get(classroom.id)?.size ?? 0;
-			if (!checkedCount) none++;
-			else if (duePeriodNumbers.every((number) => sessionsByRoom.get(classroom.id)!.has(number))) complete++;
-			else partial++;
+			if (!checkedCount) {
+				none++;
+			} else if (duePeriodNumbers.every((number) => sessionsByRoom.get(classroom.id)!.has(number))) {
+				complete++;
+			} else {
+				partial++;
+			}
 		}
 		return { complete, partial, none };
 	});
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	const getClassroomsInGrade = (grade: number) =>
-		app.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
+		rosterStore.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
 </script>
 
 {#if !overview && !loadError}
@@ -100,7 +112,7 @@
 	{#if loadError}
 		<p class="m-5 rounded-lg bg-red-50 px-3 py-2 text-[15px] text-red-700" role="alert">{loadError}</p>
 	{:else}
-		<div class="overflow-x-auto">
+		<div class="relative overflow-x-auto">
 			<table class="w-full min-w-[640px] border-collapse">
 				<thead>
 					<tr>

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
 	import { replaceState } from '$app/navigation';
-	import { app, type PublicSearchResult } from '#lib/store.svelte.js';
+	import type { PublicSearchResult } from '#lib/types.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
 	import AttendanceSummary from '#lib/components/AttendanceSummary.svelte';
 	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
 	import { Search, X, LoaderCircle, UserRound, DoorOpen, ChevronRight } from '@lucide/svelte';
@@ -25,7 +26,7 @@
 			isSearching = true;
 			searchError = '';
 			try {
-				searchResult = await app.request<PublicSearchResult>(`/public/search?q=${encodeURIComponent(query)}`);
+				searchResult = await apiClient.request<PublicSearchResult>(`/public/search?q=${encodeURIComponent(query)}`);
 			} catch (error) {
 				searchError = (error as Error).message;
 			} finally {
@@ -57,7 +58,7 @@
 		{#if isSearching}
 			<LoaderCircle size={18} class="absolute top-1/2 right-4 -translate-y-1/2 animate-spin text-ink-faint" />
 		{:else if searchText}
-			<button class="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-ink-faint hover:text-ink-soft" onclick={() => (searchText = '')} aria-label="ล้างคำค้นหา">
+			<button class="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-faint hover:text-ink-soft" onclick={() => (searchText = '')} aria-label="ล้างคำค้นหา">
 				<X size={18} />
 			</button>
 		{/if}

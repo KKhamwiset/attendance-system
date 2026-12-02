@@ -44,15 +44,18 @@ export abstract class StudentService {
 		requireUser(user); // sign-in is checked before the lookup, so a stranger can't probe which ids exist
 		const before = await prisma.student.findUniqueOrThrow({ where: { id }, select: studentSelect });
 		const actor = await requireManage(user, before.classroomId);
-		if (data.classroomId && data.classroomId !== before.classroomId) await requireManage(user, data.classroomId);
+		if (data.classroomId && data.classroomId !== before.classroomId) {
+			await requireManage(user, data.classroomId);
+		}
 		const updated = await prisma.$transaction(async (transaction) => {
 			const student = await transaction.student.update({ where: { id }, data, select: studentSelect });
 			const changes: string[] = (Object.keys(FIELD_LABELS) as (keyof typeof FIELD_LABELS)[])
 				.filter((field) => before[field] !== student[field])
 				.map((field) => `${FIELD_LABELS[field]} ${before[field] || '–'} → ${student[field] || '–'}`);
-			if (before.classroomId !== student.classroomId)
+			if (before.classroomId !== student.classroomId) {
 				changes.push(`ย้ายห้อง ${await classroomName(before.classroomId)} → ${await classroomName(student.classroomId)}`);
-			if (changes.length)
+			}
+			if (changes.length) {
 				await writeAuditLog(
 					actor,
 					{
@@ -63,6 +66,7 @@ export abstract class StudentService {
 					},
 					transaction
 				);
+			}
 			return student;
 		});
 		return toStudentDto(updated);
@@ -99,11 +103,12 @@ export abstract class StudentService {
 		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: studentSelect });
 		const actor = await requireManage(user, student.classroomId);
 		const attendanceCount = await prisma.attendance.count({ where: { studentId: id } });
-		if (attendanceCount > 0 && actor.role !== 'ADMIN')
+		if (attendanceCount > 0 && actor.role !== 'ADMIN') {
 			throw new HttpError(
 				409,
 				`${studentFullName(student)} มีประวัติการเช็คชื่อ ${attendanceCount} รายการ ถ้าลบ ประวัติจะหายไปด้วย — ครูประจำชั้นลบไม่ได้ ให้ย้ายห้อง หรือติดต่อผู้ดูแลระบบ`
 			);
+		}
 		await prisma.$transaction(async (transaction) => {
 			await transaction.student.delete({ where: { id } });
 			await writeAuditLog(

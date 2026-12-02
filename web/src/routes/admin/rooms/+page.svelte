@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { app, type Classroom } from '#lib/store.svelte.js';
+	import type { Classroom } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Plus, Pencil, Trash2, Search, Check, Users } from '@lucide/svelte';
@@ -8,7 +10,7 @@
 	let gradeFilter = $state(0);
 	let searchText = $state('');
 	const filteredClassrooms = $derived(
-		app.classrooms
+		rosterStore.classrooms
 			.filter(
 				(classroom) =>
 					(!gradeFilter || classroom.grade === gradeFilter) &&
@@ -21,7 +23,7 @@
 	let isClassroomModalOpen = $state(false);
 	let classroomForm = $state<Omit<Classroom, 'id'> & { id?: string }>({ name: '', grade: 4, room: '', homeroomTeacherIds: [] });
 	let teacherSearch = $state('');
-	const filteredTeachers = $derived(app.teachers.filter((teacher) => !teacherSearch || teacher.name.includes(teacherSearch)));
+	const filteredTeachers = $derived(rosterStore.teachers.filter((teacher) => !teacherSearch || teacher.name.includes(teacherSearch)));
 
 	function openAddClassroom() {
 		classroomForm = { name: '', grade: 4, room: '', homeroomTeacherIds: [] };
@@ -39,10 +41,14 @@
 			: [...classroomForm.homeroomTeacherIds, teacherId];
 	}
 	async function saveClassroom() {
-		if (!classroomForm.name || !classroomForm.room) return app.showToast('กรุณากรอกชื่อห้องและสถานที่', 'error');
+		if (!classroomForm.name || !classroomForm.room) {
+			return toastStore.show('กรุณากรอกชื่อห้องและสถานที่', 'error');
+		}
 		const classroom = $state.snapshot(classroomForm);
 		const successMessage = classroom.id ? `บันทึกห้อง ${classroom.name} แล้ว` : `เพิ่มห้อง ${classroom.name} แล้ว`;
-		if (await app.runAction(() => app.upsertClassroom(classroom), successMessage)) isClassroomModalOpen = false;
+		if (await toastStore.runAction(() => rosterStore.upsertClassroom(classroom, true), successMessage)) {
+			isClassroomModalOpen = false;
+		}
 	}
 
 	// Delete classroom
@@ -50,7 +56,9 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteClassroom() {
 		const classroom = classroomToDelete;
-		if (classroom && (await app.runAction(() => app.deleteClassroom(classroom.id), `ลบห้อง ${classroom.name} แล้ว`))) isDeleteModalOpen = false;
+		if (classroom && (await toastStore.runAction(() => rosterStore.deleteClassroom(classroom.id), `ลบห้อง ${classroom.name} แล้ว`))) {
+			isDeleteModalOpen = false;
+		}
 	}
 </script>
 
@@ -65,7 +73,7 @@
 		<div class="tab-strip" role="tablist" aria-label="ระดับชั้น">
 			{#each [0, 1, 2, 3, 4, 5, 6] as grade}
 				{@const isSelected = gradeFilter === grade}
-				{@const roomCount = grade ? app.classrooms.filter((classroom) => classroom.grade === grade).length : app.classrooms.length}
+				{@const roomCount = grade ? rosterStore.classrooms.filter((classroom) => classroom.grade === grade).length : rosterStore.classrooms.length}
 				<button role="tab" aria-selected={isSelected} onclick={() => (gradeFilter = grade)} class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}">
 					{grade ? `ม.${grade}` : 'ทั้งหมด'}<span class="count {isSelected ? 'count-active' : ''}">{roomCount}</span>
 				</button>
@@ -89,13 +97,13 @@
 						<a
 							href="/admin/rooms/{classroom.id}"
 							class="btn-row"
-							aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} />นักเรียน</a
+							aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} /><span class="row-label">นักเรียน</span></a
 						>
 						<button
 							type="button"
 							class="btn-row"
 							onclick={() => openEditClassroom(classroom)}
-							aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} />แก้ไข</button
+							aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} /><span class="row-label">แก้ไข</span></button
 						>
 						<button
 							type="button"
@@ -104,21 +112,21 @@
 							onclick={() => {
 								classroomToDelete = classroom;
 								isDeleteModalOpen = true;
-							}}><Trash2 size={15} />ลบ</button
+							}}><Trash2 size={15} /><span class="row-label">ลบ</span></button
 						>
 					</div>
 				</div>
 				<div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
 					<div class="flex flex-wrap gap-1.5">
 						{#each classroom.homeroomTeacherIds as teacherId}
-							{@const teacher = app.getTeacher(teacherId)}
+							{@const teacher = rosterStore.getTeacher(teacherId)}
 							{#if teacher}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">{teacher.name}</span>{/if}
 						{:else}
 							<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่กำหนด</span>
 						{/each}
 					</div>
 					<a href="/admin/rooms/{classroom.id}" class="text-[14px] font-medium whitespace-nowrap text-brand-600 tabular-nums hover:underline">
-						{app.getStudentsInClassroom(classroom.id).length} คน
+						{rosterStore.getStudentsInClassroom(classroom.id).length} คน
 					</a>
 				</div>
 			</li>
@@ -140,7 +148,7 @@
 						<td class="td">
 							<div class="flex flex-wrap gap-1.5">
 								{#each classroom.homeroomTeacherIds as teacherId}
-									{@const teacher = app.getTeacher(teacherId)}
+									{@const teacher = rosterStore.getTeacher(teacherId)}
 									{#if teacher}<span class="chip bg-brand-50 text-brand-700 ring-brand-200">{teacher.name}</span>{/if}
 								{:else}
 									<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่กำหนด</span>
@@ -148,20 +156,20 @@
 							</div>
 						</td>
 						<td class="td whitespace-nowrap tabular-nums">
-							<a href="/admin/rooms/{classroom.id}" class="text-brand-600 hover:underline">{app.getStudentsInClassroom(classroom.id).length} คน</a>
+							<a href="/admin/rooms/{classroom.id}" class="text-brand-600 hover:underline">{rosterStore.getStudentsInClassroom(classroom.id).length} คน</a>
 						</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
 								<a
 									href="/admin/rooms/{classroom.id}"
 									class="btn-row"
-									aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} />นักเรียน</a
+									aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"><Users size={15} /><span class="max-xl:sr-only">นักเรียน</span></a
 								>
 								<button
 									type="button"
 									class="btn-row"
 									onclick={() => openEditClassroom(classroom)}
-									aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} />แก้ไข</button
+									aria-label="แก้ไขห้อง {classroom.name}"><Pencil size={15} /><span class="max-xl:sr-only">แก้ไข</span></button
 								>
 								<button
 									type="button"
@@ -170,7 +178,7 @@
 									onclick={() => {
 										classroomToDelete = classroom;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={15} />ลบ</button
+									}}><Trash2 size={15} /><span class="max-xl:sr-only">ลบ</span></button
 								>
 							</div>
 						</td>
@@ -241,7 +249,7 @@
 <Modal bind:open={isDeleteModalOpen} title="ลบห้องเรียน">
 	<p class="text-[15px] text-ink-soft">
 		ต้องการลบห้อง <span class="font-medium text-ink">{classroomToDelete?.name}</span> ใช่หรือไม่? รายชื่อนักเรียน ({classroomToDelete
-			? app.getStudentsInClassroom(classroomToDelete.id).length
+			? rosterStore.getStudentsInClassroom(classroomToDelete.id).length
 			: 0} คน) และข้อมูลการเช็คชื่อของห้องนี้จะถูกลบด้วย
 	</p>
 	{#snippet footer()}

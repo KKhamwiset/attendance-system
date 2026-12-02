@@ -7,7 +7,9 @@ export abstract class PeriodService {
 	/** Period number from the URL: a whole number 1–20. */
 	static parsePeriodNumber(value: string) {
 		const number = Number(value);
-		if (!Number.isInteger(number) || number < 1 || number > 20) throw new HttpError(400, 'เลขคาบต้องเป็น 1–20');
+		if (!Number.isInteger(number) || number < 1 || number > 20) {
+			throw new HttpError(400, 'เลขคาบต้องเป็น 1–20');
+		}
 		return number;
 	}
 
@@ -15,10 +17,13 @@ export abstract class PeriodService {
 	static assertValidPeriods(periods: { number: number; start: string; end: string }[]) {
 		const sorted = [...periods].sort((first, second) => first.start.localeCompare(second.start));
 		for (const period of sorted)
-			if (period.start >= period.end) throw new HttpError(400, `คาบ ${period.number}: เวลาเริ่มต้องก่อนเวลาสิ้นสุด`);
+			if (period.start >= period.end) {
+				throw new HttpError(400, `คาบ ${period.number}: เวลาเริ่มต้องก่อนเวลาสิ้นสุด`);
+			}
 		for (let index = 1; index < sorted.length; index++)
-			if (sorted[index]!.start < sorted[index - 1]!.end)
+			if (sorted[index]!.start < sorted[index - 1]!.end) {
 				throw new HttpError(400, `คาบ ${sorted[index]!.number} เวลาทับกับคาบ ${sorted[index - 1]!.number}`);
+			}
 	}
 
 	static list() {
@@ -35,8 +40,9 @@ export abstract class PeriodService {
 			const summary = before
 				? `แก้เวลาคาบ ${number}: ${before.start}–${before.end} → ${period.start}–${period.end}`
 				: `เพิ่มคาบ ${number} เวลา ${period.start}–${period.end}`;
-			if (!before || before.start !== period.start || before.end !== period.end)
+			if (!before || before.start !== period.start || before.end !== period.end) {
 				await writeAuditLog(actor, { action: 'period.save', summary }, transaction);
+			}
 			return period;
 		});
 	}

@@ -38,7 +38,9 @@ function findHeaderRow<ColumnKey extends string>(sheet: Sheet, columnAliases: Re
 		let matchCount = 0;
 		sheet[rowIndex]!.forEach((cell, columnIndex) => {
 			const header = normalizeHeader(cell);
-			if (!header) return;
+			if (!header) {
+				return;
+			}
 			for (const columnKey of Object.keys(columnAliases) as ColumnKey[])
 				if (columnIndexes[columnKey] === undefined && columnAliases[columnKey].includes(header)) {
 					columnIndexes[columnKey] = columnIndex;
@@ -46,7 +48,9 @@ function findHeaderRow<ColumnKey extends string>(sheet: Sheet, columnAliases: Re
 					break;
 				}
 		});
-		if (matchCount >= 2 && (!bestMatch || matchCount > bestMatch.matchCount)) bestMatch = { rowIndex, columnIndexes, matchCount };
+		if (matchCount >= 2 && (!bestMatch || matchCount > bestMatch.matchCount)) {
+			bestMatch = { rowIndex, columnIndexes, matchCount };
+		}
 	}
 	return bestMatch;
 }
@@ -113,11 +117,19 @@ export function parseStudents(
 	existingStudents: { code: string; classroomId: string }[]
 ): { rows: StudentImportRow[]; error?: string } {
 	const header = findHeaderRow(sheet, STUDENT_COLUMN_ALIASES);
-	if (!header) return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์อย่างน้อย ห้อง, รหัสนักเรียน, ชื่อ (ดูไฟล์ตัวอย่าง)' };
+	if (!header) {
+		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์อย่างน้อย ห้อง, รหัสนักเรียน, ชื่อ (ดูไฟล์ตัวอย่าง)' };
+	}
 	const columns = header.columnIndexes;
-	if (columns.room === undefined) return { rows: [], error: 'ไม่พบคอลัมน์ "ห้อง"' };
-	if (columns.code === undefined) return { rows: [], error: 'ไม่พบคอลัมน์ "รหัสนักเรียน"' };
-	if (columns.firstName === undefined && columns.fullName === undefined) return { rows: [], error: 'ไม่พบคอลัมน์ "ชื่อ" หรือ "ชื่อ-สกุล"' };
+	if (columns.room === undefined) {
+		return { rows: [], error: 'ไม่พบคอลัมน์ "ห้อง"' };
+	}
+	if (columns.code === undefined) {
+		return { rows: [], error: 'ไม่พบคอลัมน์ "รหัสนักเรียน"' };
+	}
+	if (columns.firstName === undefined && columns.fullName === undefined) {
+		return { rows: [], error: 'ไม่พบคอลัมน์ "ชื่อ" หรือ "ชื่อ-สกุล"' };
+	}
 
 	const classroomByName = new Map(classrooms.map((classroom) => [normalizeRoomName(classroom.name), classroom]));
 	const classroomIdByCode = new Map(existingStudents.map((student) => [student.code, student.classroomId]));
@@ -129,19 +141,28 @@ export function parseStudents(
 		const rowCells = sheet[rowIndex]!;
 		const getCell = (columnKey: keyof typeof STUDENT_COLUMN_ALIASES) =>
 			columns[columnKey] === undefined ? undefined : rowCells[columns[columnKey]!];
-		if (isBlankRow(rowCells)) continue;
+		if (isBlankRow(rowCells)) {
+			continue;
+		}
 		const line = rowIndex + 1;
 		const errors: string[] = [];
 
 		const roomName = toText(getCell('room'));
 		const classroom = classroomByName.get(normalizeRoomName(roomName));
-		if (!roomName) errors.push('ไม่มีห้อง');
-		else if (!classroom) errors.push(`ไม่พบห้อง "${roomName}" ในระบบ`);
+		if (!roomName) {
+			errors.push('ไม่มีห้อง');
+		} else if (!classroom) {
+			errors.push(`ไม่พบห้อง "${roomName}" ในระบบ`);
+		}
 
 		const code = toCodeText(getCell('code'));
-		if (!code) errors.push('ไม่มีรหัสนักเรียน');
-		else if (firstLineByCode.has(code)) errors.push(`รหัสซ้ำกับแถว ${firstLineByCode.get(code)}`);
-		else firstLineByCode.set(code, line);
+		if (!code) {
+			errors.push('ไม่มีรหัสนักเรียน');
+		} else if (firstLineByCode.has(code)) {
+			errors.push(`รหัสซ้ำกับแถว ${firstLineByCode.get(code)}`);
+		} else {
+			firstLineByCode.set(code, line);
+		}
 
 		// Name: separate columns, or one "ชื่อ-สกุล" column (prefix detected when there's no prefix column).
 		let prefix = toText(getCell('prefix'));
@@ -159,8 +180,12 @@ export function parseStudents(
 				firstName = splitName.firstName + (splitName.lastName ? ` ${splitName.lastName}` : '');
 			}
 		}
-		if (!firstName) errors.push('ไม่มีชื่อ');
-		if (!lastName) errors.push('ไม่มีนามสกุล');
+		if (!firstName) {
+			errors.push('ไม่มีชื่อ');
+		}
+		if (!lastName) {
+			errors.push('ไม่มีนามสกุล');
+		}
 
 		// เลขที่: from the sheet, or counted per room in file order when the column is missing/empty.
 		const roomKey = classroom?.id ?? roomName;
@@ -168,7 +193,9 @@ export function parseStudents(
 		lastNumberByRoom.set(roomKey, nextNumber);
 		const numberText = toText(getCell('number'));
 		const number = numberText ? Number.parseInt(numberText, 10) : nextNumber;
-		if (!Number.isInteger(number) || number < 1) errors.push(`เลขที่ "${numberText}" ไม่ถูกต้อง`);
+		if (!Number.isInteger(number) || number < 1) {
+			errors.push(`เลขที่ "${numberText}" ไม่ถูกต้อง`);
+		}
 
 		const previousClassroomId = classroomIdByCode.get(code);
 		rows.push({
@@ -207,27 +234,42 @@ export function parseSubjects(
 	fallbackGrade: number
 ): { rows: SubjectImportRow[]; error?: string; usedFallbackGrade?: boolean } {
 	const header = findHeaderRow(sheet, SUBJECT_COLUMN_ALIASES);
-	if (!header) return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์ รหัสวิชา และ ชื่อวิชา (ดูไฟล์ตัวอย่าง)' };
+	if (!header) {
+		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์ รหัสวิชา และ ชื่อวิชา (ดูไฟล์ตัวอย่าง)' };
+	}
 	const columns = header.columnIndexes;
-	if (columns.code === undefined || columns.name === undefined) return { rows: [], error: 'ต้องมีคอลัมน์ "รหัสวิชา" และ "ชื่อวิชา"' };
+	if (columns.code === undefined || columns.name === undefined) {
+		return { rows: [], error: 'ต้องมีคอลัมน์ "รหัสวิชา" และ "ชื่อวิชา"' };
+	}
 
 	const existingKeys = new Set(existingSubjects.map((subject) => `${subject.grade}|${subject.code}`));
 	const firstLineByKey = new Map<string, number>();
 	const rows: SubjectImportRow[] = [];
 	for (let rowIndex = header.rowIndex + 1; rowIndex < sheet.length; rowIndex++) {
 		const rowCells = sheet[rowIndex]!;
-		if (isBlankRow(rowCells)) continue;
+		if (isBlankRow(rowCells)) {
+			continue;
+		}
 		const line = rowIndex + 1;
 		const errors: string[] = [];
 		const grade = columns.grade === undefined ? fallbackGrade : parseGrade(rowCells[columns.grade]);
-		if (grade === null) errors.push(`ระดับชั้น "${toText(rowCells[columns.grade!])}" ไม่ถูกต้อง (ใช้ ม.1–ม.6)`);
+		if (grade === null) {
+			errors.push(`ระดับชั้น "${toText(rowCells[columns.grade!])}" ไม่ถูกต้อง (ใช้ ม.1–ม.6)`);
+		}
 		const code = normalizeSubjectCode(toCodeText(rowCells[columns.code]));
 		const name = toText(rowCells[columns.name]);
-		if (!code) errors.push('ไม่มีรหัสวิชา');
-		if (!name) errors.push('ไม่มีชื่อวิชา');
+		if (!code) {
+			errors.push('ไม่มีรหัสวิชา');
+		}
+		if (!name) {
+			errors.push('ไม่มีชื่อวิชา');
+		}
 		const gradeAndCode = `${grade}|${code}`;
-		if (code && firstLineByKey.has(gradeAndCode)) errors.push(`รหัสวิชาซ้ำกับแถว ${firstLineByKey.get(gradeAndCode)}`);
-		else firstLineByKey.set(gradeAndCode, line);
+		if (code && firstLineByKey.has(gradeAndCode)) {
+			errors.push(`รหัสวิชาซ้ำกับแถว ${firstLineByKey.get(gradeAndCode)}`);
+		} else {
+			firstLineByKey.set(gradeAndCode, line);
+		}
 		rows.push({ line, grade, code, name, errors, status: errors.length ? 'error' : existingKeys.has(gradeAndCode) ? 'update' : 'new' });
 	}
 	return { rows, error: rows.length ? undefined : 'ไม่มีข้อมูลรายวิชาใต้หัวตาราง', usedFallbackGrade: columns.grade === undefined };
@@ -258,9 +300,13 @@ export function parseTime(value: Cell | undefined): string | null {
 		const totalMinutes = Math.round(value * 24 * 60);
 		return toTimeText(Math.floor(totalMinutes / 60) % 24, totalMinutes % 60);
 	}
-	if (value instanceof Date) return toTimeText(value.getUTCHours(), value.getUTCMinutes());
+	if (value instanceof Date) {
+		return toTimeText(value.getUTCHours(), value.getUTCMinutes());
+	}
 	const match = toText(value).match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*น\.?)?$/);
-	if (!match) return null;
+	if (!match) {
+		return null;
+	}
 	const hours = Number(match[1]);
 	const minutes = Number(match[2]);
 	return hours < 24 && minutes < 60 ? toTimeText(hours, minutes) : null;
@@ -268,29 +314,44 @@ export function parseTime(value: Cell | undefined): string | null {
 
 export function parsePeriods(sheet: Sheet, existingPeriods: { number: number }[]): { rows: PeriodImportRow[]; error?: string } {
 	const header = findHeaderRow(sheet, PERIOD_COLUMN_ALIASES);
-	if (!header) return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์ คาบ, เวลาเริ่ม, เวลาสิ้นสุด (ดูไฟล์ตัวอย่าง)' };
+	if (!header) {
+		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์ คาบ, เวลาเริ่ม, เวลาสิ้นสุด (ดูไฟล์ตัวอย่าง)' };
+	}
 	const columns = header.columnIndexes;
-	if (columns.number === undefined || columns.start === undefined || columns.end === undefined)
+	if (columns.number === undefined || columns.start === undefined || columns.end === undefined) {
 		return { rows: [], error: 'ต้องมีคอลัมน์ "คาบ", "เวลาเริ่ม" และ "เวลาสิ้นสุด"' };
+	}
 
 	const existingNumbers = new Set(existingPeriods.map((period) => period.number));
 	const firstLineByNumber = new Map<number, number>();
 	const rows: PeriodImportRow[] = [];
 	for (let rowIndex = header.rowIndex + 1; rowIndex < sheet.length; rowIndex++) {
 		const rowCells = sheet[rowIndex]!;
-		if (isBlankRow(rowCells)) continue;
+		if (isBlankRow(rowCells)) {
+			continue;
+		}
 		const line = rowIndex + 1;
 		const errors: string[] = [];
 		const numberText = toText(rowCells[columns.number]);
 		const number = Number.parseInt(numberText, 10);
-		if (!Number.isInteger(number) || number < 1 || number > 20) errors.push(`คาบ "${numberText}" ไม่ถูกต้อง (1–20)`);
-		else if (firstLineByNumber.has(number)) errors.push(`คาบซ้ำกับแถว ${firstLineByNumber.get(number)}`);
-		else firstLineByNumber.set(number, line);
+		if (!Number.isInteger(number) || number < 1 || number > 20) {
+			errors.push(`คาบ "${numberText}" ไม่ถูกต้อง (1–20)`);
+		} else if (firstLineByNumber.has(number)) {
+			errors.push(`คาบซ้ำกับแถว ${firstLineByNumber.get(number)}`);
+		} else {
+			firstLineByNumber.set(number, line);
+		}
 		const start = parseTime(rowCells[columns.start]);
 		const end = parseTime(rowCells[columns.end]);
-		if (!start) errors.push(`เวลาเริ่ม "${toText(rowCells[columns.start])}" ไม่ถูกต้อง (เช่น 08:30)`);
-		if (!end) errors.push(`เวลาสิ้นสุด "${toText(rowCells[columns.end])}" ไม่ถูกต้อง (เช่น 09:20)`);
-		if (start && end && start >= end) errors.push('เวลาเริ่มต้องก่อนเวลาสิ้นสุด');
+		if (!start) {
+			errors.push(`เวลาเริ่ม "${toText(rowCells[columns.start])}" ไม่ถูกต้อง (เช่น 08:30)`);
+		}
+		if (!end) {
+			errors.push(`เวลาสิ้นสุด "${toText(rowCells[columns.end])}" ไม่ถูกต้อง (เช่น 09:20)`);
+		}
+		if (start && end && start >= end) {
+			errors.push('เวลาเริ่มต้องก่อนเวลาสิ้นสุด');
+		}
 		rows.push({ line, number, start: start ?? '', end: end ?? '', errors, status: errors.length ? 'error' : existingNumbers.has(number) ? 'update' : 'new' });
 	}
 	// Overlaps between valid rows in the file (the server also checks against periods not in the file).

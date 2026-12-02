@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { MapPin, Users, ChevronRight } from '@lucide/svelte';
 
-	const homeroomClassrooms = $derived(app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(app.currentTeacherId)));
+	const homeroomClassrooms = $derived(rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)));
 </script>
 
 <PageHeader title="ห้องเรียนที่รับผิดชอบ" subtitle="ห้องที่คุณเป็นครูประจำชั้น — จัดการรายชื่อนักเรียนและข้อมูลห้องได้" />
@@ -20,10 +21,10 @@
 			<h2 class="mt-4 font-semibold text-ink">ห้อง {classroom.name}</h2>
 			<div class="mt-2 space-y-1 text-[15px] text-ink-faint">
 				<p class="flex items-center gap-1.5"><MapPin size={14} />{classroom.room}</p>
-				<p class="flex items-center gap-1.5"><Users size={14} />นักเรียน {app.getStudentsInClassroom(classroom.id).length} คน</p>
+				<p class="flex items-center gap-1.5"><Users size={14} />นักเรียน {rosterStore.getStudentsInClassroom(classroom.id).length} คน</p>
 			</div>
 			<div class="mt-4 border-t border-line pt-3 text-[14px] text-ink-faint">
-				ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => app.getTeacher(teacherId)?.name).join(', ')}
+				ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => rosterStore.getTeacher(teacherId)?.name).join(', ')}
 			</div>
 		</a>
 	{:else}

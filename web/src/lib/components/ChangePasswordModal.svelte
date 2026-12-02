@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import Modal from './Modal.svelte';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
@@ -11,17 +12,23 @@
 	let errorMessage = $state('');
 
 	$effect(() => {
-		if (open) currentPassword = newPassword = confirmedPassword = errorMessage = '';
+		if (open) {
+			currentPassword = newPassword = confirmedPassword = errorMessage = '';
+		}
 	});
 
 	async function savePassword() {
 		errorMessage = '';
-		if (newPassword.length < 8) return (errorMessage = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
-		if (newPassword !== confirmedPassword) return (errorMessage = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+		if (newPassword.length < 8) {
+			return (errorMessage = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+		}
+		if (newPassword !== confirmedPassword) {
+			return (errorMessage = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+		}
 		isSaving = true;
 		try {
-			await app.changePassword(currentPassword, newPassword);
-			app.showToast('เปลี่ยนรหัสผ่านแล้ว — อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้ถูกออกจากระบบ');
+			await authStore.changePassword(currentPassword, newPassword);
+			toastStore.show('เปลี่ยนรหัสผ่านแล้ว — อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้ถูกออกจากระบบ');
 			open = false;
 		} catch (error) {
 			errorMessage = (error as Error).message;

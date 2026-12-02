@@ -3,7 +3,7 @@
 	import { Popover, Calendar } from 'bits-ui';
 	import { parseDate, type DateValue } from '@internationalized/date';
 	import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/svelte';
-	import { fromDateKey, TODAY_KEY } from '#lib/store.svelte.js';
+	import { fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 
 	let {
 		value = $bindable(),
@@ -17,7 +17,9 @@
 	let placeholder = $state<DateValue | undefined>(undefined);
 
 	function parseDateSafe(dateKey: string | undefined): DateValue | undefined {
-		if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return undefined;
+		if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+			return undefined;
+		}
 		try {
 			return parseDate(dateKey);
 		} catch {
@@ -50,13 +52,17 @@
 	}
 
 	function handleSelect(next: DateValue | undefined) {
-		if (!next) return;
+		if (!next) {
+			return;
+		}
 		value = next.toString();
 		isOpen = false;
 	}
 
 	function pickToday() {
-		if (!canPickToday) return;
+		if (!canPickToday) {
+			return;
+		}
 		value = todayTarget;
 		placeholder = parseDateSafe(todayTarget);
 		isOpen = false;

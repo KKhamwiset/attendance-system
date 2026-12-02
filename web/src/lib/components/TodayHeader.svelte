@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Header date: a small calendar leaf, the full Thai date, and where the school day is right now (live).
-	import { app, TODAY, toDateKey } from '#lib/store.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { TODAY, toDateKey } from '#lib/utils/date.js';
 
 	let now = $state(new Date());
 	$effect(() => {
@@ -12,15 +13,21 @@
 	const dayMonthYear = TODAY.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
 	const shortMonth = TODAY.toLocaleDateString('th-TH', { month: 'short' });
 
-	const sortedPeriods = $derived([...app.periods].sort((first, second) => first.start.localeCompare(second.start)));
+	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
 	/** What the school day is doing at this minute. */
 	const dayState = $derived.by(() => {
-		if (toDateKey(now) !== toDateKey(TODAY)) return { tone: 'quiet', text: 'วันหยุด · แสดงข้อมูลวันเรียนถัดไป' } as const;
+		if (toDateKey(now) !== toDateKey(TODAY)) {
+			return { tone: 'quiet', text: 'วันหยุด · แสดงข้อมูลวันเรียนถัดไป' } as const;
+		}
 		const time = now.toTimeString().slice(0, 5);
 		const running = sortedPeriods.find((period) => time >= period.start && time < period.end);
-		if (running) return { tone: 'live', text: `คาบ ${running.number} · ถึง ${running.end}` } as const;
+		if (running) {
+			return { tone: 'live', text: `คาบ ${running.number} · ถึง ${running.end}` } as const;
+		}
 		const next = sortedPeriods.find((period) => time < period.start);
-		if (!next) return { tone: 'quiet', text: sortedPeriods.length ? 'เลิกเรียนแล้ว' : 'ยังไม่ได้ตั้งคาบเรียน' } as const;
+		if (!next) {
+			return { tone: 'quiet', text: sortedPeriods.length ? 'เลิกเรียนแล้ว' : 'ยังไม่ได้ตั้งคาบเรียน' } as const;
+		}
 		return { tone: 'quiet', text: next === sortedPeriods[0] ? `ก่อนเข้าเรียน · คาบ 1 เริ่ม ${next.start}` : `พัก · คาบ ${next.number} เริ่ม ${next.start}` } as const;
 	});
 </script>

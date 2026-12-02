@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { schoolStore } from '#lib/stores/school.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
@@ -7,11 +8,11 @@
 
 
 	// ----- school name -----
-	let schoolName = $state(app.school.name);
+	let schoolName = $state(schoolStore.info.name);
 	let isSavingName = $state(false);
 	let nameError = $state('');
 
-	const isNameChanged = $derived(schoolName.trim() !== app.school.name);
+	const isNameChanged = $derived(schoolName.trim() !== schoolStore.info.name);
 
 	async function saveSchoolName(event: SubmitEvent) {
 		event.preventDefault();
@@ -21,11 +22,15 @@
 			nameError = 'กรุณากรอกชื่อโรงเรียน';
 			return;
 		}
-		if (isSavingName) return;
+		if (isSavingName) {
+			return;
+		}
 		isSavingName = true;
 		try {
-			const ok = await app.runAction(() => app.updateSchoolName(trimmed), 'บันทึกชื่อโรงเรียนแล้ว');
-			if (ok) schoolName = app.school.name;
+			const ok = await toastStore.runAction(() => schoolStore.updateName(trimmed), 'บันทึกชื่อโรงเรียนแล้ว');
+			if (ok) {
+				schoolName = schoolStore.info.name;
+			}
 		} finally {
 			isSavingName = false;
 		}
@@ -45,13 +50,17 @@
 	const isUploadingLogo = $derived(uploading === 'logo');
 
 	async function processImage(kind: SchoolImage, file: File | undefined, input?: HTMLInputElement) {
-		if (!file || uploading) return;
+		if (!file || uploading) {
+			return;
+		}
 		uploading = kind;
 		try {
-			await app.runAction(() => app.uploadSchoolImage(kind, file), `อัปโหลด${IMAGE_LABEL[kind]}แล้ว`);
+			await toastStore.runAction(() => schoolStore.uploadImage(kind, file), `อัปโหลด${IMAGE_LABEL[kind]}แล้ว`);
 		} finally {
 			uploading = null;
-			if (input) input.value = '';
+			if (input) {
+				input.value = '';
+			}
 		}
 	}
 
@@ -67,11 +76,15 @@
 	}
 
 	async function confirmRemoveImage() {
-		if (isRemovingImage || !removing) return;
+		if (isRemovingImage || !removing) {
+			return;
+		}
 		const kind = removing;
 		isRemovingImage = true;
 		try {
-			if (await app.runAction(() => app.removeSchoolImage(kind), `ลบ${IMAGE_LABEL[kind]}แล้ว`)) isRemoveModalOpen = false;
+			if (await toastStore.runAction(() => schoolStore.removeImage(kind), `ลบ${IMAGE_LABEL[kind]}แล้ว`)) {
+				isRemoveModalOpen = false;
+			}
 		} finally {
 			isRemovingImage = false;
 		}
@@ -111,7 +124,7 @@
 						บันทึกชื่อโรงเรียน
 					</button>
 					{#if isNameChanged}
-						<button type="button" class="btn-ghost" onclick={() => ((schoolName = app.school.name), (nameError = ''))}>คืนค่าเดิม</button>
+						<button type="button" class="btn-ghost" onclick={() => ((schoolName = schoolStore.info.name), (nameError = ''))}>คืนค่าเดิม</button>
 					{/if}
 				</div>
 			</form>
@@ -124,8 +137,8 @@
 
 			<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
 				<div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-page p-2">
-					{#if app.schoolLogoUrl}
-						<img src={app.schoolLogoUrl} alt={app.school.name} class="size-full object-contain" />
+					{#if schoolStore.logoUrl}
+						<img src={schoolStore.logoUrl} alt={schoolStore.info.name} class="size-full object-contain" />
 					{:else}
 						<span class="flex size-14 items-center justify-center rounded-xl bg-mark-400 text-ink">
 							<School size={28} />
@@ -174,9 +187,9 @@
 
 					<div class="flex flex-wrap items-center gap-2">
 						<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => fileInput?.click()}>
-							<Upload size={16} />{app.school.hasLogo ? 'เปลี่ยนโลโก้' : 'อัปโหลดโลโก้'}
+							<Upload size={16} />{schoolStore.info.hasLogo ? 'เปลี่ยนโลโก้' : 'อัปโหลดโลโก้'}
 						</button>
-						{#if app.school.hasLogo}
+						{#if schoolStore.info.hasLogo}
 							<button
 								type="button"
 								class="btn border border-red-200 bg-white text-red-700 hover:bg-red-50"
@@ -197,8 +210,8 @@
 			<p class="mt-1 text-[14px] text-ink-faint">รูปเต็มจอหลังกล่อง "ระบบเช็คชื่อ" และ "ค้นหาและรายงาน" — ภาพแนวนอน เช่น ภาพมุมสูงของโรงเรียน ไม่เกิน 15 MB ระบบย่อให้เอง</p>
 
 			<div class="relative mt-5 aspect-video overflow-hidden rounded-xl border border-line bg-page">
-				{#if app.schoolBackgroundUrl}
-					<img src={app.schoolBackgroundUrl} alt="พื้นหลังหน้าแรกปัจจุบัน" class="size-full object-cover" />
+				{#if schoolStore.backgroundUrl}
+					<img src={schoolStore.backgroundUrl} alt="พื้นหลังหน้าแรกปัจจุบัน" class="size-full object-cover" />
 				{:else}
 					<div class="flex size-full flex-col items-center justify-center gap-2 text-center text-ink-faint">
 						<ImageIcon size={24} />
@@ -221,9 +234,9 @@
 			/>
 			<div class="mt-4 flex flex-wrap items-center gap-2">
 				<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => backgroundInput?.click()}>
-					<Upload size={16} />{app.school.hasBackground ? 'เปลี่ยนพื้นหลัง' : 'อัปโหลดพื้นหลัง'}
+					<Upload size={16} />{schoolStore.info.hasBackground ? 'เปลี่ยนพื้นหลัง' : 'อัปโหลดพื้นหลัง'}
 				</button>
-				{#if app.school.hasBackground}
+				{#if schoolStore.info.hasBackground}
 					<a href="/" target="_blank" rel="noopener" class="btn-ghost"><ExternalLink size={16} />ดูหน้าแรก</a>
 					<button
 						type="button"

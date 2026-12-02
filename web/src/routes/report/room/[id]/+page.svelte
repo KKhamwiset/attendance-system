@@ -1,17 +1,11 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
 	import { page } from '$app/state';
-	import {
-		app,
-		STATUS,
-		STATUS_CELL_CLASS,
-		TODAY_KEY,
-		addDaysToDateKey,
-		formatThaiDate,
-		fromDateKey,
-		getFullName,
-		type ClassroomReport
-	} from '#lib/store.svelte.js';
+	import type { ClassroomReport } from '#lib/types.js';
+	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { STATUS, STATUS_CELL_CLASS, getFullName } from '#lib/utils/attendance.js';
+	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
@@ -29,7 +23,7 @@
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
-		app
+		apiClient
 			.request<ClassroomReport>(`/public/classrooms/${classroomId}?date=${date}`)
 			.then((result) => isCurrent && (report = result))
 			.catch((error: Error) => isCurrent && (errorMessage = error.message))
@@ -46,7 +40,7 @@
 
 <svelte:head><title>{report ? `ห้อง ${report.classroom.name}` : 'รายงานห้องเรียน'} · รายงานการเช็คชื่อ</title></svelte:head>
 
-<button class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink" onclick={() => history.back()}>
+<button class="back-link" onclick={() => history.back()}>
 	<ArrowLeft size={16} />กลับ
 </button>
 
@@ -63,7 +57,7 @@
 			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 				<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 				<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
-				<span>เช็คแล้ว {report.sessions.length}/{app.periods.length} คาบ</span>
+				<span>เช็คแล้ว {report.sessions.length}/{academicStore.periods.length} คาบ</span>
 			</p>
 		</div>
 		<!-- Day picker -->
@@ -99,7 +93,7 @@
 					<tr>
 						<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
 						<th class="th sticky left-0 z-[1] bg-[#faf7fc] align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
-						{#each app.periods as period}
+						{#each academicStore.periods as period}
 							{@const session = sessionByPeriod.get(period.number)}
 							<th class="th text-center align-top whitespace-nowrap">
 								<span class="block text-ink-soft">คาบ {period.number}</span>
@@ -119,7 +113,7 @@
 							<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-[#faf7fc] md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
 								<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
 							</td>
-							{#each app.periods as period}
+							{#each academicStore.periods as period}
 								{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
 								<td class="px-1 py-1.5 text-center">
 									{#if status}
@@ -133,7 +127,7 @@
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={app.periods.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<tr><td colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 					{/each}
 				</tbody>
 				{#if report.students.length}
@@ -141,7 +135,7 @@
 						<tr class="border-t border-line-strong bg-page/60">
 							<td></td>
 							<td class="td sticky left-0 z-[1] bg-[#faf7fc] text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
-							{#each app.periods as period}
+							{#each academicStore.periods as period}
 								{@const presentCount = countPresent(period.number)}
 								<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
 							{/each}

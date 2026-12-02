@@ -1,13 +1,17 @@
 <script lang="ts">
-	import { app, getPeriod, getCurrentPeriod, formatThaiDate, TODAY } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { formatThaiDate, TODAY } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { MapPin, Users } from '@lucide/svelte';
 
-	const currentPeriodNumber = getCurrentPeriod();
-	const sortedClassrooms = $derived([...app.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
-	const isHomeroom = (classroomId: string) => !!app.getClassroom(classroomId)?.homeroomTeacherIds.includes(app.currentTeacherId);
+	const currentPeriodNumber = academicStore.getCurrentPeriod();
+	const sortedClassrooms = $derived([...rosterStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
+	const isHomeroom = (classroomId: string) => !!rosterStore.getClassroom(classroomId)?.homeroomTeacherIds.includes(authStore.currentTeacherId);
 	const currentPeriodText = currentPeriodNumber
-		? `ตอนนี้คาบ ${currentPeriodNumber} (${getPeriod(currentPeriodNumber).start}–${getPeriod(currentPeriodNumber).end})`
+		? `ตอนนี้คาบ ${currentPeriodNumber} (${academicStore.getPeriod(currentPeriodNumber).start}–${academicStore.getPeriod(currentPeriodNumber).end})`
 		: 'นอกเวลาเรียน';
 </script>
 
@@ -15,7 +19,7 @@
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 	{#each sortedClassrooms as classroom (classroom.id)}
-		{@const checkedPeriodCount = app.periods.filter((period) => app.getSession(classroom.id, period.number)).length}
+		{@const checkedPeriodCount = academicStore.periods.filter((period) => attendanceStore.getSession(classroom.id, period.number)).length}
 		<a href="/teacher/attendance?room={classroom.id}" class="card group block p-5 transition-shadow hover:shadow-md">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
@@ -25,15 +29,15 @@
 					</h2>
 					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
-						<span class="flex items-center gap-1"><Users size={13} />{app.getStudentsInClassroom(classroom.id).length} คน</span>
+						<span class="flex items-center gap-1"><Users size={13} />{rosterStore.getStudentsInClassroom(classroom.id).length} คน</span>
 					</p>
 				</div>
-				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{app.periods.length}</span>
+				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{academicStore.periods.length}</span>
 			</div>
 			<!-- today's periods: filled = checked, marigold ring = running now -->
 			<ol class="mt-4 grid grid-cols-7 gap-1.5" aria-label="คาบที่เช็คแล้ววันนี้">
-				{#each app.periods as period}
-					{@const session = app.getSession(classroom.id, period.number)}
+				{#each academicStore.periods as period}
+					{@const session = attendanceStore.getSession(classroom.id, period.number)}
 					<li
 						class="flex h-9 items-center justify-center rounded-md text-[13px] font-medium {session
 							? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset'

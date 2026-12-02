@@ -23,12 +23,20 @@ export abstract class AttendanceService {
 	static async saveSession(teacher: AuditActor & { teacherId: string }, body: SaveAttendanceInput) {
 		const date = toDbDate(body.date);
 		const weekday = date.getUTCDay();
-		if (weekday === 0 || weekday === 6) throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
+		if (weekday === 0 || weekday === 6) {
+			throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
+		}
 		const subjectCode = normalizeSubjectCode(body.subjectCode);
-		if (!subjectCode) throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
-		if (!(await prisma.period.count({ where: { number: body.period } }))) throw new HttpError(400, `ไม่มีคาบ ${body.period} ในตารางเวลา`);
+		if (!subjectCode) {
+			throw new HttpError(400, 'กรุณากรอกรหัสวิชา');
+		}
+		if (!(await prisma.period.count({ where: { number: body.period } }))) {
+			throw new HttpError(400, `ไม่มีคาบ ${body.period} ในตารางเวลา`);
+		}
 		const classroom = await prisma.classroom.findUnique({ where: { id: body.classroomId }, select: { id: true, name: true } });
-		if (!classroom) throw new HttpError(404, 'ไม่พบห้องเรียนนี้ อาจถูกลบไปแล้ว — ลองรีเฟรชหน้า');
+		if (!classroom) {
+			throw new HttpError(404, 'ไม่พบห้องเรียนนี้ อาจถูกลบไปแล้ว — ลองรีเฟรชหน้า');
+		}
 
 		const studentIds = Object.keys(body.records);
 		const students = await prisma.student.findMany({
@@ -36,7 +44,9 @@ export abstract class AttendanceService {
 			select: { id: true, number: true, prefix: true, firstName: true, lastName: true },
 			orderBy: { number: 'asc' }
 		});
-		if (students.length !== studentIds.length) throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้ — ลองรีเฟรชหน้า');
+		if (students.length !== studentIds.length) {
+			throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้ — ลองรีเฟรชหน้า');
+		}
 
 		const save = () => AttendanceService.writeSession(teacher, classroom, students, body, date, subjectCode);
 		try {
@@ -44,7 +54,9 @@ export abstract class AttendanceService {
 		} catch (error) {
 			// Two teachers saving the same room-period for the first time at once: one insert loses the unique race.
 			// Run again; the session now exists, so this save becomes an ordinary update.
-			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return await save();
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+				return await save();
+			}
 			throw error;
 		}
 	}

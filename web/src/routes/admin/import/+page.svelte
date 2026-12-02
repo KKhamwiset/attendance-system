@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { app } from '#lib/store.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { parseStudents, parseSubjects, parsePeriods, type Sheet, type StudentImportRow, type SubjectImportRow, type PeriodImportRow } from '#lib/excel-import.js';
 	import { Download, FileSpreadsheet, Upload, LoaderCircle, CircleAlert } from '@lucide/svelte';
@@ -21,7 +23,9 @@
 		sheet = null;
 		readErrorMessage = '';
 		isShowingProblemsOnly = false;
-		if (fileInput) fileInput.value = '';
+		if (fileInput) {
+			fileInput.value = '';
+		}
 	}
 	function switchImportKind(nextKind: ImportKind) {
 		importKind = nextKind;
@@ -32,7 +36,9 @@
 	async function handleFileSelected(file: File | undefined) {
 		resetFile();
 		importResult = null;
-		if (!file) return;
+		if (!file) {
+			return;
+		}
 		fileName = file.name;
 		if (!/\.xlsx$/i.test(file.name)) {
 			readErrorMessage = 'รองรับเฉพาะไฟล์ .xlsx — ถ้าเป็น .xls หรือ .csv ให้เปิดใน Excel แล้ว "บันทึกเป็น" .xlsx ก่อน';
@@ -47,9 +53,9 @@
 	}
 
 	// Re-parsed whenever the sheet, the data it's matched against, or the fallback grade changes.
-	const parsedStudents = $derived(sheet && importKind === 'students' ? parseStudents(sheet, app.classrooms, app.students) : null);
-	const parsedSubjects = $derived(sheet && importKind === 'subjects' ? parseSubjects(sheet, app.subjects, fallbackGrade) : null);
-	const parsedPeriods = $derived(sheet && importKind === 'periods' ? parsePeriods(sheet, app.periods) : null);
+	const parsedStudents = $derived(sheet && importKind === 'students' ? parseStudents(sheet, rosterStore.classrooms, rosterStore.students) : null);
+	const parsedSubjects = $derived(sheet && importKind === 'subjects' ? parseSubjects(sheet, academicStore.subjects, fallbackGrade) : null);
+	const parsedPeriods = $derived(sheet && importKind === 'periods' ? parsePeriods(sheet, academicStore.periods) : null);
 	const parseResult = $derived(parsedStudents ?? parsedSubjects ?? parsedPeriods);
 	const previewRows = $derived((parseResult?.rows ?? []) as (StudentImportRow | SubjectImportRow | PeriodImportRow)[]);
 	const statusCounts = $derived.by(() => {
@@ -68,7 +74,7 @@
 			let serverResult: { created: number; updated: number };
 			if (parsedStudents) {
 				const validRows = parsedStudents.rows.filter((row) => row.status !== 'error');
-				serverResult = await app.importStudents(
+				serverResult = await rosterStore.importStudents(
 					validRows.map((row) => ({
 						line: row.line,
 						classroomId: row.classroomId!,
@@ -81,16 +87,16 @@
 				);
 			} else if (parsedPeriods) {
 				const validRows = parsedPeriods.rows.filter((row) => row.status !== 'error');
-				serverResult = await app.importPeriods(validRows.map((row) => ({ line: row.line, number: row.number, start: row.start, end: row.end })));
+				serverResult = await academicStore.importPeriods(validRows.map((row) => ({ line: row.line, number: row.number, start: row.start, end: row.end })));
 			} else {
 				const validRows = parsedSubjects!.rows.filter((row) => row.status !== 'error');
-				serverResult = await app.importSubjects(validRows.map((row) => ({ line: row.line, grade: row.grade!, code: row.code, name: row.name })));
+				serverResult = await academicStore.importSubjects(validRows.map((row) => ({ line: row.line, grade: row.grade!, code: row.code, name: row.name })));
 			}
 			importResult = { ...serverResult, skipped: statusCounts.error };
-			app.showToast(`นำเข้าแล้ว: เพิ่ม ${serverResult.created} · อัปเดต ${serverResult.updated}`);
+			toastStore.show(`นำเข้าแล้ว: เพิ่ม ${serverResult.created} · อัปเดต ${serverResult.updated}`);
 			resetFile();
 		} catch (error) {
-			app.showToast((error as Error).message, 'error');
+			toastStore.show((error as Error).message, 'error');
 		} finally {
 			isImporting = false;
 		}
@@ -101,7 +107,7 @@
 		const toHeaderCell = (title: string) => ({ value: title, fontWeight: 'bold' as const });
 		const toCell = (value: string | number) => ({ value });
 		if (importKind === 'students') {
-			const exampleRoomNames = app.classrooms.slice(0, 2).map((classroom) => classroom.name);
+			const exampleRoomNames = rosterStore.classrooms.slice(0, 2).map((classroom) => classroom.name);
 			const firstRoomName = exampleRoomNames[0] ?? 'ม.1/1';
 			const secondRoomName = exampleRoomNames[1] ?? firstRoomName;
 			await writeXlsxFile([
@@ -111,7 +117,7 @@
 				[secondRoomName, 1, '67003', 'นาย', 'ธนกร', 'มีสุข'].map(toCell)
 			]).toFile('แม่แบบ-นักเรียน.xlsx');
 		} else if (importKind === 'periods') {
-			const examplePeriods = app.periods.length ? app.periods : [{ number: 1, start: '08:30', end: '09:20' }, { number: 2, start: '09:20', end: '10:10' }];
+			const examplePeriods = academicStore.periods.length ? academicStore.periods : [{ number: 1, start: '08:30', end: '09:20' }, { number: 2, start: '09:20', end: '10:10' }];
 			await writeXlsxFile([
 				['คาบ', 'เวลาเริ่ม', 'เวลาสิ้นสุด'].map(toHeaderCell),
 				...examplePeriods.map((period) => [period.number, period.start, period.end].map(toCell))
@@ -138,7 +144,7 @@
 <PageHeader title="นำเข้าจาก Excel" subtitle="เพิ่มหรืออัปเดตข้อมูลทีละมากๆ จากไฟล์ .xlsx — ดูตัวอย่างก่อนนำเข้าทุกครั้ง ระบบไม่ลบข้อมูลเดิม" />
 
 <div class="tab-strip mb-6" role="tablist" aria-label="ประเภทข้อมูล">
-	{#each [['students', 'รายชื่อนักเรียน', app.students.length], ['subjects', 'รายวิชา', app.subjects.length], ['periods', 'คาบเรียน', app.periods.length]] as [kindKey, label, existingCount]}
+	{#each [['students', 'รายชื่อนักเรียน', rosterStore.students.length], ['subjects', 'รายวิชา', academicStore.subjects.length], ['periods', 'คาบเรียน', academicStore.periods.length]] as [kindKey, label, existingCount]}
 		{@const isSelected = importKind === kindKey}
 		<button role="tab" aria-selected={isSelected} onclick={() => switchImportKind(kindKey as ImportKind)} class="tab {isSelected ? 'tab-active' : ''}">
 			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>

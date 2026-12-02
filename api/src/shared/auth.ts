@@ -17,7 +17,9 @@ export interface AuthUser {
 export { HttpError };
 
 const secret = process.env.JWT_SECRET;
-if (!secret) throw new Error('JWT_SECRET is not set (see .env.example)');
+if (!secret) {
+	throw new Error('JWT_SECRET is not set (see .env.example)');
+}
 
 /** Token lifetimes: teachers' devices stay signed in about a school term; admins sign in again weekly. */
 export const TEACHER_TOKEN_EXPIRY = '180d';
@@ -33,7 +35,9 @@ const SIGNATURE_SALT = process.env.TOKEN_SIGNATURE_SALT || secret;
 export const createSignature = (credentialHash: string) => createHmac('sha256', SIGNATURE_SALT).update(credentialHash).digest('hex');
 
 function isSignatureValid(signature: unknown, credentialHash: string | null) {
-	if (typeof signature !== 'string' || !credentialHash) return false;
+	if (typeof signature !== 'string' || !credentialHash) {
+		return false;
+	}
 	const expected = Buffer.from(createSignature(credentialHash), 'hex');
 	const received = Buffer.from(signature, 'hex');
 	return received.length === expected.length && timingSafeEqual(received, expected);
@@ -55,7 +59,9 @@ export const auth = new Elysia({ name: 'auth' })
 	.derive({ as: 'scoped' }, async ({ headers, jwt }) => {
 		const token = headers.authorization?.replace(/^Bearer /, '');
 		const claims = token ? await jwt.verify(token) : false;
-		if (!claims || typeof claims.sub !== 'string') return { user: null as AuthUser | null };
+		if (!claims || typeof claims.sub !== 'string') {
+			return { user: null as AuthUser | null };
+		}
 
 		if (claims.role === 'teacher') {
 			const teacher = await prisma.teacher.findUnique({
@@ -99,28 +105,38 @@ export const auth = new Elysia({ name: 'auth' })
 	});
 
 export function requireUser(user: AuthUser | null): AuthUser {
-	if (!user) throw new HttpError(401, 'กรุณาเข้าสู่ระบบ');
+	if (!user) {
+		throw new HttpError(401, 'กรุณาเข้าสู่ระบบ');
+	}
 	return user;
 }
 export function requireAdmin(user: AuthUser | null): AuthUser {
 	const signedInUser = requireUser(user);
-	if (signedInUser.role !== 'ADMIN') throw new HttpError(403, 'เฉพาะผู้ดูแลระบบ');
+	if (signedInUser.role !== 'ADMIN') {
+		throw new HttpError(403, 'เฉพาะผู้ดูแลระบบ');
+	}
 	return signedInUser;
 }
 export function requireTeacher(user: AuthUser | null): AuthUser & { teacherId: string } {
 	const signedInUser = requireUser(user);
-	if (!signedInUser.teacherId) throw new HttpError(403, 'เฉพาะครู');
+	if (!signedInUser.teacherId) {
+		throw new HttpError(403, 'เฉพาะครู');
+	}
 	return signedInUser as AuthUser & { teacherId: string };
 }
 
 /** Admin, or a homeroom teacher of the classroom. */
 export async function requireManage(user: AuthUser | null, classroomId: string) {
 	const signedInUser = requireUser(user);
-	if (signedInUser.role === 'ADMIN') return signedInUser;
+	if (signedInUser.role === 'ADMIN') {
+		return signedInUser;
+	}
 	const isHomeroomTeacher = await prisma.classroom.count({
 		where: { id: classroomId, homeroomTeachers: { some: { id: signedInUser.teacherId ?? '' } } }
 	});
-	if (!isHomeroomTeacher) throw new HttpError(403, 'คุณไม่ใช่ครูประจำชั้นของห้องนี้');
+	if (!isHomeroomTeacher) {
+		throw new HttpError(403, 'คุณไม่ใช่ครูประจำชั้นของห้องนี้');
+	}
 	return signedInUser;
 }
 
@@ -138,8 +154,12 @@ const PIN_LOCK_DURATION_MS = 15 * 60_000;
  */
 export async function verifyTeacherPin(teacherId: string, pin: string) {
 	const teacher = await prisma.teacher.findUnique({ where: { id: teacherId } });
-	if (!teacher) throw new HttpError(401, 'ชื่อหรือ PIN ไม่ถูกต้อง');
-	if (!teacher.pinHash) throw new HttpError(403, 'ยังไม่ได้ตั้ง PIN — กรุณาติดต่อผู้ดูแลระบบ');
+	if (!teacher) {
+		throw new HttpError(401, 'ชื่อหรือ PIN ไม่ถูกต้อง');
+	}
+	if (!teacher.pinHash) {
+		throw new HttpError(403, 'ยังไม่ได้ตั้ง PIN — กรุณาติดต่อผู้ดูแลระบบ');
+	}
 	if (teacher.pinLockedUntil && teacher.pinLockedUntil > new Date()) {
 		const minutesLeft = Math.ceil((teacher.pinLockedUntil.getTime() - Date.now()) / 60_000);
 		throw new HttpError(429, `ใส่ PIN ผิดหลายครั้ง ลองใหม่ในอีก ${minutesLeft} นาที`);
@@ -152,18 +172,23 @@ export async function verifyTeacherPin(teacherId: string, pin: string) {
 			select: { pinFailedCount: true }
 		})
 		.catch((error) => {
-			if (error?.code === 'P2025') return null; // no row matched: locked, or the last attempts are already in flight
+			if (error?.code === 'P2025') {
+				return null;
+			} // no row matched: locked, or the last attempts are already in flight
 			throw error;
 		});
-	if (!claimed) throw new HttpError(429, 'ใส่ PIN ผิดหลายครั้ง ลองใหม่ภายหลัง');
+	if (!claimed) {
+		throw new HttpError(429, 'ใส่ PIN ผิดหลายครั้ง ลองใหม่ภายหลัง');
+	}
 	if (await Bun.password.verify(pin, teacher.pinHash)) {
 		await prisma.teacher.update({ where: { id: teacher.id }, data: { pinFailedCount: 0, pinLockedUntil: null } });
 		return teacher;
 	}
 	const failedCount = claimed.pinFailedCount;
 	const shouldLock = failedCount >= MAX_WRONG_PINS;
-	if (shouldLock)
+	if (shouldLock) {
 		await prisma.teacher.update({ where: { id: teacher.id }, data: { pinFailedCount: 0, pinLockedUntil: new Date(Date.now() + PIN_LOCK_DURATION_MS) } });
+	}
 	throw new HttpError(
 		shouldLock ? 429 : 401,
 		shouldLock ? 'ใส่ PIN ผิด 5 ครั้ง ล็อกไว้ 15 นาที' : `PIN ไม่ถูกต้อง (เหลืออีก ${MAX_WRONG_PINS - failedCount} ครั้ง)`
@@ -182,14 +207,21 @@ export function getClientIp(headers: Record<string, string | undefined>, fallbac
 }
 export function assertIpAllowed(ip: string) {
 	const entry = failedSignInsByIp.get(ip);
-	if (entry && entry.expiresAt > Date.now() && entry.count >= MAX_FAILED_SIGN_INS_PER_IP)
+	if (entry && entry.expiresAt > Date.now() && entry.count >= MAX_FAILED_SIGN_INS_PER_IP) {
 		throw new HttpError(429, 'พยายามเข้าสู่ระบบผิดหลายครั้งเกินไป ลองใหม่ภายหลัง');
+	}
 }
 export function recordFailedSignIn(ip: string) {
 	const now = Date.now();
-	if (failedSignInsByIp.size > 5000)
-		for (const [entryIp, entry] of failedSignInsByIp) if (entry.expiresAt <= now) failedSignInsByIp.delete(entryIp);
+	if (failedSignInsByIp.size > 5000) {
+		for (const [entryIp, entry] of failedSignInsByIp) if (entry.expiresAt <= now) {
+			failedSignInsByIp.delete(entryIp);
+		}
+	}
 	const entry = failedSignInsByIp.get(ip);
-	if (!entry || entry.expiresAt <= now) failedSignInsByIp.set(ip, { count: 1, expiresAt: now + FAILED_SIGN_IN_WINDOW_MS });
-	else entry.count++;
+	if (!entry || entry.expiresAt <= now) {
+		failedSignInsByIp.set(ip, { count: 1, expiresAt: now + FAILED_SIGN_IN_WINDOW_MS });
+	} else {
+		entry.count++;
+	}
 }

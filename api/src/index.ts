@@ -24,18 +24,35 @@ const INTERNAL_ERROR_MESSAGE = 'เกิดข้อผิดพลาดใน
 // so database/query details stay on the server.
 export const app = new Elysia({ prefix: '/api' })
 	.onError({ as: 'global' }, ({ code, error, status, request }) => {
-		if (error instanceof HttpError) return status(error.code, { message: error.message });
-		if (error instanceof Prisma.PrismaClientKnownRequestError) {
-			if (error.code === 'P2002')
-				return status(409, { message: 'ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น รหัสนักเรียน ชื่อห้อง หรือรหัสวิชาในระดับชั้นเดียวกัน)' });
-			if (error.code === 'P2025') return status(404, { message: 'ไม่พบข้อมูล อาจถูกลบไปแล้ว — ลองรีเฟรชหน้า' });
-			if (error.code === 'P2003') return status(400, { message: 'ข้อมูลที่อ้างถึงไม่มีอยู่ในระบบ (เช่น ห้องหรือครูที่ถูกลบไปแล้ว) — ลองรีเฟรชหน้า' });
+		if (error instanceof HttpError) {
+			return status(error.code, { message: error.message });
 		}
-		if (error instanceof ValidationError) return status(400, { message: describeValidationError(error) });
-		if (code === 'PARSE') return status(400, { message: 'อ่านข้อมูลที่ส่งมาไม่ได้ — ลองใหม่อีกครั้ง' });
-		if (code === 'INVALID_FILE_TYPE') return status(400, { message: 'ชนิดไฟล์ไม่ถูกต้อง' });
-		if (code === 'NOT_FOUND') return status(404, { message: 'ไม่พบสิ่งที่ต้องการ' });
-		if (typeof code === 'number') return; // an explicit status(...) thrown by a handler: keep it as it is
+		if (error instanceof Prisma.PrismaClientKnownRequestError) {
+			if (error.code === 'P2002') {
+				return status(409, { message: 'ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น รหัสนักเรียน ชื่อห้อง หรือรหัสวิชาในระดับชั้นเดียวกัน)' });
+			}
+			if (error.code === 'P2025') {
+				return status(404, { message: 'ไม่พบข้อมูล อาจถูกลบไปแล้ว — ลองรีเฟรชหน้า' });
+			}
+			if (error.code === 'P2003') {
+				return status(400, { message: 'ข้อมูลที่อ้างถึงไม่มีอยู่ในระบบ (เช่น ห้องหรือครูที่ถูกลบไปแล้ว) — ลองรีเฟรชหน้า' });
+			}
+		}
+		if (error instanceof ValidationError) {
+			return status(400, { message: describeValidationError(error) });
+		}
+		if (code === 'PARSE') {
+			return status(400, { message: 'อ่านข้อมูลที่ส่งมาไม่ได้ — ลองใหม่อีกครั้ง' });
+		}
+		if (code === 'INVALID_FILE_TYPE') {
+			return status(400, { message: 'ชนิดไฟล์ไม่ถูกต้อง' });
+		}
+		if (code === 'NOT_FOUND') {
+			return status(404, { message: 'ไม่พบสิ่งที่ต้องการ' });
+		}
+		if (typeof code === 'number') {
+			return;
+		} // an explicit status(...) thrown by a handler: keep it as it is
 		console.error(`[${request.method} ${new URL(request.url).pathname}]`, error);
 		return status(500, { message: INTERNAL_ERROR_MESSAGE });
 	})
@@ -83,11 +100,17 @@ async function withWebApp(webDir: string) {
 	return new Elysia().use(app).get('/*', async ({ params, set }) => {
 		const filePath = resolve(rootDir, normalize(params['*'] || 'index.html'));
 		if (filePath.startsWith(rootDir + sep) && (await Bun.file(filePath).exists())) {
-			if (filePath.includes(`${sep}_app${sep}immutable${sep}`)) set.headers['cache-control'] = 'public, max-age=31536000, immutable';
-			if (filePath.endsWith('.html')) set.headers['content-security-policy'] = contentSecurityPolicy;
+			if (filePath.includes(`${sep}_app${sep}immutable${sep}`)) {
+				set.headers['cache-control'] = 'public, max-age=31536000, immutable';
+			}
+			if (filePath.endsWith('.html')) {
+				set.headers['content-security-policy'] = contentSecurityPolicy;
+			}
 			return Bun.file(filePath);
 		}
-		if (params['*'].startsWith('api/')) return new Response(JSON.stringify({ message: 'ไม่พบสิ่งที่ต้องการ' }), { status: 404, headers: { 'content-type': 'application/json' } });
+		if (params['*'].startsWith('api/')) {
+			return new Response(JSON.stringify({ message: 'ไม่พบสิ่งที่ต้องการ' }), { status: 404, headers: { 'content-type': 'application/json' } });
+		}
 		set.headers['content-security-policy'] = contentSecurityPolicy;
 		return Bun.file(indexPath);
 	});

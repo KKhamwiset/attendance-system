@@ -6,7 +6,9 @@ import { readImageUpload } from '../../shared/images';
 export abstract class ProfileService {
 	static async updateOwnName(user: AuthUser, rawName: string): Promise<AuthUser> {
 		const name = rawName.trim();
-		if (!name) throw new HttpError(400, 'กรุณากรอกชื่อ');
+		if (!name) {
+			throw new HttpError(400, 'กรุณากรอกชื่อ');
+		}
 
 		if (user.role === 'ADMIN') {
 			const updated = await prisma.user.update({
@@ -69,7 +71,9 @@ export abstract class ProfileService {
 			where: { id },
 			select: { avatar: true, avatarMimeType: true }
 		});
-		if (!admin?.avatar || !admin.avatarMimeType) throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		if (!admin?.avatar || !admin.avatarMimeType) {
+			throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		}
 		return { bytes: new Uint8Array(admin.avatar), mimeType: admin.avatarMimeType };
 	}
 
@@ -78,7 +82,9 @@ export abstract class ProfileService {
 			where: { id },
 			select: { avatar: true, avatarMimeType: true }
 		});
-		if (!teacher?.avatar || !teacher.avatarMimeType) throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		if (!teacher?.avatar || !teacher.avatarMimeType) {
+			throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		}
 		return { bytes: new Uint8Array(teacher.avatar), mimeType: teacher.avatarMimeType };
 	}
 
@@ -87,7 +93,9 @@ export abstract class ProfileService {
 			where: { id },
 			select: { avatar: true, avatarMimeType: true }
 		});
-		if (!student?.avatar || !student.avatarMimeType) throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		if (!student?.avatar || !student.avatarMimeType) {
+			throw new HttpError(404, 'ยังไม่มีรูปโปรไฟล์');
+		}
 		return { bytes: new Uint8Array(student.avatar), mimeType: student.avatarMimeType };
 	}
 }

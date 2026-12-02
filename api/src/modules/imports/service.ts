@@ -38,13 +38,21 @@ export abstract class ImportService {
 		rows.forEach((row, index) => {
 			const line = row.line ?? index + 1;
 			const rowLabel = `แถว ${line}`;
-			if (!classroomIds.has(row.classroomId)) errors.push(`${rowLabel}: ไม่พบห้อง`);
-			if (!row.code.trim() || !row.firstName.trim() || !row.lastName.trim()) errors.push(`${rowLabel}: ข้อมูลไม่ครบ`);
+			if (!classroomIds.has(row.classroomId)) {
+				errors.push(`${rowLabel}: ไม่พบห้อง`);
+			}
+			if (!row.code.trim() || !row.firstName.trim() || !row.lastName.trim()) {
+				errors.push(`${rowLabel}: ข้อมูลไม่ครบ`);
+			}
 			const firstLine = lineByCode.get(row.code.trim());
-			if (firstLine !== undefined) errors.push(`${rowLabel}: รหัสนักเรียนซ้ำกับแถว ${firstLine}`);
+			if (firstLine !== undefined) {
+				errors.push(`${rowLabel}: รหัสนักเรียนซ้ำกับแถว ${firstLine}`);
+			}
 			lineByCode.set(row.code.trim(), line);
 		});
-		if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
+		if (errors.length) {
+			throw new HttpError(400, errors.slice(0, 20).join('\n'));
+		}
 
 		const existingCodes = new Set(
 			(await prisma.student.findMany({ where: { code: { in: [...lineByCode.keys()] } }, select: { code: true } })).map(
@@ -89,13 +97,19 @@ export abstract class ImportService {
 			line: row.line ?? index + 1
 		}));
 		for (const row of rows) {
-			if (!row.code || !row.name) errors.push(`แถว ${row.line}: ข้อมูลไม่ครบ`);
+			if (!row.code || !row.name) {
+				errors.push(`แถว ${row.line}: ข้อมูลไม่ครบ`);
+			}
 			const gradeAndCode = `${row.grade}|${row.code}`;
 			const firstLine = lineByKey.get(gradeAndCode);
-			if (firstLine !== undefined) errors.push(`แถว ${row.line}: รหัสวิชาซ้ำกับแถว ${firstLine} ในระดับชั้นเดียวกัน`);
+			if (firstLine !== undefined) {
+				errors.push(`แถว ${row.line}: รหัสวิชาซ้ำกับแถว ${firstLine} ในระดับชั้นเดียวกัน`);
+			}
 			lineByKey.set(gradeAndCode, row.line);
 		}
-		if (errors.length) throw new HttpError(400, errors.slice(0, 20).join('\n'));
+		if (errors.length) {
+			throw new HttpError(400, errors.slice(0, 20).join('\n'));
+		}
 
 		const existingKeys = new Set(
 			(await prisma.subject.findMany({ select: { grade: true, code: true } })).map((subject) => `${subject.grade}|${subject.code}`)

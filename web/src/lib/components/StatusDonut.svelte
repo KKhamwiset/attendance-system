@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Donut chart of attendance statuses, with the attendance rate (or the hovered status) in the middle.
-	import { STATUS, getAttendanceRate, type Status } from '#lib/store.svelte.js';
+	import type { Status } from '#lib/types.js';
+	import { STATUS, getAttendanceRate } from '#lib/utils/attendance.js';
 	/** `showLegend={false}`: a small donut for grids (centre text only). */
 	let { counts, size = 220, showLegend = true }: { counts: Record<Status, number>; size?: number; showLegend?: boolean } = $props();
 

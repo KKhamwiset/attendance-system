@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { app, getPeriod, getCurrentPeriod, STATUS, TODAY, formatThaiDate, getFullName, type Status } from '#lib/store.svelte.js';
+	import type { Status } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { STATUS, getFullName } from '#lib/utils/attendance.js';
+	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { ArrowLeft, CheckCheck, Save, CircleCheck, MapPin, Users } from '@lucide/svelte';
@@ -14,19 +20,19 @@
 		leave: 'bg-leave-100 text-leave-ink ring-2 ring-leave ring-inset font-semibold'
 	};
 	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-absent-50/70', late: 'bg-late-50/70', leave: 'bg-leave-50/70' };
-	const currentPeriodNumber = getCurrentPeriod();
+	const currentPeriodNumber = academicStore.getCurrentPeriod();
 
 	const classroomId = $derived(page.url.searchParams.get('room') ?? '');
-	const classroom = $derived(app.getClassroom(classroomId));
-	const roster = $derived(classroom ? app.getStudentsInClassroom(classroom.id) : []);
+	const classroom = $derived(rosterStore.getClassroom(classroomId));
+	const roster = $derived(classroom ? rosterStore.getStudentsInClassroom(classroom.id) : []);
 
 	// Default period (no ?period): the one running now, else the first not yet checked. Picked once so saving doesn't jump.
 	const defaultPeriodNumber = (() => {
 		const roomFromUrl = page.url.searchParams.get('room') ?? '';
-		return currentPeriodNumber ?? app.periods.find((period) => !app.getSession(roomFromUrl, period.number))?.number ?? 1;
+		return currentPeriodNumber ?? academicStore.periods.find((period) => !attendanceStore.getSession(roomFromUrl, period.number))?.number ?? 1;
 	})();
 	const selectedPeriodNumber = $derived(Number(page.url.searchParams.get('period')) || defaultPeriodNumber);
-	const savedSession = $derived(classroom ? app.getSession(classroom.id, selectedPeriodNumber) : undefined);
+	const savedSession = $derived(classroom ? attendanceStore.getSession(classroom.id, selectedPeriodNumber) : undefined);
 
 	let statusByStudentId = $state<Record<string, Status>>({});
 	let subjectCode = $state('');
@@ -49,8 +55,8 @@
 	});
 
 	// Subject suggestions come from the room's grade (admin keeps the list); typing filters by code or name.
-	const gradeSubjects = $derived(classroom ? app.getSubjectsForGrade(classroom.grade) : []);
-	const matchedSubject = $derived(classroom ? app.findSubjectByCode(classroom.grade, subjectCode) : undefined);
+	const gradeSubjects = $derived(classroom ? academicStore.getSubjectsForGrade(classroom.grade) : []);
+	const matchedSubject = $derived(classroom ? academicStore.findSubjectByCode(classroom.grade, subjectCode) : undefined);
 	const suggestedSubjects = $derived.by(() => {
 		const searchText = subjectCode.trim().toLowerCase();
 		return searchText
@@ -63,8 +69,12 @@
 	}
 
 	function selectPeriod(periodNumber: number) {
-		if (periodNumber === selectedPeriodNumber) return;
-		if (hasUnsavedChanges && !confirm('มีการแก้ไขที่ยังไม่บันทึก ต้องการเปลี่ยนคาบหรือไม่?')) return;
+		if (periodNumber === selectedPeriodNumber) {
+			return;
+		}
+		if (hasUnsavedChanges && !confirm('มีการแก้ไขที่ยังไม่บันทึก ต้องการเปลี่ยนคาบหรือไม่?')) {
+			return;
+		}
 		goto(`/teacher/attendance?room=${classroomId}&period=${periodNumber}`, { replaceState: true });
 	}
 	function setStudentStatus(studentId: string, status: Status) {
@@ -77,21 +87,27 @@
 	}
 	let isSaving = $state(false);
 	async function saveAttendance() {
-		if (!classroom) return;
-		if (!subjectCode.trim()) return app.showToast('กรุณากรอกรหัสวิชา', 'error');
+		if (!classroom) {
+			return;
+		}
+		if (!subjectCode.trim()) {
+			return toastStore.show('กรุณากรอกรหัสวิชา', 'error');
+		}
 		const classroomToSave = classroom;
 		const periodNumber = selectedPeriodNumber;
 		isSaving = true;
-		const isSaved = await app.runAction(
-			() => app.saveSession(classroomToSave.id, periodNumber, subjectCode, $state.snapshot(statusByStudentId)),
+		const isSaved = await toastStore.runAction(
+			() => attendanceStore.saveSession(classroomToSave.id, periodNumber, subjectCode, $state.snapshot(statusByStudentId)),
 			`บันทึกการเช็คชื่อ ${classroomToSave.name} คาบ ${periodNumber} แล้ว`
 		);
-		if (isSaved) hasUnsavedChanges = false;
+		if (isSaved) {
+			hasUnsavedChanges = false;
+		}
 		isSaving = false;
 	}
 </script>
 
-<a href="/teacher" class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink"><ArrowLeft size={16} />เลือกห้องอื่น</a>
+<a href="/teacher" class="back-link"><ArrowLeft size={16} />เลือกห้องอื่น</a>
 
 {#if !classroom}
 	<PageHeader title="เช็คชื่อนักเรียน" subtitle={formatThaiDate(TODAY)} />
@@ -123,9 +139,14 @@
 			<div class="mt-4 grid gap-4">
 				<div>
 					<p class="label">คาบ</p>
-					<div class="grid grid-cols-7 overflow-hidden rounded-lg border border-line-strong" role="radiogroup" aria-label="เลือกคาบ">
-						{#each app.periods as period, index}
-							{@const isChecked = !!app.getSession(classroom.id, period.number)}
+					<!-- on phones the strip runs edge to edge so seven periods still get thumb-sized buttons -->
+					<div
+						class="grid grid-cols-7 overflow-hidden rounded-lg border border-line-strong max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0"
+						role="radiogroup"
+						aria-label="เลือกคาบ"
+					>
+						{#each academicStore.periods as period, index}
+							{@const isChecked = !!attendanceStore.getSession(classroom.id, period.number)}
 							{@const isSelected = period.number === selectedPeriodNumber}
 							<button
 								role="radio"
@@ -275,7 +296,7 @@
 
 		<div class="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">
 			<p class="text-[14px] text-ink-faint sm:text-[15px]">
-				คาบ {selectedPeriodNumber} ({getPeriod(selectedPeriodNumber).start}–{getPeriod(selectedPeriodNumber).end}) · มาเรียน
+				คาบ {selectedPeriodNumber} ({academicStore.getPeriod(selectedPeriodNumber).start}–{academicStore.getPeriod(selectedPeriodNumber).end}) · มาเรียน
 				<span class="figure text-[16px] sm:text-[17px]">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
 			</p>
 			<button class="btn-primary w-full sm:w-auto" onclick={saveAttendance} disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges)}

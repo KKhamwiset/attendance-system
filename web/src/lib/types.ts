@@ -1,0 +1,117 @@
+// Shared frontend types matching the Elysia API DTOs in api/src/shared/mappers.ts.
+
+export type Role = 'guest' | 'teacher' | 'admin';
+export type Status = 'present' | 'late' | 'absent' | 'leave';
+export type AvatarRole = 'ADMIN' | 'TEACHER' | 'STUDENT';
+
+export interface Teacher {
+	id: string;
+	name: string;
+	hasAvatar?: boolean;
+	/** Admin only: whether a PIN is set / the teacher is locked out after wrong PINs. */
+	hasPin?: boolean;
+	locked?: boolean;
+}
+
+export interface Classroom {
+	id: string;
+	name: string; // e.g. ม.4/1
+	grade: number;
+	room: string;
+	homeroomTeacherIds: string[];
+}
+
+export interface Student {
+	id: string;
+	code: string;
+	number: number;
+	prefix: string;
+	firstName: string;
+	lastName: string;
+	classroomId: string;
+	hasAvatar?: boolean;
+}
+
+/** A subject of a grade level (ม.1–ม.6); suggestions for the attendance subject code. */
+export interface Subject {
+	id: string;
+	grade: number;
+	code: string;
+	name: string;
+}
+
+/** One attendance check of a classroom for one period. */
+export interface AttendanceSession {
+	id: string;
+	classroomId: string;
+	date: string;
+	period: number;
+	subjectCode: string;
+	recordedBy: string | null;
+	updatedAt: string;
+	records: Record<string, Status>;
+}
+
+export interface AuthUser {
+	id: string;
+	email: string;
+	role: 'ADMIN' | 'TEACHER';
+	teacherId: string | null;
+	name: string;
+	hasAvatar?: boolean;
+}
+
+export interface Toast {
+	id: number;
+	message: string;
+	kind: 'success' | 'error';
+}
+
+/** One period of the school day (same every weekday); times are "HH:MM". Edited by the admin. */
+export interface Period {
+	number: number;
+	start: string;
+	end: string;
+}
+
+/** One change-history entry (admin log page); see api/src/shared/audit.ts. */
+export interface AuditLogEntry {
+	id: string;
+	createdAt: string;
+	actorRole: 'ADMIN' | 'TEACHER';
+	actorId: string;
+	actorName: string;
+	action: string;
+	summary: string;
+	classroomId: string | null;
+	details: unknown;
+}
+
+export interface SchoolInfo {
+	name: string;
+	hasLogo: boolean;
+	hasBackground: boolean;
+}
+
+export interface PublicSearchResult {
+	students: (Student & { classroomName: string })[];
+	classrooms: { id: string; name: string; room: string }[];
+}
+
+export interface StudentReport {
+	student: Student & { classroom: { id: string; name: string; room: string } };
+	records: { date: string; period: number; subjectCode: string; status: Status }[];
+}
+
+export interface ClassroomReport {
+	classroom: { id: string; name: string; room: string; grade: number };
+	students: Student[];
+	sessions: AttendanceSession[];
+}
+
+/** GET /public/overview: per-room per-day status counts over a range, plus which room-periods were checked on one date. */
+export interface PublicOverview {
+	statusCounts: { classroomId: string; date: string; status: Status; count: number }[];
+	checkedPeriodCounts: { classroomId: string; date: string; count: number }[];
+	checkedOnDate: { classroomId: string; period: number; subjectCode: string; recordedBy: string | null }[];
+}

@@ -1,13 +1,18 @@
 <script lang="ts">
-	import { app, getFullName, type Student } from '#lib/store.svelte.js';
+	import type { Student } from '#lib/types.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { avatarStore } from '#lib/stores/avatars.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { getFullName } from '#lib/utils/attendance.js';
 	import Modal from './Modal.svelte';
 	import UserAvatar from './UserAvatar.svelte';
 	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft, Upload, LoaderCircle } from '@lucide/svelte';
 
 	let { classroomId, backHref }: { classroomId: string; backHref: string } = $props();
 
-	const classroom = $derived(app.getClassroom(classroomId));
-	const roster = $derived(app.getStudentsInClassroom(classroomId));
+	const classroom = $derived(rosterStore.getClassroom(classroomId));
+	const roster = $derived(rosterStore.getStudentsInClassroom(classroomId));
 	let searchText = $state('');
 	const filteredRoster = $derived(
 		roster.filter((student) => !searchText || getFullName(student).includes(searchText) || student.code.includes(searchText))
@@ -24,10 +29,12 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		const studentId = studentForm.id;
-		if (!file || !studentId || isUpdatingStudentAvatar) return;
+		if (!file || !studentId || isUpdatingStudentAvatar) {
+			return;
+		}
 		isUpdatingStudentAvatar = true;
 		try {
-			await app.runAction(() => app.uploadStudentAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
+			await toastStore.runAction(() => rosterStore.uploadStudentAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
 		} finally {
 			isUpdatingStudentAvatar = false;
 			input.value = '';
@@ -36,10 +43,12 @@
 
 	async function removeEditingStudentAvatar() {
 		const studentId = studentForm.id;
-		if (!studentId || isUpdatingStudentAvatar) return;
+		if (!studentId || isUpdatingStudentAvatar) {
+			return;
+		}
 		isUpdatingStudentAvatar = true;
 		try {
-			await app.runAction(() => app.removeStudentAvatar(studentId), 'ลบรูปนักเรียนแล้ว');
+			await toastStore.runAction(() => rosterStore.removeStudentAvatar(studentId), 'ลบรูปนักเรียนแล้ว');
 		} finally {
 			isUpdatingStudentAvatar = false;
 		}
@@ -56,10 +65,14 @@
 		isStudentModalOpen = true;
 	}
 	async function saveStudent() {
-		if (!studentForm.firstName || !studentForm.lastName || !studentForm.code) return app.showToast('กรุณากรอกข้อมูลให้ครบ', 'error');
+		if (!studentForm.firstName || !studentForm.lastName || !studentForm.code) {
+			return toastStore.show('กรุณากรอกข้อมูลให้ครบ', 'error');
+		}
 		const student = $state.snapshot(studentForm);
 		const successMessage = student.id ? 'แก้ไขข้อมูลนักเรียนแล้ว' : 'เพิ่มนักเรียนแล้ว';
-		if (await app.runAction(() => app.upsertStudent(student), successMessage)) isStudentModalOpen = false;
+		if (await toastStore.runAction(() => rosterStore.upsertStudent(student), successMessage)) {
+			isStudentModalOpen = false;
+		}
 	}
 
 	// Delete student
@@ -67,28 +80,36 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteStudent() {
 		const student = studentToDelete;
-		if (student && (await app.runAction(() => app.deleteStudent(student.id), 'ลบนักเรียนออกจากห้องแล้ว'))) isDeleteModalOpen = false;
+		if (student && (await toastStore.runAction(() => rosterStore.deleteStudent(student.id), 'ลบนักเรียนออกจากห้องแล้ว'))) {
+			isDeleteModalOpen = false;
+		}
 	}
 
 	// Edit classroom info
 	let isClassroomModalOpen = $state(false);
 	let classroomForm = $state({ name: '', room: '', grade: 4 });
 	function openEditClassroom() {
-		if (!classroom) return;
+		if (!classroom) {
+			return;
+		}
 		classroomForm = { name: classroom.name, room: classroom.room, grade: classroom.grade };
 		isClassroomModalOpen = true;
 	}
 	async function saveClassroom() {
-		if (!classroom) return;
+		if (!classroom) {
+			return;
+		}
 		const updatedClassroom = { ...$state.snapshot(classroom), ...classroomForm };
-		if (await app.runAction(() => app.upsertClassroom(updatedClassroom), 'บันทึกข้อมูลห้องเรียนแล้ว')) isClassroomModalOpen = false;
+		if (await toastStore.runAction(() => rosterStore.upsertClassroom(updatedClassroom, authStore.role === 'admin'), 'บันทึกข้อมูลห้องเรียนแล้ว')) {
+			isClassroomModalOpen = false;
+		}
 	}
 </script>
 
 {#if !classroom}
 	<div class="card p-10 text-center text-[15px] text-ink-faint">ไม่พบห้องเรียน</div>
 {:else}
-	<a href={backHref} class="mb-4 inline-flex items-center gap-1 text-[15px] text-ink-faint hover:text-ink"><ArrowLeft size={16} />กลับ</a>
+	<a href={backHref} class="back-link"><ArrowLeft size={16} />กลับ</a>
 
 	<div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
 		<div class="flex items-center gap-4">
@@ -100,7 +121,7 @@
 				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"
-						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => app.getTeacher(teacherId)?.name).join(', ') ||
+						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => rosterStore.getTeacher(teacherId)?.name).join(', ') ||
 							'—'}</span
 					>
 				</p>
@@ -123,17 +144,24 @@
 		<div class="overflow-x-auto">
 			<table class="w-full">
 				<thead>
-					<tr><th class="th w-1 whitespace-nowrap">เลขที่</th><th class="th">รหัส</th><th class="th">ชื่อ - สกุล</th><th class="th text-right">จัดการ</th></tr>
+					<tr>
+						<th class="th w-1 whitespace-nowrap max-sm:hidden">เลขที่</th><th class="th max-sm:hidden">รหัส</th><th class="th">ชื่อ - สกุล</th
+						><th class="th text-right">จัดการ</th>
+					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each filteredRoster as student (student.id)}
 						<tr class="group hover:bg-page/70">
-							<td class="td mono text-ink-faint">{student.number}</td>
-							<td class="td mono text-ink-faint">{student.code}</td>
+							<td class="td mono text-ink-faint max-sm:hidden">{student.number}</td>
+							<td class="td mono text-ink-faint max-sm:hidden">{student.code}</td>
 							<td class="td">
 								<div class="flex items-center gap-3">
-									<UserAvatar src={app.getAvatarUrl('STUDENT', student.id, student.hasAvatar)} name={student.firstName} size="sm" />
-									<span class="font-medium text-ink">{getFullName(student)}</span>
+									<UserAvatar src={avatarStore.getUrl('STUDENT', student.id, student.hasAvatar)} name={student.firstName} size="sm" />
+									<span class="min-w-0">
+										<span class="block font-medium text-ink">{getFullName(student)}</span>
+										<!-- on phones the number and code columns fold in under the name -->
+										<span class="mono block text-[13px] text-ink-faint sm:hidden">เลขที่ {student.number} · {student.code}</span>
+									</span>
 								</div>
 							</td>
 							<td class="td">
@@ -144,7 +172,7 @@
 										onclick={() => openEditStudent(student)}
 										aria-label="แก้ไขข้อมูล {getFullName(student)}"
 									>
-										<Pencil size={15} />แก้ไข
+										<Pencil size={15} /><span class="row-label">แก้ไข</span>
 									</button>
 									<button
 										type="button"
@@ -155,7 +183,7 @@
 										}}
 										aria-label="ลบ {getFullName(student)}"
 									>
-										<Trash2 size={15} />ลบ
+										<Trash2 size={15} /><span class="row-label">ลบ</span>
 									</button>
 								</div>
 							</td>
@@ -172,7 +200,7 @@
 		{#if editingStudentRecord}
 			<div class="mb-4 flex items-center gap-4 rounded-xl border border-line bg-page/50 p-3">
 				<UserAvatar
-					src={app.getAvatarUrl('STUDENT', editingStudentRecord.id, editingStudentRecord.hasAvatar)}
+					src={avatarStore.getUrl('STUDENT', editingStudentRecord.id, editingStudentRecord.hasAvatar)}
 					name={editingStudentRecord.firstName}
 					size="lg"
 				/>
@@ -240,7 +268,7 @@
 			ต้องการลบ <span class="font-medium text-ink">{studentToDelete && getFullName(studentToDelete)}</span> ออกจากห้อง {classroom.name} ใช่หรือไม่?
 		</p>
 		<p class="mt-2 text-[14px] text-ink-faint">
-			{app.role === 'admin'
+			{authStore.role === 'admin'
 				? 'ประวัติการเช็คชื่อทั้งหมดของนักเรียนคนนี้จะถูกลบด้วย ถ้าแค่ย้ายห้อง ให้แก้ไขห้องแทน'
 				: 'ลบได้เฉพาะนักเรียนที่ยังไม่มีประวัติการเช็คชื่อ — ถ้ามีแล้ว ให้ย้ายห้อง หรือติดต่อผู้ดูแลระบบ'}
 		</p>

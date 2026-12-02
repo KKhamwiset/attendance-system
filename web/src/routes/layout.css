@@ -135,10 +135,10 @@
 }
 /* compact table-row actions with explicit icon + text label so users never have to guess */
 @utility btn-row {
-	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-row-danger {
-	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
+	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-red-700 transition-colors hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility input {
 	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-3 focus:ring-mark-300;
@@ -150,21 +150,29 @@
 @utility field-label {
 	@apply block text-[13px] font-medium tracking-wide text-ink-faint;
 }
+/* "← กลับ" above a page: a quiet word with a full thumb-sized hit area, its text still aligned to the content edge */
+@utility back-link {
+	@apply mb-1 -ml-2 inline-flex h-11 items-center gap-1 rounded-full px-2 text-[15px] text-ink-faint transition-colors hover:text-ink;
+}
+/* a row button's word; on phones the button shows only its icon (its aria-label names the action) */
+@utility row-label {
+	@apply max-sm:sr-only;
+}
 @utility th {
-	@apply border-b border-line bg-page/70 px-4 py-3 text-left text-sm font-semibold text-ink-soft;
+	@apply border-b border-line bg-page/70 px-4 py-3 text-left max-sm:px-3 text-sm font-semibold text-ink-soft;
 }
 @utility td {
-	@apply px-4 py-3.5 text-[15px];
+	@apply px-4 py-3.5 text-[15px] max-sm:px-3;
 }
 @utility chip {
 	@apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ring-1 ring-inset;
 }
 /* tab strip with count chips */
 @utility tab-strip {
-	@apply inline-flex flex-wrap gap-1 rounded-full border border-ink bg-white p-1;
+	@apply inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-ink bg-white p-1 [scrollbar-width:none];
 }
 @utility tab {
-	@apply inline-flex h-9 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
+	@apply inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
 }
 @utility tab-active {
 	@apply bg-mark-400 font-semibold text-ink;

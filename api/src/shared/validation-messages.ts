@@ -50,22 +50,39 @@ function describePath(path: string) {
 /** A readable Thai message for a failed body/query/params check (the raw TypeBox message is English and technical). */
 export function describeValidationError(error: ValidationError) {
 	const failure = error.valueError;
-	if (!failure) return 'ข้อมูลที่ส่งมาไม่ถูกต้อง';
+	if (!failure) {
+		return 'ข้อมูลที่ส่งมาไม่ถูกต้อง';
+	}
 	const label = describePath(failure.path);
-	if (label === 'ไฟล์') return 'ไฟล์ต้องเป็นรูปภาพขนาดไม่เกิน 2 MB';
+	if (label === 'ไฟล์') {
+		return 'ไฟล์ต้องเป็นรูปภาพขนาดไม่เกิน 2 MB';
+	}
 	const schema = failure.schema as SchemaHints;
 	const value = failure.value;
-	if (value === undefined || value === null) return `กรุณากรอก${label}`;
-	if (typeof value === 'string') {
-		if (schema.minLength !== undefined && value.length < schema.minLength) return schema.minLength <= 1 ? `กรุณากรอก${label}` : `${label}ต้องมีอย่างน้อย ${schema.minLength} ตัวอักษร`;
-		if (schema.maxLength !== undefined && value.length > schema.maxLength) return `${label}ยาวเกิน ${schema.maxLength} ตัวอักษร`;
-		if (schema.pattern) return `${label}รูปแบบไม่ถูกต้อง`;
+	if (value === undefined || value === null) {
+		return `กรุณากรอก${label}`;
 	}
-	if (typeof value === 'number' && schema.minimum !== undefined && schema.maximum !== undefined && (value < schema.minimum || value > schema.maximum))
+	if (typeof value === 'string') {
+		if (schema.minLength !== undefined && value.length < schema.minLength) {
+			return schema.minLength <= 1 ? `กรุณากรอก${label}` : `${label}ต้องมีอย่างน้อย ${schema.minLength} ตัวอักษร`;
+		}
+		if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+			return `${label}ยาวเกิน ${schema.maxLength} ตัวอักษร`;
+		}
+		if (schema.pattern) {
+			return `${label}รูปแบบไม่ถูกต้อง`;
+		}
+	}
+	if (typeof value === 'number' && schema.minimum !== undefined && schema.maximum !== undefined && (value < schema.minimum || value > schema.maximum)) {
 		return `${label}ต้องอยู่ระหว่าง ${schema.minimum}–${schema.maximum}`;
+	}
 	if (Array.isArray(value)) {
-		if (schema.minItems !== undefined && value.length < schema.minItems) return `${label}ว่างเปล่า`;
-		if (schema.maxItems !== undefined && value.length > schema.maxItems) return `${label}มีมากเกินไป (ไม่เกิน ${schema.maxItems} รายการ)`;
+		if (schema.minItems !== undefined && value.length < schema.minItems) {
+			return `${label}ว่างเปล่า`;
+		}
+		if (schema.maxItems !== undefined && value.length > schema.maxItems) {
+			return `${label}มีมากเกินไป (ไม่เกิน ${schema.maxItems} รายการ)`;
+		}
 	}
 	return `${label}ไม่ถูกต้อง`;
 }

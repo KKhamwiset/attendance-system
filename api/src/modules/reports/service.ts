@@ -4,7 +4,9 @@ import { sessionInclude, studentSelect, toApiStatus, toSessionDto, toStudentDto 
 export abstract class ReportService {
 	static async search(rawQuery: string) {
 		const searchText = rawQuery.trim();
-		if (!searchText) return { students: [], classrooms: [] };
+		if (!searchText) {
+			return { students: [], classrooms: [] };
+		}
 		// Every word must match the student's first name, last name, or code ("สมชาย ใจดี" matches both names).
 		const words = searchText.split(/\s+/).slice(0, 4);
 		const roomSearch = searchText.replace(/\s+/g, '').replace(/^ม\.?/, '');

@@ -1,11 +1,15 @@
 <script lang="ts">
-	import { app, PIN_LENGTH, type Teacher } from '#lib/store.svelte.js';
+	import type { Teacher } from '#lib/types.js';
+	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { avatarStore } from '#lib/stores/avatars.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { PIN_LENGTH } from '#lib/utils/attendance.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
 	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle } from '@lucide/svelte';
 
-	const getHomeroomsOf = (teacherId: string) => app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
+	const getHomeroomsOf = (teacherId: string) => rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
 	const isValidPin = (pin: string) => pin.length === PIN_LENGTH;
 
@@ -15,16 +19,18 @@
 	let selectedHomeroomIds = $state<string[]>([]);
 	let avatarFileInput = $state<HTMLInputElement>();
 	let isUpdatingAvatar = $state(false);
-	const editingTeacherRecord = $derived(teacherForm.id ? app.getTeacher(teacherForm.id) : undefined);
+	const editingTeacherRecord = $derived(teacherForm.id ? rosterStore.getTeacher(teacherForm.id) : undefined);
 
 	async function handleTeacherAvatarChange(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		const teacherId = teacherForm.id;
-		if (!file || !teacherId || isUpdatingAvatar) return;
+		if (!file || !teacherId || isUpdatingAvatar) {
+			return;
+		}
 		isUpdatingAvatar = true;
 		try {
-			await app.runAction(() => app.uploadTeacherAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
+			await toastStore.runAction(() => rosterStore.uploadTeacherAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
 		} finally {
 			isUpdatingAvatar = false;
 			input.value = '';
@@ -33,10 +39,12 @@
 
 	async function removeEditingTeacherAvatar() {
 		const teacherId = teacherForm.id;
-		if (!teacherId || isUpdatingAvatar) return;
+		if (!teacherId || isUpdatingAvatar) {
+			return;
+		}
 		isUpdatingAvatar = true;
 		try {
-			await app.runAction(() => app.removeTeacherAvatar(teacherId), 'ลบรูปโปรไฟล์ครูแล้ว');
+			await toastStore.runAction(() => rosterStore.removeTeacherAvatar(teacherId), 'ลบรูปโปรไฟล์ครูแล้ว');
 		} finally {
 			isUpdatingAvatar = false;
 		}
@@ -56,12 +64,18 @@
 		selectedHomeroomIds = isSelected ? selectedHomeroomIds.filter((selectedId) => selectedId !== classroomId) : [...selectedHomeroomIds, classroomId];
 	}
 	async function saveTeacher() {
-		if (!teacherForm.name.trim()) return app.showToast('กรุณากรอกชื่อครู', 'error');
-		if (!teacherForm.id && !isValidPin(teacherForm.pin)) return app.showToast(`กรุณาตั้ง PIN เป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
+		if (!teacherForm.name.trim()) {
+			return toastStore.show('กรุณากรอกชื่อครู', 'error');
+		}
+		if (!teacherForm.id && !isValidPin(teacherForm.pin)) {
+			return toastStore.show(`กรุณาตั้ง PIN เป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
+		}
 		const teacher = { ...teacherForm, name: teacherForm.name.trim() };
 		const homeroomIds = $state.snapshot(selectedHomeroomIds);
 		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
-		if (await app.runAction(() => app.upsertTeacher(teacher, homeroomIds), successMessage)) isTeacherModalOpen = false;
+		if (await toastStore.runAction(() => rosterStore.upsertTeacher(teacher, homeroomIds), successMessage)) {
+			isTeacherModalOpen = false;
+		}
 	}
 
 	// ----- set PIN -----
@@ -75,9 +89,13 @@
 	}
 	async function saveNewPin() {
 		const teacher = teacherForPin;
-		if (!teacher) return;
-		if (!isValidPin(newPin)) return app.showToast(`PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
-		if (await app.runAction(() => app.setTeacherPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
+		if (!teacher) {
+			return;
+		}
+		if (!isValidPin(newPin)) {
+			return toastStore.show(`PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
+		}
+		if (await toastStore.runAction(() => rosterStore.setTeacherPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
 			isPinModalOpen = false;
 			newPin = '';
 		}
@@ -88,7 +106,9 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteTeacher() {
 		const teacher = teacherToDelete;
-		if (teacher && (await app.runAction(() => app.deleteTeacher(teacher.id), 'ลบครูแล้ว'))) isDeleteModalOpen = false;
+		if (teacher && (await toastStore.runAction(() => rosterStore.deleteTeacher(teacher.id), 'ลบครูแล้ว'))) {
+			isDeleteModalOpen = false;
+		}
 	}
 </script>
 
@@ -98,36 +118,43 @@
 	{/snippet}
 </PageHeader>
 
+{#snippet pinStatus(teacher: (typeof rosterStore.teachers)[number])}
+	{#if !teacher.hasPin}
+		<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่มี PIN</span>
+	{:else if teacher.locked}
+		<span class="chip bg-red-50 text-red-700 ring-red-200">ถูกล็อก (ใส่ PIN ผิด)</span>
+	{:else}
+		<span class="chip bg-present-50 text-present-ink ring-present/40">ตั้งแล้ว</span>
+	{/if}
+{/snippet}
+{#snippet homerooms(teacherId: string)}
+	<div class="flex flex-wrap gap-1.5">
+		{#each getHomeroomsOf(teacherId) as classroom}<span class="chip bg-page text-ink-soft ring-line-strong">{classroom.name}</span
+			>{:else}<span class="text-[14px] text-ink-faint max-sm:hidden">—</span>{/each}
+	</div>
+{/snippet}
+
 <div class="card overflow-hidden">
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th">ครู</th><th class="th">PIN</th><th class="th">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
+				<tr><th class="th">ครู</th><th class="th max-sm:hidden">PIN</th><th class="th max-sm:hidden">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
-				{#each app.teachers as teacher (teacher.id)}
+				{#each rosterStore.teachers as teacher (teacher.id)}
 					<tr class="hover:bg-page/70">
 						<td class="td">
 							<div class="flex items-center gap-3">
-								<UserAvatar src={app.getAvatarUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
-								<span class="font-medium text-ink">{teacher.name}</span>
+								<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
+								<div class="min-w-0">
+									<span class="font-medium text-ink">{teacher.name}</span>
+									<!-- on phones the PIN and homeroom columns fold in under the name -->
+									<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
+								</div>
 							</div>
 						</td>
-						<td class="td">
-							{#if !teacher.hasPin}
-								<span class="chip bg-mark-50 text-mark-700 ring-mark-400/40">ยังไม่มี PIN</span>
-							{:else if teacher.locked}
-								<span class="chip bg-red-50 text-red-700 ring-red-200">ถูกล็อก (ใส่ PIN ผิด)</span>
-							{:else}
-								<span class="chip bg-present-50 text-present-ink ring-present/40">ตั้งแล้ว</span>
-							{/if}
-						</td>
-						<td class="td">
-							<div class="flex flex-wrap gap-1.5">
-								{#each getHomeroomsOf(teacher.id) as classroom}<span class="chip bg-page text-ink-soft ring-line-strong">{classroom.name}</span
-									>{:else}<span class="text-[14px] text-ink-faint">—</span>{/each}
-							</div>
-						</td>
+						<td class="td max-sm:hidden">{@render pinStatus(teacher)}</td>
+						<td class="td max-sm:hidden">{@render homerooms(teacher.id)}</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
 								<button
@@ -136,7 +163,7 @@
 									onclick={() => openSetPin(teacher)}
 									aria-label="ตั้ง PIN ของครู {teacher.name}"
 								>
-									<KeyRound size={15} />ตั้ง PIN
+									<KeyRound size={15} /><span class="row-label">ตั้ง PIN</span>
 								</button>
 								<button
 									type="button"
@@ -144,7 +171,7 @@
 									onclick={() => openEditTeacher(teacher)}
 									aria-label="แก้ไขข้อมูลครู {teacher.name}"
 								>
-									<Pencil size={15} />แก้ไข
+									<Pencil size={15} /><span class="row-label">แก้ไข</span>
 								</button>
 								<button
 									type="button"
@@ -155,7 +182,7 @@
 										isDeleteModalOpen = true;
 									}}
 								>
-									<Trash2 size={15} />ลบ
+									<Trash2 size={15} /><span class="row-label">ลบ</span>
 								</button>
 							</div>
 						</td>
@@ -171,7 +198,7 @@
 		{#if editingTeacherRecord}
 			<div class="flex items-center gap-4 rounded-xl border border-line bg-page/50 p-3">
 				<UserAvatar
-					src={app.getAvatarUrl('TEACHER', editingTeacherRecord.id, editingTeacherRecord.hasAvatar)}
+					src={avatarStore.getUrl('TEACHER', editingTeacherRecord.id, editingTeacherRecord.hasAvatar)}
 					name={editingTeacherRecord.name}
 					size="lg"
 				/>
@@ -220,7 +247,7 @@
 		<div>
 			<p class="label">ครูประจำชั้นห้อง</p>
 			<div class="flex flex-wrap gap-2">
-				{#each app.classrooms as classroom}
+				{#each rosterStore.classrooms as classroom}
 					{@const isSelected = selectedHomeroomIds.includes(classroom.id)}
 					<button
 						type="button"

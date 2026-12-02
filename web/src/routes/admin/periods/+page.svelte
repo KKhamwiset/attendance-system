@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { app, type Period } from '#lib/store.svelte.js';
+	import type { Period } from '#lib/types.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { Plus, Pencil, Trash2, Clock, FileSpreadsheet } from '@lucide/svelte';
@@ -8,8 +10,8 @@
 		const [hours, minutes] = time.split(':').map(Number);
 		return hours! * 60 + minutes!;
 	};
-	const sortedPeriods = $derived([...app.periods].sort((first, second) => first.start.localeCompare(second.start)));
-	const nextFreeNumber = $derived(Math.max(0, ...app.periods.map((period) => period.number)) + 1);
+	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
+	const nextFreeNumber = $derived(Math.max(0, ...academicStore.periods.map((period) => period.number)) + 1);
 
 	// ----- add / edit -----
 	let isPeriodModalOpen = $state(false);
@@ -35,12 +37,20 @@
 	}
 	async function savePeriod() {
 		formError = '';
-		if (!isEditing && app.periods.some((period) => period.number === periodForm.number)) return (formError = `มีคาบ ${periodForm.number} อยู่แล้ว`);
-		if (!periodForm.start || !periodForm.end) return (formError = 'กรุณาใส่เวลาเริ่มและเวลาสิ้นสุด');
-		if (periodForm.start >= periodForm.end) return (formError = 'เวลาเริ่มต้องก่อนเวลาสิ้นสุด');
+		if (!isEditing && academicStore.periods.some((period) => period.number === periodForm.number)) {
+			return (formError = `มีคาบ ${periodForm.number} อยู่แล้ว`);
+		}
+		if (!periodForm.start || !periodForm.end) {
+			return (formError = 'กรุณาใส่เวลาเริ่มและเวลาสิ้นสุด');
+		}
+		if (periodForm.start >= periodForm.end) {
+			return (formError = 'เวลาเริ่มต้องก่อนเวลาสิ้นสุด');
+		}
 		const period = $state.snapshot(periodForm);
 		const successMessage = isEditing ? `บันทึกเวลาคาบ ${period.number} แล้ว` : `เพิ่มคาบ ${period.number} แล้ว`;
-		if (await app.runAction(() => app.savePeriod(period), successMessage)) isPeriodModalOpen = false;
+		if (await toastStore.runAction(() => academicStore.savePeriod(period), successMessage)) {
+			isPeriodModalOpen = false;
+		}
 	}
 
 	// ----- delete -----
@@ -48,7 +58,9 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeletePeriod() {
 		const period = periodToDelete;
-		if (period && (await app.runAction(() => app.deletePeriod(period.number), `ลบคาบ ${period.number} แล้ว`))) isDeleteModalOpen = false;
+		if (period && (await toastStore.runAction(() => academicStore.deletePeriod(period.number), `ลบคาบ ${period.number} แล้ว`))) {
+			isDeleteModalOpen = false;
+		}
 	}
 </script>
 
@@ -63,7 +75,7 @@
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
-				<tr><th class="th w-24">คาบ</th><th class="th">เวลา</th><th class="th">ความยาว</th><th class="th text-right">จัดการ</th></tr>
+				<tr><th class="th w-24 max-sm:w-auto">คาบ</th><th class="th">เวลา</th><th class="th whitespace-nowrap max-sm:hidden">ความยาว</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody>
 				{#each sortedPeriods as period, index (period.number)}
@@ -72,7 +84,7 @@
 					{#if breakMinutes > 0}
 						<tr class="bg-page/70">
 							<td></td>
-							<td colspan="3" class="px-4 py-2 text-[14px] text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</td>
+							<td colspan="3" class="px-4 py-2 max-sm:pl-0 text-[14px] text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</td>
 						</tr>
 					{/if}
 					<tr class="border-t border-line hover:bg-page/60">
@@ -82,9 +94,12 @@
 							>
 						</td>
 						<td class="td">
-							<span class="mono text-[17px] font-medium text-ink">{period.start} – {period.end}</span>
+							<span class="mono text-[17px] font-medium whitespace-nowrap text-ink max-sm:text-[15px]"
+								>{period.start}<span class="max-sm:hidden">&nbsp;</span>–<span class="max-sm:hidden">&nbsp;</span>{period.end}</span
+							>
+							<span class="block text-[13px] text-ink-faint sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</span>
 						</td>
-						<td class="td text-ink-soft">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
+						<td class="td whitespace-nowrap text-ink-soft max-sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
 								<button
@@ -93,7 +108,7 @@
 									onclick={() => openEditPeriod(period)}
 									aria-label="แก้ไขคาบ {period.number}"
 								>
-									<Pencil size={15} />แก้ไข
+									<Pencil size={15} /><span class="row-label">แก้ไข</span>
 								</button>
 								<button
 									type="button"
@@ -104,7 +119,7 @@
 										isDeleteModalOpen = true;
 									}}
 								>
-									<Trash2 size={15} />ลบ
+									<Trash2 size={15} /><span class="row-label">ลบ</span>
 								</button>
 							</div>
 						</td>

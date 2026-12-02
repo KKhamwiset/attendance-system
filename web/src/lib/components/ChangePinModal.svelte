@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { app, PIN_LENGTH } from '#lib/store.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { PIN_LENGTH } from '#lib/utils/attendance.js';
 	import Modal from './Modal.svelte';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
@@ -11,20 +13,28 @@
 	let errorMessage = $state('');
 
 	$effect(() => {
-		if (open) currentPin = newPin = confirmedPin = errorMessage = '';
+		if (open) {
+			currentPin = newPin = confirmedPin = errorMessage = '';
+		}
 	});
 
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
 
 	async function savePin() {
 		errorMessage = '';
-		if (currentPin.length !== PIN_LENGTH || newPin.length !== PIN_LENGTH) return (errorMessage = `PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`);
-		if (newPin !== confirmedPin) return (errorMessage = 'PIN ใหม่ทั้งสองช่องไม่ตรงกัน');
-		if (newPin === currentPin) return (errorMessage = 'PIN ใหม่ต้องไม่ซ้ำกับ PIN เดิม');
+		if (currentPin.length !== PIN_LENGTH || newPin.length !== PIN_LENGTH) {
+			return (errorMessage = `PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`);
+		}
+		if (newPin !== confirmedPin) {
+			return (errorMessage = 'PIN ใหม่ทั้งสองช่องไม่ตรงกัน');
+		}
+		if (newPin === currentPin) {
+			return (errorMessage = 'PIN ใหม่ต้องไม่ซ้ำกับ PIN เดิม');
+		}
 		isSaving = true;
 		try {
-			await app.changePin(currentPin, newPin);
-			app.showToast('เปลี่ยน PIN แล้ว — เครื่องอื่นที่เคยเข้าไว้ต้องใส่ PIN ใหม่');
+			await authStore.changePin(currentPin, newPin);
+			toastStore.show('เปลี่ยน PIN แล้ว — เครื่องอื่นที่เคยเข้าไว้ต้องใส่ PIN ใหม่');
 			open = false;
 		} catch (error) {
 			errorMessage = (error as Error).message;
