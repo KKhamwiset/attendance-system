@@ -150,17 +150,26 @@ export async function verifyTeacherPin(teacherId: string, pin: string) {
 		const minutesLeft = Math.ceil((teacher.pinLockedUntil.getTime() - Date.now()) / 60_000);
 		throw new HttpError(429, `ใส่ PIN ผิดหลายครั้ง ลองใหม่ในอีก ${minutesLeft} นาที`);
 	}
+	// Count the attempt before hashing, in one UPDATE, so parallel guesses can't all slip past the lock.
+	const claimed = await prisma.teacher
+		.update({
+			where: { id: teacher.id, pinFailedCount: { lt: MAX_WRONG_PINS }, OR: [{ pinLockedUntil: null }, { pinLockedUntil: { lte: new Date() } }] },
+			data: { pinFailedCount: { increment: 1 } },
+			select: { pinFailedCount: true }
+		})
+		.catch((error) => {
+			if (error?.code === 'P2025') return null; // no row matched: locked, or the last attempts are already in flight
+			throw error;
+		});
+	if (!claimed) throw new HttpError(429, 'ใส่ PIN ผิดหลายครั้ง ลองใหม่ภายหลัง');
 	if (await Bun.password.verify(pin, teacher.pinHash)) {
-		if (teacher.pinFailedCount || teacher.pinLockedUntil)
-			await prisma.teacher.update({ where: { id: teacher.id }, data: { pinFailedCount: 0, pinLockedUntil: null } });
+		await prisma.teacher.update({ where: { id: teacher.id }, data: { pinFailedCount: 0, pinLockedUntil: null } });
 		return teacher;
 	}
-	const failedCount = teacher.pinFailedCount + 1;
+	const failedCount = claimed.pinFailedCount;
 	const shouldLock = failedCount >= MAX_WRONG_PINS;
-	await prisma.teacher.update({
-		where: { id: teacher.id },
-		data: shouldLock ? { pinFailedCount: 0, pinLockedUntil: new Date(Date.now() + PIN_LOCK_DURATION_MS) } : { pinFailedCount: failedCount }
-	});
+	if (shouldLock)
+		await prisma.teacher.update({ where: { id: teacher.id }, data: { pinFailedCount: 0, pinLockedUntil: new Date(Date.now() + PIN_LOCK_DURATION_MS) } });
 	throw new HttpError(
 		shouldLock ? 429 : 401,
 		shouldLock ? 'ใส่ PIN ผิด 5 ครั้ง ล็อกไว้ 15 นาที' : `PIN ไม่ถูกต้อง (เหลืออีก ${MAX_WRONG_PINS - failedCount} ครั้ง)`

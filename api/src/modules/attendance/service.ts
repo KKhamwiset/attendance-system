@@ -32,12 +32,12 @@ export abstract class AttendanceService {
 				create: { classroomId: body.classroomId, date, period: body.period, subjectCode, recordedById: teacherId },
 				update: { subjectCode, recordedById: teacherId }
 			});
-			for (const [studentId, status] of Object.entries(body.records))
-				await transaction.attendance.upsert({
-					where: { sessionId_studentId: { sessionId: session.id, studentId } },
-					create: { sessionId: session.id, studentId, status: toDbStatus(status) },
-					update: { status: toDbStatus(status) }
-				});
+			// Replace the posted rows in two queries instead of one upsert per student; the session upsert above
+			// row-locks the session, so a parallel save of the same class waits for this transaction.
+			await transaction.attendance.deleteMany({ where: { sessionId: session.id, studentId: { in: studentIds } } });
+			await transaction.attendance.createMany({
+				data: Object.entries(body.records).map(([studentId, status]) => ({ sessionId: session.id, studentId, status: toDbStatus(status) }))
+			});
 			return transaction.attendanceSession.findUniqueOrThrow({
 				where: { id: session.id },
 				include: sessionInclude

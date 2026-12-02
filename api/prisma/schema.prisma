@@ -135,6 +135,7 @@ model Attendance {
   status    AttendanceStatus
 
   @@unique([sessionId, studentId])
+  @@index([studentId])
 }
 
 model School {
