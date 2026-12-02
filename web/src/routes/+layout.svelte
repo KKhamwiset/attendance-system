@@ -23,7 +23,6 @@
 		ChevronDown,
 		LogOut,
 		Clock,
-		UserRound,
 		History
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
@@ -45,46 +44,59 @@
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	/** `alertCount` shows a red badge (needs attention); `count` a quiet one. */
 	type NavItem = { href: string; label: string; icon: Component<any>; count?: number; alertCount?: number };
-	const navGroups = $derived.by(() => {
-		const groups: { title: string; items: NavItem[] }[] = [];
+	// Grouped by what the data is about. The profile lives in the user block at the bottom of the rail, not here.
+	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
+	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (app.role === 'teacher')
-			groups.push({
-				title: 'ครูผู้สอน',
-				items: [
-					{ href: '/teacher', label: 'เช็คชื่อ', icon: ClipboardCheck },
-					{
-						href: '/teacher/classes',
-						label: 'ห้องที่รับผิดชอบ',
-						icon: Users,
-						count: app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(app.currentTeacherId)).length
-					}
-				]
-			});
+			return [
+				{
+					title: 'ครูผู้สอน',
+					items: [
+						{ href: '/teacher', label: 'เช็คชื่อ', icon: ClipboardCheck },
+						{
+							href: '/teacher/classes',
+							label: 'ห้องที่รับผิดชอบ',
+							icon: Users,
+							count: app.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(app.currentTeacherId)).length
+						},
+						reportItem
+					]
+				}
+			];
 		if (app.role === 'admin')
-			groups.push({
-				title: 'ผู้ดูแลระบบ',
-				items: [
-					{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
-					{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: app.classrooms.length },
-					{
-						href: '/admin/teachers',
-						label: 'ครู',
-						icon: GraduationCap,
-						alertCount: app.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
-					},
-					{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
-					{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length },
-					{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet },
-					{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School },
-					{ href: '/admin/logs', label: 'ประวัติการแก้ไข', icon: History }
-				]
-			});
-		groups.push({ title: 'รายงาน', items: [{ href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch }] });
-		if (app.user) {
-			groups.push({ title: 'บัญชีของฉัน', items: [{ href: '/profile', label: 'โปรไฟล์ส่วนตัว', icon: UserRound }] });
-		}
-		return groups;
+			return [
+				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, reportItem] },
+				{
+					title: 'คนและห้องเรียน',
+					items: [
+						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: app.classrooms.length },
+						{
+							href: '/admin/teachers',
+							label: 'ครู',
+							icon: GraduationCap,
+							alertCount: app.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
+						}
+					]
+				},
+				{
+					title: 'วิชาและเวลาเรียน',
+					items: [
+						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: app.subjects.length },
+						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: app.periods.length }
+					]
+				},
+				{
+					title: 'ระบบ',
+					items: [
+						{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School },
+						{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet },
+						{ href: '/admin/logs', label: 'ประวัติการแก้ไข', icon: History }
+					]
+				}
+			];
+		return [{ title: 'รายงาน', items: [reportItem] }];
 	});
+	const isProfilePage = $derived(page.route.id === '/profile');
 	let collapsedGroupTitles = $state<string[]>([]);
 	const toggleGroup = (title: string) =>
 		(collapsedGroupTitles = collapsedGroupTitles.includes(title)
@@ -183,12 +195,12 @@
 			<a href="/" class="flex h-[72px] min-w-0 items-center gap-3 px-6">
 				<SchoolBrand variant="dark" />
 			</a>
-			<nav class="flex-1 space-y-4 overflow-y-auto px-4 pt-3 pb-6" aria-label="เมนูหลัก">
+			<nav class="flex-1 space-y-2.5 overflow-y-auto px-4 pt-1 pb-1" aria-label="เมนูหลัก">
 				{#each navGroups as navGroup}
 					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
 					<div>
 						<button
-							class="mb-1 flex h-9 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium tracking-wide text-rail-muted hover:text-rail-text"
+							class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium tracking-wide text-rail-muted hover:text-rail-text"
 							aria-expanded={!isCollapsed}
 							onclick={() => toggleGroup(navGroup.title)}
 						>
@@ -203,7 +215,7 @@
 											href={navItem.href}
 											onclick={() => (isMobileNavOpen = false)}
 											aria-current={isCurrent ? 'page' : undefined}
-											class="flex h-12 items-center gap-3 rounded-full px-4 text-[16px] transition-colors {isCurrent
+											class="flex h-11 items-center gap-3 rounded-full px-4 text-[16px] transition-colors {isCurrent
 												? 'bg-mark-400 font-semibold text-ink'
 												: 'text-rail-text hover:bg-rail-hover'}"
 										>
@@ -228,11 +240,13 @@
 					</div>
 				{/each}
 			</nav>
-			<div class="border-t border-rail-line p-4">
+			<div class="border-t border-rail-line px-4 py-3">
 				{#if app.user}
-					<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
+					<!-- The profile's place in the rail: tinted while /profile is open -->
+					<div class="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors {isProfilePage ? 'bg-mark-50' : ''}">
 						<a
 							href="/profile"
+							aria-current={isProfilePage ? 'page' : undefined}
 							onclick={() => (isMobileNavOpen = false)}
 							class="flex min-w-0 flex-1 items-center gap-3 rounded-lg transition-opacity hover:opacity-90"
 							title="แก้ไขโปรไฟล์"
