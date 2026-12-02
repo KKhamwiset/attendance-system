@@ -98,6 +98,17 @@ describe('readable errors', () => {
 		}
 	});
 
+	test('without a token, student endpoints say 401 before looking anything up', async () => {
+		for (const [method, path] of [
+			['DELETE', '/students/missing-id'],
+			['PATCH', '/students/missing-id'],
+			['DELETE', '/students/missing-id/avatar']
+		] as const) {
+			const response = await call(method, path, method === 'PATCH' ? { body: { firstName: 'x' } } : {});
+			expect(response.status).toBe(401);
+		}
+	});
+
 	test('an unknown API path is a JSON 404', async () => {
 		const response = await call('GET', '/nope');
 		expect(response.status).toBe(404);

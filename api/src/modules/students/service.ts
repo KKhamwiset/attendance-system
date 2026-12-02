@@ -1,6 +1,6 @@
 import { prisma } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
-import { requireManage, type AuthUser } from '../../shared/auth';
+import { requireManage, requireUser, type AuthUser } from '../../shared/auth';
 import { writeAuditLog } from '../../shared/audit';
 import { studentFullName } from '../../shared/format';
 import { readImageUpload } from '../../shared/images';
@@ -41,6 +41,7 @@ export abstract class StudentService {
 	}
 
 	static async update(user: AuthUser | null, id: string, data: UpdateStudentInput) {
+		requireUser(user); // sign-in is checked before the lookup, so a stranger can't probe which ids exist
 		const before = await prisma.student.findUniqueOrThrow({ where: { id }, select: studentSelect });
 		const actor = await requireManage(user, before.classroomId);
 		if (data.classroomId && data.classroomId !== before.classroomId) await requireManage(user, data.classroomId);
@@ -68,6 +69,7 @@ export abstract class StudentService {
 	}
 
 	static async uploadAvatar(user: AuthUser | null, id: string, file: File) {
+		requireUser(user);
 		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: { classroomId: true } });
 		await requireManage(user, student.classroomId);
 		const { bytes, mimeType } = await readImageUpload(file);
@@ -80,6 +82,7 @@ export abstract class StudentService {
 	}
 
 	static async removeAvatar(user: AuthUser | null, id: string) {
+		requireUser(user);
 		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: { classroomId: true } });
 		await requireManage(user, student.classroomId);
 		const updated = await prisma.student.update({
@@ -92,6 +95,7 @@ export abstract class StudentService {
 
 	/** Deleting a student also deletes their attendance history, so only the admin may delete one who has any. */
 	static async remove(user: AuthUser | null, id: string) {
+		requireUser(user);
 		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: studentSelect });
 		const actor = await requireManage(user, student.classroomId);
 		const attendanceCount = await prisma.attendance.count({ where: { studentId: id } });
