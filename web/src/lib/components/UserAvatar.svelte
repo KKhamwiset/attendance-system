@@ -30,8 +30,9 @@
 		}
 		let objectUrl: string | null = null;
 		let isCurrent = true;
-		fetch(src, { headers: apiClient.token ? { authorization: `Bearer ${apiClient.token}` } : {} })
-			.then((response) => (response.ok ? response.blob() : Promise.reject()))
+		const controller = new AbortController();
+		apiClient
+			.fetchBlob(src, controller.signal)
 			.then((blob) => {
 				if (!isCurrent) {
 					return;
@@ -39,9 +40,14 @@
 				objectUrl = URL.createObjectURL(blob);
 				imageUrl = objectUrl;
 			})
-			.catch(() => isCurrent && (hasError = true));
+			.catch(() => {
+				if (isCurrent) {
+					hasError = true;
+				}
+			});
 		return () => {
 			isCurrent = false;
+			controller.abort();
 			if (objectUrl) {
 				URL.revokeObjectURL(objectUrl);
 			}

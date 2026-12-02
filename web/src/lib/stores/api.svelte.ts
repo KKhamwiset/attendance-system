@@ -1,3 +1,4 @@
+import axios, { type AxiosInstance } from 'axios';
 import { prepareImage } from '#lib/utils/image.js';
 
 /** Endpoints where a 401 means "wrong password/PIN", not "your saved token expired". */
@@ -20,10 +21,51 @@ function readSavedToken() {
 	}
 }
 
+function extractErrorMessage(data: unknown, status: number): string {
+	if (typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' && data.message) {
+		return data.message;
+	}
+	if (status > 0) {
+		return `เกิดข้อผิดพลาด (${status})`;
+	}
+	return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง';
+}
+
 class ApiClient {
 	token = $state<string | null>(readSavedToken());
 	/** Registered by AuthStore so an expired-token 401 clears `authStore.user` without circular imports. */
 	onTokenCleared: (() => void) | null = null;
+	readonly http: AxiosInstance;
+
+	constructor() {
+		this.http = axios.create({ baseURL: '/api' });
+
+		this.http.interceptors.request.use((config) => {
+			if (this.token) {
+				config.headers.Authorization = `Bearer ${this.token}`;
+			}
+			return config;
+		});
+
+		this.http.interceptors.response.use(
+			(response) => response,
+			(error: unknown) => {
+				if (axios.isCancel(error)) {
+					return Promise.reject(error);
+				}
+				if (axios.isAxiosError(error)) {
+					const status = error.response?.status ?? 0;
+					const path = error.config?.url ?? '';
+					// A wrong password/PIN is a 401 too — only other 401s mean the saved token is no longer valid.
+					if (status === 401 && this.token && !SIGN_IN_PATHS.includes(path)) {
+						this.setToken(null);
+					}
+					return Promise.reject(new ApiError(status, extractErrorMessage(error.response?.data, status)));
+				}
+				return Promise.reject(error);
+			}
+		);
+	}
 
 	setToken(token: string | null) {
 		this.token = token;
@@ -40,43 +82,29 @@ class ApiClient {
 	}
 
 	async request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-		const response = await fetch(`/api${path}`, {
+		const response = await this.http.request<T>({
+			url: path,
 			method: options.method ?? 'GET',
-			headers: {
-				...(options.body !== undefined && { 'content-type': 'application/json' }),
-				...(this.token && { authorization: `Bearer ${this.token}` })
-			},
-			body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+			data: options.body
 		});
-		const data = response.headers.get('content-type')?.includes('json') ? await response.json() : await response.text();
-		if (!response.ok) {
-			// A wrong password/PIN is a 401 too — only other 401s mean the saved token is no longer valid.
-			if (response.status === 401 && this.token && !SIGN_IN_PATHS.includes(path)) {
-				this.setToken(null);
-			}
-			const message = typeof data === 'object' && data?.message ? data.message : `เกิดข้อผิดพลาด (${response.status})`;
-			throw new ApiError(response.status, message);
-		}
-		return data as T;
+		return response.data;
 	}
 
 	async uploadFile<T>(path: string, file: File, maxSide?: number): Promise<T> {
 		const formData = new FormData();
 		formData.append('file', await prepareImage(file, maxSide));
-		const response = await fetch(`/api${path}`, {
-			method: 'PUT',
-			headers: { ...(this.token && { authorization: `Bearer ${this.token}` }) },
-			body: formData
+		const response = await this.http.put<T>(path, formData);
+		return response.data;
+	}
+
+	async fetchBlob(url: string, signal?: AbortSignal): Promise<Blob> {
+		const isApiPath = url.startsWith('/api/');
+		const response = await this.http.get<Blob>(isApiPath ? url.slice(4) : url, {
+			baseURL: isApiPath ? '/api' : '',
+			responseType: 'blob',
+			signal
 		});
-		const data = response.headers.get('content-type')?.includes('json') ? await response.json() : await response.text();
-		if (!response.ok) {
-			if (response.status === 401 && this.token) {
-				this.setToken(null);
-			}
-			const message = typeof data === 'object' && data?.message ? data.message : `เกิดข้อผิดพลาด (${response.status})`;
-			throw new ApiError(response.status, message);
-		}
-		return data as T;
+		return response.data;
 	}
 }
 

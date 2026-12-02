@@ -10,7 +10,7 @@ export async function prepareImage(file: File, maxSide = 512): Promise<File> {
 		throw new Error('ไฟล์รูปต้องไม่เกิน 15 MB');
 	}
 	const bitmap = await createImageBitmap(file).catch(() => {
-		throw new Error('เปิดไฟล์นี้เป็นรูปภาพไม่ได้ — ลองใช้ไฟล์ JPG, PNG หรือ WebP');
+		throw new Error('เปิดไฟล์นี้เป็นรูปภาพไม่ได้ ลองใช้ไฟล์ JPG, PNG หรือ WebP');
 	});
 	const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
 	const canvas = document.createElement('canvas');

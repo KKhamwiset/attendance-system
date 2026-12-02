@@ -32,6 +32,7 @@
 	},
 	"dependencies": {
 		"@internationalized/date": "^3.12.4",
+		"axios": "^1.21.1",
 		"bits-ui": "^2.22.0"
 	},
 	"overrides": {
