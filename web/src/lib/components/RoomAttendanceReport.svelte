@@ -7,7 +7,7 @@
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
-	import { ChevronLeft, ChevronRight, LoaderCircle, MapPin, Users } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Users } from '@lucide/svelte';
 
 	let {
 		classroomId,
@@ -58,6 +58,13 @@
 			isCurrent = false;
 		};
 	});
+
+	// The server renders each PDF; the browser's own viewer opens it in a new tab. The summary covers the chosen day's month so far.
+	const pdfLinks = $derived([
+		{ label: 'หนังสือรายงาน', href: `/api/public/classrooms/${classroomId}/pdf?date=${selectedDate}` },
+		{ label: 'แบบสำรวจ', href: `/api/public/classrooms/${classroomId}/survey?date=${selectedDate}` },
+		{ label: 'สรุปทั้งเดือน', href: `/api/public/classrooms/${classroomId}/summary?from=${selectedDate.slice(0, 8)}01&to=${selectedDate}` }
+	]);
 
 	const sessionByPeriod = $derived(new Map((report?.sessions ?? []).map((session) => [session.period, session])));
 	const countPresent = (period: number) => {
@@ -120,7 +127,12 @@
 				{formatThaiDate(fromDateKey(selectedDate))}
 				{#if isLoading}<LoaderCircle size={15} class="animate-spin text-ink-faint" />{/if}
 			</p>
-			<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
+			<div class="flex flex-wrap gap-1.5" role="group" aria-label="ดาวน์โหลด PDF">
+				{#each pdfLinks as link (link.label)}
+					<a href={link.href} target="_blank" rel="noopener" class="btn-ghost px-3 text-[14px]"><FileDown size={15} />{link.label}</a>
+				{/each}
+			</div>
+			<p class="w-full text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 		</div>
 
 		<section class="card overflow-hidden">

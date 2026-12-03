@@ -9,7 +9,7 @@
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
-	import { ArrowLeft, DoorOpen, LoaderCircle } from '@lucide/svelte';
+	import { ArrowLeft, DoorOpen, FileDown, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const RANGE_PRESETS = [
@@ -26,9 +26,11 @@
 	let isLoading = $state(true);
 	let errorMessage = $state('');
 
+	const range = $derived(fromDate <= toDate ? { from: fromDate, to: toDate } : { from: toDate, to: fromDate });
+
 	$effect(() => {
 		const studentId = page.params.id!;
-		const [rangeStart, rangeEnd] = fromDate <= toDate ? [fromDate, toDate] : [toDate, fromDate];
+		const { from: rangeStart, to: rangeEnd } = range;
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
@@ -129,7 +131,14 @@
 			</span>
 			{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 		</div>
-		<p class="text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
+		<!-- the server renders the PDF; the browser's own viewer opens it in a new tab -->
+		<a
+			href="/api/public/students/{page.params.id}/pdf?from={range.from}&to={range.to}"
+			target="_blank"
+			rel="noopener"
+			class="btn-ghost px-3.5 text-[14px]"><FileDown size={16} />PDF</a
+		>
+		<p class="w-full text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 	</div>
 
 	<section class="card overflow-hidden">
