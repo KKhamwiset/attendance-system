@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ClassroomManager from '#lib/components/ClassroomManager.svelte';
+	import ClassroomManager from '#lib/components/classroom/ClassroomManager.svelte';
 </script>
 
 <!-- Admin: manage a room's students (the admin layout already restricts this to admins). -->

@@ -6,7 +6,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -29,14 +30,14 @@
 		LoaderCircle
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import TodayHeader from '#lib/components/TodayHeader.svelte';
-	import PageSkeleton, { getSkeletonVariant } from '#lib/components/PageSkeleton.svelte';
-	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
-	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
-	import Modal from '#lib/components/Modal.svelte';
-	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
-	import ToastStack from '#lib/components/ToastStack.svelte';
-	import UserAvatar from '#lib/components/UserAvatar.svelte';
+	import TodayHeader from './TodayHeader.svelte';
+	import PageSkeleton, { getSkeletonVariant } from '#lib/components/ui/PageSkeleton.svelte';
+	import ChangePinModal from '#lib/components/auth/ChangePinModal.svelte';
+	import ChangePasswordModal from '#lib/components/auth/ChangePasswordModal.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
+	import ToastStack from './ToastStack.svelte';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 
 	let { children }: LayoutProps = $props();
 	let isMobileNavOpen = $state(false);
@@ -61,7 +62,7 @@
 							href: '/teacher/classes',
 							label: 'ห้องที่รับผิดชอบ',
 							icon: Users,
-							count: rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
+							count: classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
 						},
 						reportItem
 					]
@@ -74,12 +75,12 @@
 				{
 					title: 'คนและห้องเรียน',
 					items: [
-						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: rosterStore.classrooms.length },
+						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: classroomStore.classrooms.length },
 						{
 							href: '/admin/teachers',
 							label: 'ครู',
 							icon: GraduationCap,
-							alertCount: rosterStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
+							alertCount: teacherStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
 						}
 					]
 				},
@@ -204,7 +205,7 @@
 	<div class="frame"><div class="sheet flex overflow-clip">
 		<!-- Rail: part of the white sheet, black rule on its edge, pink pill for the current place -->
 		<aside
-			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform lg:sticky lg:top-4 lg:z-auto lg:h-[calc(100dvh-2rem)] lg:translate-x-0 lg:rounded-l-2xl lg:border-r lg:border-ink {isMobileNavOpen
+			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform motion-reduce:transition-none lg:sticky lg:top-4 lg:z-auto lg:h-[calc(100dvh-2rem)] lg:translate-x-0 lg:rounded-l-2xl lg:border-r lg:border-ink {isMobileNavOpen
 				? 'translate-x-0 shadow-2xl'
 				: '-translate-x-full'}"
 		>
@@ -216,7 +217,7 @@
 					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
 					<div>
 						<button
-							class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium tracking-wide text-rail-muted hover:text-rail-text"
+							class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium tracking-wide text-rail-muted hover:text-rail-text"
 							aria-expanded={!isCollapsed}
 							onclick={() => toggleGroup(navGroup.title)}
 						>
@@ -282,7 +283,7 @@
 						</a>
 						<button
 							onclick={() => (isLogoutModalOpen = true)}
-							class="flex size-10 shrink-0 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-rail-text"
+							class="flex size-11 shrink-0 items-center justify-center rounded-lg text-rail-muted hover:bg-rail-hover hover:text-rail-text"
 							aria-label="ออกจากระบบ"
 							title="ออกจากระบบ"
 						>

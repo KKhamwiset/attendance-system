@@ -1,26 +1,27 @@
 <script lang="ts">
 	import type { Teacher } from '#lib/types.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Modal from '#lib/components/Modal.svelte';
-	import UserAvatar from '#lib/components/UserAvatar.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock } from '@lucide/svelte';
 
 	// numeric so ม.1/2 comes before ม.1/10
 	const compareRoomNames = (first: string, second: string) => first.localeCompare(second, 'th', { numeric: true });
 	const getHomeroomsOf = (teacherId: string) =>
-		rosterStore.classrooms
+		classroomStore.classrooms
 			.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId))
 			.sort((first, second) => compareRoomNames(first.name, second.name));
 	// by first homeroom (ม.1/1, ม.1/2, …); teachers with no homeroom go last; ties by name
 	const sortedTeachers = $derived.by(() => {
 		const firstRoomByTeacher = new Map(
-			rosterStore.teachers.map((teacher) => [teacher.id, getHomeroomsOf(teacher.id)[0]?.name])
+			teacherStore.teachers.map((teacher) => [teacher.id, getHomeroomsOf(teacher.id)[0]?.name])
 		);
-		return [...rosterStore.teachers].sort((first, second) => {
+		return [...teacherStore.teachers].sort((first, second) => {
 			const firstRoom = firstRoomByTeacher.get(first.id);
 			const secondRoom = firstRoomByTeacher.get(second.id);
 			const byRoom = firstRoom && secondRoom ? compareRoomNames(firstRoom, secondRoom) : Number(!firstRoom) - Number(!secondRoom);
@@ -36,7 +37,7 @@
 	let selectedHomeroomIds = $state<string[]>([]);
 	let avatarFileInput = $state<HTMLInputElement>();
 	let isUpdatingAvatar = $state(false);
-	const editingTeacherRecord = $derived(teacherForm.id ? rosterStore.getTeacher(teacherForm.id) : undefined);
+	const editingTeacherRecord = $derived(teacherForm.id ? teacherStore.getById(teacherForm.id) : undefined);
 
 	async function handleTeacherAvatarChange(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
@@ -47,7 +48,7 @@
 		}
 		isUpdatingAvatar = true;
 		try {
-			await toastStore.runAction(() => rosterStore.uploadTeacherAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
+			await toastStore.runAction(() => teacherStore.uploadAvatar(teacherId, file), 'อัปโหลดรูปโปรไฟล์ครูแล้ว');
 		} finally {
 			isUpdatingAvatar = false;
 			input.value = '';
@@ -61,7 +62,7 @@
 		}
 		isUpdatingAvatar = true;
 		try {
-			await toastStore.runAction(() => rosterStore.removeTeacherAvatar(teacherId), 'ลบรูปโปรไฟล์ครูแล้ว');
+			await toastStore.runAction(() => teacherStore.removeAvatar(teacherId), 'ลบรูปโปรไฟล์ครูแล้ว');
 		} finally {
 			isUpdatingAvatar = false;
 		}
@@ -90,7 +91,7 @@
 		const teacher = { ...teacherForm, name: teacherForm.name.trim() };
 		const homeroomIds = $state.snapshot(selectedHomeroomIds);
 		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
-		if (await toastStore.runAction(() => rosterStore.upsertTeacher(teacher, homeroomIds), successMessage)) {
+		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds), successMessage)) {
 			isTeacherModalOpen = false;
 		}
 	}
@@ -112,7 +113,7 @@
 		if (!isValidPin(newPin)) {
 			return toastStore.show(`PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
 		}
-		if (await toastStore.runAction(() => rosterStore.setTeacherPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
+		if (await toastStore.runAction(() => teacherStore.setPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
 			isPinModalOpen = false;
 			newPin = '';
 		}
@@ -123,7 +124,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteTeacher() {
 		const teacher = teacherToDelete;
-		if (teacher && (await toastStore.runAction(() => rosterStore.deleteTeacher(teacher.id), 'ลบครูแล้ว', 'กำลังลบข้อมูลครู...'))) {
+		if (teacher && (await toastStore.runAction(() => teacherStore.delete(teacher.id), 'ลบครูแล้ว', 'กำลังลบข้อมูลครู...'))) {
 			isDeleteModalOpen = false;
 		}
 	}
@@ -135,7 +136,7 @@
 	{/snippet}
 </PageHeader>
 
-{#snippet pinStatus(teacher: (typeof rosterStore.teachers)[number])}
+{#snippet pinStatus(teacher: Teacher)}
 	{#if !teacher.hasPin}
 		<span class="chip">
 			<CircleAlert size={13} class="shrink-0 text-late" />ยังไม่มี PIN
@@ -270,7 +271,7 @@
 		<div>
 			<p class="label">ครูประจำชั้นห้อง</p>
 			<div class="flex flex-wrap gap-2">
-				{#each rosterStore.classrooms as classroom}
+				{#each classroomStore.classrooms as classroom}
 					{@const isSelected = selectedHomeroomIds.includes(classroom.id)}
 					<button
 						type="button"

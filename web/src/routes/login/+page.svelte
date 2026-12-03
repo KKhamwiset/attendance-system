@@ -1,14 +1,14 @@
 <script lang="ts">
-	import LoginBackdrop from '#lib/components/LoginBackdrop.svelte';
+	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import { goto } from '$app/navigation';
 	import type { Teacher } from '#lib/types.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
-	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
-	import UserAvatar from '#lib/components/UserAvatar.svelte';
+	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { ArrowLeft, LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name is preselected next time.
@@ -25,12 +25,12 @@
 	let errorMessage = $state('');
 
 	// ----- teacher: name + PIN -----
-	let selectedTeacher = $state<Teacher | undefined>(rosterStore.getTeacher(lastTeacherId));
+	let selectedTeacher = $state<Teacher | undefined>(teacherStore.getById(lastTeacherId));
 	let nameSearch = $state('');
 	let pin = $state('');
 	let pinInput = $state<HTMLInputElement>();
 	const matchingTeachers = $derived(
-		rosterStore.teachers.filter((teacher) => !nameSearch.trim() || teacher.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 8)
+		teacherStore.teachers.filter((teacher) => !nameSearch.trim() || teacher.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 8)
 	);
 
 	function selectTeacher(teacher: Teacher) {

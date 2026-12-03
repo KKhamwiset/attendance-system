@@ -29,12 +29,12 @@
 			</p>
 			<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
 				<li>ห้องหรือครูที่ปรึกษาที่ยังไม่มีในระบบ = สร้างใหม่ให้อัตโนมัติ (ครูใหม่ยังไม่มี PIN)</li>
-				<li>คอลัมน์ในตาราง: ลำดับ/เลขที่, <b>เลขประจำตัว</b>, คำนำหน้า, <b>ชื่อ-สกุล</b></li>
+				<li>คอลัมน์ในตาราง: ลำดับ/เลขที่, <b class="font-semibold">เลขประจำตัว</b>, คำนำหน้า, <b class="font-semibold">ชื่อ-สกุล</b></li>
 				<li>รหัสนักเรียนที่มีอยู่แล้ว = อัปเดตข้อมูล (ย้ายห้องได้)</li>
 			</ul>
 		{:else if importKind === 'periods'}
 			<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">
-				คอลัมน์: <b>คาบ</b>, <b>เวลาเริ่ม</b>, <b>เวลาสิ้นสุด</b> (เช่น 08:30)
+				คอลัมน์: <b class="font-semibold">คาบ</b>, <b class="font-semibold">เวลาเริ่ม</b>, <b class="font-semibold">เวลาสิ้นสุด</b> (เช่น 08:30)
 			</p>
 			<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
 				<li>คาบที่มีอยู่แล้ว = แก้เวลา · คาบใหม่ = เพิ่ม</li>
@@ -43,7 +43,7 @@
 			</ul>
 		{:else}
 			<p class="mt-2 text-[15px] leading-relaxed text-ink-soft">
-				คอลัมน์: ระดับชั้น (ม.1–ม.6), <b>รหัสวิชา</b>, <b>ชื่อวิชา</b>
+				คอลัมน์: ระดับชั้น (ม.1–ม.6), <b class="font-semibold">รหัสวิชา</b>, <b class="font-semibold">ชื่อวิชา</b>
 			</p>
 			<ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] text-ink-faint">
 				<li>รหัสวิชาที่มีแล้วในชั้นเดียวกัน = อัปเดตชื่อวิชา</li>

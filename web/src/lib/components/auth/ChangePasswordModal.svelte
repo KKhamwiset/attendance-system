@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import Modal from './Modal.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 

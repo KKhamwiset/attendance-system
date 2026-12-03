@@ -1,9 +1,9 @@
 <script lang="ts">
-	import LoginBackdrop from '#lib/components/LoginBackdrop.svelte';
+	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import type { LayoutProps } from './$types';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
 	import { LoaderCircle, ArrowLeft } from '@lucide/svelte';
 
 	let { children }: LayoutProps = $props();

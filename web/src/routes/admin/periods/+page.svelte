@@ -3,8 +3,8 @@
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { HOMEROOM_PERIOD, formatPeriodLabel, formatPeriodShortLabel, isHomeroomPeriod } from '#lib/utils/attendance.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Modal from '#lib/components/Modal.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
 	import { Plus, Pencil, Trash2, Clock, FileSpreadsheet } from '@lucide/svelte';
 
 	const toMinutes = (time: string) => {

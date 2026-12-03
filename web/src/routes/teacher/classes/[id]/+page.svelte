@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import ClassroomManager from '#lib/components/ClassroomManager.svelte';
-	import Forbidden from '#lib/components/Forbidden.svelte';
+	import ClassroomManager from '#lib/components/classroom/ClassroomManager.svelte';
+	import Forbidden from '#lib/components/ui/Forbidden.svelte';
 </script>
 
 {#if authStore.canManageClassroom(page.params.id!)}

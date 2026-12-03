@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Forbidden from '#lib/components/Forbidden.svelte';
-	import UserAvatar from '#lib/components/UserAvatar.svelte';
-	import Modal from '#lib/components/Modal.svelte';
-	import ChangePinModal from '#lib/components/ChangePinModal.svelte';
-	import ChangePasswordModal from '#lib/components/ChangePasswordModal.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Forbidden from '#lib/components/ui/Forbidden.svelte';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import ChangePinModal from '#lib/components/auth/ChangePinModal.svelte';
+	import ChangePasswordModal from '#lib/components/auth/ChangePasswordModal.svelte';
 	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon } from '@lucide/svelte';
 
 	const activeName = $derived(authStore.user?.name ?? '');
@@ -18,7 +18,7 @@
 		if (!teacherId) {
 			return [];
 		}
-		return rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
+		return classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(teacherId));
 	});
 
 	// ----- name form -----

@@ -1,17 +1,17 @@
 <script lang="ts">
 	import type { Subject } from '#lib/types.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Modal from '#lib/components/Modal.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
 	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
 
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	// Start on the first grade that has rooms, so the admin lands on a list that's in use.
-	let selectedGrade = $state(GRADES.find((grade) => rosterStore.classrooms.some((classroom) => classroom.grade === grade)) ?? 1);
+	let selectedGrade = $state(GRADES.find((grade) => classroomStore.classrooms.some((classroom) => classroom.grade === grade)) ?? 1);
 	const gradeSubjects = $derived(academicStore.getSubjectsForGrade(selectedGrade));
-	const getRoomNamesInGrade = (grade: number) => rosterStore.classrooms.filter((classroom) => classroom.grade === grade).map((classroom) => classroom.name);
+	const getRoomNamesInGrade = (grade: number) => classroomStore.classrooms.filter((classroom) => classroom.grade === grade).map((classroom) => classroom.name);
 
 	// Add / edit subject
 	let isSubjectModalOpen = $state(false);
@@ -54,10 +54,10 @@
 
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-		<div class="tab-strip" role="tablist" aria-label="ระดับชั้น">
+		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
 			{#each GRADES as grade}
 				{@const isSelected = selectedGrade === grade}
-				<button role="tab" aria-selected={isSelected} onclick={() => (selectedGrade = grade)} class="tab {isSelected ? 'tab-active' : ''}">
+				<button aria-pressed={isSelected} onclick={() => (selectedGrade = grade)} class="tab {isSelected ? 'tab-active' : ''}">
 					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{academicStore.getSubjectsForGrade(grade).length}</span>
 				</button>
 			{/each}

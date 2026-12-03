@@ -91,7 +91,7 @@
 		stroke-width: 2;
 	}
 	.paper {
-		fill: #fff;
+		fill: white;
 		stroke: var(--color-ink);
 		stroke-width: 2;
 		stroke-linejoin: round;
@@ -119,12 +119,12 @@
 		stroke-width: 2;
 	}
 	.hill-far {
-		fill: #f9d4de;
+		fill: var(--color-mark-100);
 		stroke: var(--color-ink);
 		stroke-width: 2;
 	}
 	.hill {
-		fill: #fdeef3;
+		fill: var(--color-rail-hover);
 		stroke: var(--color-ink);
 		stroke-width: 2;
 	}

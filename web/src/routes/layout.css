@@ -1,9 +1,10 @@
 @import 'tailwindcss';
 
 /*
-  Design system — "operations console" (from the user's pinned CRM reference)
-  Shell: deep-wine sidebar, dusty rose marks the active place and the primary action,
-  warm off-white page, white bordered cards, small gray labels over bold values, green "done" pills.
+  Design system — "blush editorial" (from the user's pinned reference)
+  Shell: a white sheet on a pink frame; the rail is part of the sheet, divided by a 1px ink rule.
+  Pink pills mark the active place and the primary action; ink text and ink rules everywhere else;
+  white bordered cards, small gray labels over bold values, soft status tints with dark status ink.
   Scale: 16px body and 44px controls — the previous 13–14px UI was too small to read.
   Type: Pridi (headings, figures) · Sarabun (UI/body) · JetBrains Mono (times, codes)
 */
@@ -34,6 +35,7 @@
 
 	/* pink — primary action, active place, "now", soft blocks */
 	--color-mark-50: #fdecf1;
+	--color-mark-100: #f9d4de;
 	--color-mark-300: #f7c3d1;
 	--color-mark-400: #e47f96;
 	--color-mark-500: #ec9aad;
@@ -66,6 +68,12 @@
 	--color-ink: #141414;
 	--color-ink-soft: #474747;
 	--color-ink-faint: #666666;
+
+	/* depth: ink-tinted, offset and soft — popovers, toasts, the search field */
+	--shadow-field: 0 2px 8px rgb(20 20 20 / 0.06);
+	--shadow-leaf: 0 1px 2px rgb(20 20 20 / 0.08);
+	--shadow-pop: 0 18px 40px -12px rgb(20 20 20 / 0.24);
+	--shadow-toast: 0 12px 28px -10px rgb(20 20 20 / 0.18), 0 2px 6px -2px rgb(20 20 20 / 0.08);
 }
 
 @layer base {
@@ -107,14 +115,6 @@
 		border-radius: 999px;
 		border: 2px solid transparent;
 		background-clip: padding-box;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		*,
-		*::before,
-		*::after {
-			animation-duration: 0.01ms !important;
-			transition-duration: 0.01ms !important;
-		}
 	}
 }
 
@@ -269,9 +269,28 @@
 		stroke-dasharray: 0 999;
 	}
 }
+/* Reduced motion: nothing travels, rises, draws or sweeps, but state still changes visibly — entrances become a plain
+   fade, chart marks appear at full size, and the toast countdown keeps draining (it is a timer, not decoration). */
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
+	.reveal,
+	.toast-card,
+	.lift {
+		animation-name: fade-in;
+	}
+	.bar-rise,
+	.ring-draw {
+		animation: none;
+	}
 	.skeleton::after {
 		display: none;
+	}
+	html {
+		scroll-behavior: auto;
 	}
 }
 

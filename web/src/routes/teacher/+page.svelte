@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { formatPeriodLabel, formatPeriodShortLabel, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { formatThaiDate, TODAY } from '#lib/utils/date.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { MapPin, Users } from '@lucide/svelte';
 
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
-	const sortedClassrooms = $derived([...rosterStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
-	const isHomeroom = (classroomId: string) => !!rosterStore.getClassroom(classroomId)?.homeroomTeacherIds.includes(authStore.currentTeacherId);
+	const sortedClassrooms = $derived([...classroomStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
+	const isHomeroom = (classroomId: string) => !!classroomStore.getById(classroomId)?.homeroomTeacherIds.includes(authStore.currentTeacherId);
 	const currentPeriodText =
 		currentPeriodNumber !== undefined
 			? `ตอนนี้${formatPeriodLabel(currentPeriodNumber)} (${academicStore.getPeriod(currentPeriodNumber).start}–${academicStore.getPeriod(currentPeriodNumber).end})`
@@ -31,7 +32,7 @@
 					</h2>
 					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
-						<span class="flex items-center gap-1"><Users size={13} />{rosterStore.getStudentsInClassroom(classroom.id).length} คน</span>
+						<span class="flex items-center gap-1"><Users size={13} />{studentStore.getByClassroom(classroom.id).length} คน</span>
 					</p>
 				</div>
 				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{academicStore.periods.length}</span>

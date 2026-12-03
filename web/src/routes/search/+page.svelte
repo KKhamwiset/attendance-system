@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
+	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import type { PublicSearchResult } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
-	import AttendanceSummary from '#lib/components/AttendanceSummary.svelte';
-	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
+	import AttendanceSummary from './AttendanceSummary.svelte';
+	import CheckStatusBoard from '#lib/components/report/CheckStatusBoard.svelte';
 	import { Search, X, LoaderCircle, UserRound, DoorOpen, ChevronRight } from '@lucide/svelte';
 
 	// Read ?q from the address bar: when coming back with the Back button, `page.url` can still be the previous page's URL.
@@ -13,6 +14,7 @@
 	let searchResult = $state<PublicSearchResult | null>(null);
 	let isSearching = $state(false);
 	let searchError = $state('');
+	let scope = $state('all');
 
 	// Search as you type (debounced); the text is kept in the URL so "Back" from a report returns to the results.
 	$effect(() => {
@@ -36,6 +38,14 @@
 		return () => clearTimeout(timer);
 	});
 
+	// Ready to type on a desk machine; on a phone the keyboard would cover the overview, so wait for a tap there.
+	let searchInput = $state<HTMLInputElement | null>(null);
+	onMount(() => {
+		if (window.matchMedia('(pointer: fine)').matches) {
+			searchInput?.focus();
+		}
+	});
+
 	const hasNoResults = $derived(!!searchResult && !searchResult.students.length && !searchResult.classrooms.length);
 </script>
 
@@ -47,13 +57,13 @@
 
 	<div class="relative mt-8">
 		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
-		<!-- svelte-ignore a11y_autofocus -->
 		<input
-			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-[0_2px_8px_rgba(41,28,70,0.08)]"
+			bind:this={searchInput}
+			enterkeyhint="search"
+			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-field"
 			placeholder="เช่น สมชาย, 66001, ม.4/1"
 			aria-label="ค้นหานักเรียนหรือห้องเรียน"
 			bind:value={searchText}
-			autofocus
 		/>
 		{#if isSearching}
 			<LoaderCircle size={18} class="absolute top-1/2 right-4 -translate-y-1/2 animate-spin text-ink-faint" />
@@ -117,7 +127,7 @@
 
 {#if !searchResult}
 	<div class="space-y-8 pb-10">
-		<AttendanceSummary />
-		<CheckStatusBoard />
+		<AttendanceSummary bind:scope />
+		<CheckStatusBoard bind:scope />
 	</div>
 {/if}

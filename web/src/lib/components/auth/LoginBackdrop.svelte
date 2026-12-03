@@ -121,7 +121,7 @@
 		stroke-linejoin: round;
 	}
 	.paper {
-		fill: #fff;
+		fill: white;
 		stroke: var(--color-ink);
 		stroke-width: 2;
 		stroke-linejoin: round;

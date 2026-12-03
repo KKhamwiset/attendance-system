@@ -2,7 +2,7 @@
 	// Whole-school / per-grade / per-room attendance summary over a date range, with a daily chart (public).
 	import type { PublicOverview, Status } from "#lib/types.js";
 	import { apiClient } from "#lib/stores/api.svelte.js";
-	import { rosterStore } from "#lib/stores/roster.svelte.js";
+	import { classroomStore } from "#lib/stores/classrooms.svelte.js";
 	import {
 		addDaysToDateKey,
 		formatShortThaiDate,
@@ -10,9 +10,9 @@
 		TODAY_KEY,
 	} from "#lib/utils/date.js";
 	import { STATUS, getAttendanceRate } from "#lib/utils/attendance.js";
-	import StatusDonut from "#lib/components/StatusDonut.svelte";
-	import PageSkeleton from "#lib/components/PageSkeleton.svelte";
-	import RoomAttendanceReport from "#lib/components/RoomAttendanceReport.svelte";
+	import StatusDonut from "./StatusDonut.svelte";
+	import PageSkeleton from "#lib/components/ui/PageSkeleton.svelte";
+	import RoomAttendanceReport from "#lib/components/report/RoomAttendanceReport.svelte";
 	import { ChevronRight, LoaderCircle } from "@lucide/svelte";
 
 	const STATUS_ORDER: Status[] = ["present", "late", "absent", "leave"];
@@ -26,7 +26,7 @@
 	const WEEKLY_FROM_DAYS = 90;
 
 	/** 'all', 'grade:4' or a classroom id. */
-	let scope = $state("all");
+	let { scope = $bindable("all") }: { scope?: string } = $props();
 	/** The range picked, and the range the shown data was loaded for (they differ while a new range loads). */
 	let rangeDays = $state<number>(7);
 	let shownDays = $state<number>(7);
@@ -75,13 +75,13 @@
 	const grades = $derived(
 		[
 			...new Set(
-				rosterStore.classrooms.map((classroom) => classroom.grade),
+				classroomStore.classrooms.map((classroom) => classroom.grade),
 			),
 		].sort(),
 	);
 	const classroomById = $derived(
 		new Map(
-			rosterStore.classrooms.map((classroom) => [
+			classroomStore.classrooms.map((classroom) => [
 				classroom.id,
 				classroom,
 			]),
@@ -196,7 +196,7 @@
 				counts: Record<Status, number>;
 			}
 		>();
-		const classrooms = rosterStore.classrooms
+		const classrooms = classroomStore.classrooms
 			.filter((classroom) => isInScope(classroom.id))
 			.sort(
 				(first, second) =>
@@ -271,7 +271,7 @@
 				</optgroup>
 				{#each grades as grade}
 					<optgroup label="ห้อง ม.{grade}">
-						{#each rosterStore.classrooms
+						{#each classroomStore.classrooms
 							.filter((classroom) => classroom.grade === grade)
 							.sort( (first, second) => first.name.localeCompare(second.name, "th") ) as classroom (classroom.id)}
 							<option value={classroom.id}>
@@ -281,11 +281,10 @@
 					</optgroup>
 				{/each}
 			</select>
-			<div class="tab-strip" role="tablist" aria-label="ช่วงเวลา">
+			<div class="tab-strip" role="group" aria-label="ช่วงเวลา">
 				{#each RANGE_OPTIONS as option}
 					<button
-						role="tab"
-						aria-selected={rangeDays === option.days}
+						aria-pressed={rangeDays === option.days}
 						class="tab {rangeDays === option.days
 							? 'tab-active'
 							: ''}"
@@ -382,10 +381,7 @@
 								></div>
 								<div
 									class="flex h-56 items-end gap-[3px] border-b border-line-strong"
-									role="img"
-									aria-label="กราฟจำนวนการเช็คชื่อ{isWeekly
-										? 'รายสัปดาห์'
-										: 'รายวัน'} แยกตามสถานะ"
+									aria-hidden="true"
 								>
 									{#each chartDays as day, dayIndex (day.date)}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -489,6 +485,37 @@
 								{/if}
 							</div>
 						</div>
+						<!-- the bars' numbers as a table: for screen readers, and for phones where there is no hover card -->
+						<details class="group/numbers mt-3 border-t border-line pt-2">
+							<summary
+								class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-[14px] font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden"
+							>
+								<ChevronRight size={16} class="transition-transform group-open/numbers:rotate-90" />ดูตัวเลข{isWeekly ? "รายสัปดาห์" : "รายวัน"}
+							</summary>
+							<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-line">
+								<table class="w-full text-[14px]">
+									<caption class="sr-only">จำนวนการเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"} แยกตามสถานะ</caption>
+									<thead class="sticky top-0">
+										<tr>
+											<th scope="col" class="th bg-page py-2">{isWeekly ? "สัปดาห์" : "วันที่"}</th>
+											{#each STATUS_ORDER as status}<th scope="col" class="th bg-page py-2 text-right">{STATUS[status].label}</th>{/each}
+											<th scope="col" class="th bg-page py-2 text-right">อัตรามาเรียน</th>
+										</tr>
+									</thead>
+									<tbody class="divide-y divide-line">
+										{#each chartDays as day (day.date)}
+											<tr>
+												<th scope="row" class="px-4 py-2 text-left font-medium whitespace-nowrap text-ink max-sm:px-3">
+													{isWeekly ? `สัปดาห์ ${formatShortThaiDate(day.date)}` : formatShortThaiDate(day.date)}
+												</th>
+												{#each STATUS_ORDER as status}<td class="px-4 py-2 text-right text-ink-soft tabular-nums max-sm:px-3">{day.counts[status].toLocaleString("th-TH")}</td>{/each}
+												<td class="px-4 py-2 text-right font-medium text-ink tabular-nums max-sm:px-3">{day.total ? `${getAttendanceRate(day.counts)}%` : "–"}</td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</details>
 					</div>
 				{/if}
 			</div>

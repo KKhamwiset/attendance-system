@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import Modal from '#lib/components/Modal.svelte';
-	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
 	import { School, Upload, Trash2, LoaderCircle, Save, Image as ImageIcon, ExternalLink } from '@lucide/svelte';
 
 

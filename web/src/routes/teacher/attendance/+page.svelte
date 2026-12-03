@@ -2,7 +2,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import type { Status } from '#lib/types.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -15,8 +16,8 @@
 		isHomeroomPeriod
 	} from '#lib/utils/attendance.js';
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import StatusBar from '#lib/components/StatusBar.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import StatusBar from '#lib/components/ui/StatusBar.svelte';
 	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2 } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
@@ -30,8 +31,8 @@
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
 
 	const classroomId = $derived(page.url.searchParams.get('room') ?? '');
-	const classroom = $derived(rosterStore.getClassroom(classroomId));
-	const roster = $derived(classroom ? rosterStore.getStudentsInClassroom(classroom.id) : []);
+	const classroom = $derived(classroomStore.getById(classroomId));
+	const roster = $derived(classroom ? studentStore.getByClassroom(classroom.id) : []);
 
 	// Default period (no ?period): the one running now, else the first not yet checked. Picked once so saving doesn't jump.
 	const defaultPeriodNumber = (() => {
@@ -209,19 +210,19 @@
 								<span class="mono block text-[12px] {isHighlighted ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
 								{#if isChecked}<span
 										class="absolute top-1 right-1 size-1.5 rounded-full {isHighlighted ? 'bg-white' : 'bg-present'}"
-										aria-label="เช็คแล้ว"
-									></span>{/if}
+										aria-hidden="true"
+									></span><span class="sr-only">เช็คแล้ว</span>{/if}
 								{#if period.number === currentPeriodNumber}<span
 										class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-mark-400"
-										aria-label="คาบปัจจุบัน"
-									></span>{/if}
+										aria-hidden="true"
+									></span><span class="sr-only">คาบปัจจุบัน</span>{/if}
 							</button>
 						{/each}
 					</div>
 					{#if nextPeriod}
 						<div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 							<label
-								class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[14px] transition-colors {isDoublePeriod
+								class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[14px] transition-colors {isDoublePeriod
 									? 'border-ink bg-mark-50 font-medium text-ink'
 									: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
 							>
@@ -265,7 +266,7 @@
 								{#each suggestedSubjects as subject (subject.id)}
 									<button
 										type="button"
-										class="rounded-md border border-line bg-white px-2.5 py-1 text-left text-[14px] text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
+										class="min-h-10 rounded-md border border-line bg-white px-3 py-1.5 text-left text-[14px] max-sm:min-h-11 text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
 										onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-ink">{subject.code}</span> {subject.name}</button
 									>
 								{/each}

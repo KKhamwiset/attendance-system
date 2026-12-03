@@ -3,12 +3,15 @@
 	import type { PublicOverview } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { formatPeriodLabel, formatSessionSubject, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { addDaysToDateKey, formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
-	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import DatePicker from '#lib/components/DatePicker.svelte';
+	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import { ChevronLeft, ChevronRight, CircleAlert, LoaderCircle } from '@lucide/svelte';
+
+	/** 'all', 'grade:4' or a classroom id. Bindable so AttendanceSummary and this board stay in sync. */
+	let { scope = $bindable('all') }: { scope?: string } = $props();
 
 	let boardDate = $state(TODAY_KEY);
 	let overview = $state<PublicOverview | null>(null);
@@ -65,11 +68,34 @@
 	/** Periods that are past due but not checked, per room. */
 	const getOverdueCount = (classroomId: string) =>
 		duePeriodNumbers.filter((number) => number !== currentPeriodNumber && !sessionsByRoom.get(classroomId)?.has(number)).length;
+	const availableGrades = $derived(
+		[...new Set(classroomStore.classrooms.map((classroom) => classroom.grade))].sort((first, second) => first - second)
+	);
+	const visibleClassrooms = $derived.by(() => {
+		if (scope === 'all') {
+			return classroomStore.classrooms;
+		}
+		if (scope.startsWith('grade:')) {
+			const grade = Number(scope.slice(6));
+			return classroomStore.classrooms.filter((classroom) => classroom.grade === grade);
+		}
+		return classroomStore.classrooms.filter((classroom) => classroom.id === scope);
+	});
+	const scopeLabel = $derived.by(() => {
+		if (scope === 'all') {
+			return '';
+		}
+		if (scope.startsWith('grade:')) {
+			return `ม.${scope.slice(6)}`;
+		}
+		const roomName = classroomStore.getById(scope)?.name;
+		return roomName ? `ห้อง ${roomName}` : '';
+	});
 	const roomSummary = $derived.by(() => {
 		let complete = 0;
 		let partial = 0;
 		let none = 0;
-		for (const classroom of rosterStore.classrooms) {
+		for (const classroom of visibleClassrooms) {
 			const checkedCount = sessionsByRoom.get(classroom.id)?.size ?? 0;
 			if (!checkedCount) {
 				none++;
@@ -83,7 +109,7 @@
 	});
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	const getClassroomsInGrade = (grade: number) =>
-		rosterStore.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
+		visibleClassrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th'));
 
 	type CheckedSession = PublicOverview['checkedOnDate'][number];
 	type PeriodSpanCell = {
@@ -150,13 +176,40 @@
 <section class="card reveal overflow-hidden" aria-labelledby="board-title">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 		<div>
-			<h2 id="board-title" class="text-[20px] font-semibold">สถานะการเช็คชื่อรายห้อง</h2>
+			<h2 id="board-title" class="text-[20px] font-semibold">
+				สถานะการเช็คชื่อรายห้อง{#if scopeLabel} · {scopeLabel}{/if}
+			</h2>
 			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · กดชื่อห้องเพื่อดูรายงานห้อง</p>
 		</div>
-		<div class="flex items-center gap-1">
-			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
-			<DatePicker bind:value={boardDate} label="วันที่" />
-			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(1)} disabled={boardDate >= TODAY_KEY} aria-label="วันถัดไป"><ChevronRight size={18} /></button>
+		<div class="flex flex-wrap items-center gap-2">
+			{#if availableGrades.length > 1}
+				<div class="tab-strip" role="group" aria-label="กรองระดับชั้น">
+					<button
+						type="button"
+						aria-pressed={scope === 'all'}
+						class="tab {scope === 'all' ? 'tab-active' : ''}"
+						onclick={() => (scope = 'all')}
+					>
+						ทั้งหมด
+					</button>
+					{#each availableGrades as grade (grade)}
+						{@const gradeScope = `grade:${grade}`}
+						<button
+							type="button"
+							aria-pressed={scope === gradeScope}
+							class="tab {scope === gradeScope ? 'tab-active' : ''}"
+							onclick={() => (scope = gradeScope)}
+						>
+							ม.{grade}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			<div class="flex items-center gap-1">
+				<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
+				<DatePicker bind:value={boardDate} label="วันที่" />
+				<button class="btn-ghost px-3" onclick={() => moveSchoolDay(1)} disabled={boardDate >= TODAY_KEY} aria-label="วันถัดไป"><ChevronRight size={18} /></button>
+			</div>
 		</div>
 	</div>
 
@@ -190,7 +243,9 @@
 					{#each GRADES as grade}
 						{@const classrooms = getClassroomsInGrade(grade)}
 						{#if classrooms.length}
-							<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
+							{#if scope === 'all'}
+								<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
+							{/if}
 							{#each classrooms as classroom (classroom.id)}
 								<tr class="border-t border-line">
 									<td class="px-4 py-2">

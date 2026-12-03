@@ -1,18 +1,20 @@
 <script lang="ts">
 	import type { Student } from '#lib/types.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { studentStore } from '#lib/stores/students.svelte.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { getFullName } from '#lib/utils/attendance.js';
-	import Modal from './Modal.svelte';
-	import UserAvatar from './UserAvatar.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft, Upload, LoaderCircle } from '@lucide/svelte';
 
 	let { classroomId, backHref }: { classroomId: string; backHref: string } = $props();
 
-	const classroom = $derived(rosterStore.getClassroom(classroomId));
-	const roster = $derived(rosterStore.getStudentsInClassroom(classroomId));
+	const classroom = $derived(classroomStore.getById(classroomId));
+	const roster = $derived(studentStore.getByClassroom(classroomId));
 	let searchText = $state('');
 	const filteredRoster = $derived(
 		roster.filter((student) => !searchText || getFullName(student).includes(searchText) || student.code.includes(searchText))
@@ -34,7 +36,7 @@
 		}
 		isUpdatingStudentAvatar = true;
 		try {
-			await toastStore.runAction(() => rosterStore.uploadStudentAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
+			await toastStore.runAction(() => studentStore.uploadAvatar(studentId, file), 'อัปโหลดรูปนักเรียนแล้ว');
 		} finally {
 			isUpdatingStudentAvatar = false;
 			input.value = '';
@@ -48,7 +50,7 @@
 		}
 		isUpdatingStudentAvatar = true;
 		try {
-			await toastStore.runAction(() => rosterStore.removeStudentAvatar(studentId), 'ลบรูปนักเรียนแล้ว');
+			await toastStore.runAction(() => studentStore.removeAvatar(studentId), 'ลบรูปนักเรียนแล้ว');
 		} finally {
 			isUpdatingStudentAvatar = false;
 		}
@@ -70,7 +72,7 @@
 		}
 		const student = $state.snapshot(studentForm);
 		const successMessage = student.id ? 'แก้ไขข้อมูลนักเรียนแล้ว' : 'เพิ่มนักเรียนแล้ว';
-		if (await toastStore.runAction(() => rosterStore.upsertStudent(student), successMessage)) {
+		if (await toastStore.runAction(() => studentStore.upsert(student), successMessage)) {
 			isStudentModalOpen = false;
 		}
 	}
@@ -80,7 +82,7 @@
 	let isDeleteModalOpen = $state(false);
 	async function confirmDeleteStudent() {
 		const student = studentToDelete;
-		if (student && (await toastStore.runAction(() => rosterStore.deleteStudent(student.id), 'ลบนักเรียนออกจากห้องแล้ว', 'กำลังลบข้อมูลนักเรียน...'))) {
+		if (student && (await toastStore.runAction(() => studentStore.delete(student.id), 'ลบนักเรียนออกจากห้องแล้ว', 'กำลังลบข้อมูลนักเรียน...'))) {
 			isDeleteModalOpen = false;
 		}
 	}
@@ -100,7 +102,7 @@
 			return;
 		}
 		const updatedClassroom = { ...$state.snapshot(classroom), ...classroomForm };
-		if (await toastStore.runAction(() => rosterStore.upsertClassroom(updatedClassroom, authStore.role === 'admin'), 'บันทึกข้อมูลห้องเรียนแล้ว')) {
+		if (await toastStore.runAction(() => classroomStore.upsert(updatedClassroom, authStore.role === 'admin'), 'บันทึกข้อมูลห้องเรียนแล้ว')) {
 			isClassroomModalOpen = false;
 		}
 	}
@@ -121,7 +123,7 @@
 				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"
-						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => rosterStore.getTeacher(teacherId)?.name).join(', ') ||
+						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ') ||
 							'—'}</span
 					>
 				</p>

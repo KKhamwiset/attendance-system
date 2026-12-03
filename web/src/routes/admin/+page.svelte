@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { Status } from '#lib/types.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
+	import { studentStore } from '#lib/stores/students.svelte.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { STATUS, countStatuses, formatPeriodLabel, getAttendanceRate, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import StatusBar from '#lib/components/StatusBar.svelte';
-	import CheckStatusBoard from '#lib/components/CheckStatusBoard.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import StatusBar from '#lib/components/ui/StatusBar.svelte';
+	import CheckStatusBoard from '#lib/components/report/CheckStatusBoard.svelte';
 	import { AlertTriangle, Check, ChevronRight, CircleAlert, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
@@ -18,13 +20,13 @@
 	const todayStatuses = $derived(attendanceStore.sessions.flatMap((session) => Object.values(session.records)));
 	const todayCounts = $derived(countStatuses(todayStatuses));
 	const todayAttendanceRate = $derived(getAttendanceRate(todayCounts));
-	const totalPossibleSessions = $derived(rosterStore.classrooms.length * academicStore.periods.length);
+	const totalPossibleSessions = $derived(classroomStore.classrooms.length * academicStore.periods.length);
 	const checkedRoomIds = $derived(new Set(attendanceStore.sessions.map((session) => session.classroomId)));
 
 	// Attention items for the school office
-	const teachersNeedingPin = $derived(rosterStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked));
-	const roomsWithoutHomeroom = $derived(rosterStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.length === 0));
-	const emptyRooms = $derived(rosterStore.classrooms.filter((classroom) => rosterStore.getStudentsInClassroom(classroom.id).length === 0));
+	const teachersNeedingPin = $derived(teacherStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked));
+	const roomsWithoutHomeroom = $derived(classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.length === 0));
+	const emptyRooms = $derived(classroomStore.classrooms.filter((classroom) => studentStore.getByClassroom(classroom.id).length === 0));
 	const hasAttentionItems = $derived(teachersNeedingPin.length > 0 || roomsWithoutHomeroom.length > 0 || emptyRooms.length > 0);
 
 	// Latest recorded sessions today
@@ -37,7 +39,7 @@
 				const total = Object.keys(session.records).length;
 				return {
 					session,
-					classroom: rosterStore.getClassroom(session.classroomId),
+					classroom: classroomStore.getById(session.classroomId),
 					presentOrLate: counts.present + counts.late,
 					absentCount: counts.absent,
 					total
@@ -125,7 +127,7 @@
 			<h2 class="text-[20px] font-semibold">การเช็คชื่อวันนี้</h2>
 			<p class="mt-1 text-[15px] text-ink-faint">
 				เช็คแล้ว <span class="font-semibold text-ink tabular-nums">{attendanceStore.sessions.length}/{totalPossibleSessions}</span> คาบ · บันทึกแล้ว
-				<span class="font-semibold text-ink tabular-nums">{checkedRoomIds.size}/{rosterStore.classrooms.length}</span> ห้อง
+				<span class="font-semibold text-ink tabular-nums">{checkedRoomIds.size}/{classroomStore.classrooms.length}</span> ห้อง
 			</p>
 		</div>
 		<div class="text-left sm:text-right">

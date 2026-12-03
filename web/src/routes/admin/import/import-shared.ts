@@ -1,4 +1,14 @@
-import type { PeriodImportRow, StudentImportRow, SubjectImportRow } from '#lib/utils/room-excel-import.js';
+import type { Classroom, Student, Teacher } from '#lib/types.js';
+import {
+	normalizeRoomName,
+	parseGrade,
+	parseRoomAndTeacher,
+	parseStudentData,
+	type ExcelFile,
+	type PeriodImportRow,
+	type StudentImportRow,
+	type SubjectImportRow
+} from '#lib/utils/room-excel-import.js';
 import { formatPeriodLabel } from '#lib/utils/attendance.js';
 
 export type ImportKind = 'classrooms' | 'subjects' | 'periods';
@@ -110,6 +120,81 @@ export function normalizeTeacherKey(rawName: string) {
 		}
 	}
 	return normalized.toLowerCase();
+}
+
+/** Parse every sheet of a multi-room Excel workbook and validate cross-sheet duplicates. */
+export function parseClassroomWorkbook(
+	sheets: ExcelFile,
+	existingClassrooms: Classroom[],
+	existingTeachers: Teacher[],
+	existingStudents: Student[]
+): ParsedClassroomSheet[] {
+	const classroomByName = new Map(existingClassrooms.map((classroom) => [normalizeRoomName(classroom.name), classroom]));
+	const seenStudentByCode = new Map<string, string>();
+	const seenRoomNames = new Set<string>();
+	const seenTeacherKeys = new Set(existingTeachers.map((teacher) => normalizeTeacherKey(teacher.name)));
+
+	return sheets.map((item) => {
+		const roomInfo = parseRoomAndTeacher(item.data);
+		const normalizedName = roomInfo.roomName ? normalizeRoomName(roomInfo.roomName) : '';
+		const grade = normalizedName ? parseGrade(normalizedName) : null;
+		const classroom = normalizedName ? classroomByName.get(normalizedName) : undefined;
+		const studentResult = parseStudentData(item.data, existingStudents, classroom?.id);
+
+		const sheetErrors: string[] = [];
+		if (roomInfo.error) {
+			sheetErrors.push(roomInfo.error);
+		}
+		if (!normalizedName) {
+			sheetErrors.push('ไม่พบชื่อห้องในหัวชีต');
+		} else if (grade === null) {
+			sheetErrors.push(`ระบุระดับชั้นจาก "${normalizedName}" ไม่ได้ (ต้องเป็น ม.1–ม.6)`);
+		} else if (seenRoomNames.has(normalizedName)) {
+			sheetErrors.push(`ห้อง "${normalizedName}" ซ้ำกับชีตก่อนหน้า`);
+		} else {
+			seenRoomNames.add(normalizedName);
+		}
+
+		const teachers = roomInfo.teachers.map((teacherName) => {
+			const key = normalizeTeacherKey(teacherName);
+			const isNew = Boolean(key) && !seenTeacherKeys.has(key);
+			if (key) {
+				seenTeacherKeys.add(key);
+			}
+			return { name: teacherName, isNew };
+		});
+
+		const rows: StudentImportRow[] = studentResult.rows.map((row) => {
+			const errors = [...row.errors, ...sheetErrors];
+			if (row.code) {
+				const previousRoom = seenStudentByCode.get(row.code);
+				if (previousRoom) {
+					errors.push(`รหัสซ้ำกับห้อง ${previousRoom}`);
+				} else {
+					seenStudentByCode.set(row.code, normalizedName || item.sheet);
+				}
+			}
+			const isMovingToNewRoom = !classroom && row.status === 'update';
+			const status: StudentImportRow['status'] = errors.length ? 'error' : isMovingToNewRoom ? 'move' : row.status;
+			return {
+				...row,
+				roomName: normalizedName || item.sheet,
+				classroomId: classroom?.id,
+				errors,
+				status
+			};
+		});
+
+		return {
+			sheetName: item.sheet,
+			roomName: normalizedName,
+			grade,
+			classroomId: classroom?.id,
+			teachers,
+			rows,
+			error: sheetErrors[0] ?? studentResult.error
+		};
+	});
 }
 
 export const STATUS_LABEL = {

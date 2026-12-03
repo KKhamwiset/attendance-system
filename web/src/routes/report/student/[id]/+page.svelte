@@ -6,9 +6,9 @@
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { STATUS, STATUS_CELL_CLASS, countStatuses, formatPeriodLabel, formatSessionSubject, getAttendanceRate } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatShortThaiDate } from '#lib/utils/date.js';
-	import StatusBar from '#lib/components/StatusBar.svelte';
-	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import DatePicker from '#lib/components/DatePicker.svelte';
+	import StatusBar from '#lib/components/ui/StatusBar.svelte';
+	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import { ArrowLeft, DoorOpen, FileDown, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];

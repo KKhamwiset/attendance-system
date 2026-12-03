@@ -5,8 +5,8 @@
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { STATUS, STATUS_CELL_CLASS, formatPeriodLabel, getFullName, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
-	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import DatePicker from '#lib/components/DatePicker.svelte';
+	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
+	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import { ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
 
 	let {

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { AuditLogEntry, Status } from '#lib/types.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
+	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { STATUS } from '#lib/utils/attendance.js';
-	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { History, LoaderCircle, ChevronDown, ShieldCheck } from '@lucide/svelte';
 
 	const CATEGORIES: { value: string; label: string }[] = [
@@ -27,7 +27,7 @@
 	let isLoadingMore = $state(false);
 	let errorMessage = $state('');
 
-	const sortedClassrooms = $derived([...rosterStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
+	const sortedClassrooms = $derived([...classroomStore.classrooms].sort((first, second) => first.name.localeCompare(second.name, 'th')));
 
 	// Reload from the newest entry whenever a filter changes.
 	$effect(() => {

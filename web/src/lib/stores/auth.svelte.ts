@@ -1,9 +1,11 @@
-import type { AuthUser, Role, Teacher } from '#lib/types.js';
+import type { AuthUser, Classroom, Role, Teacher } from '#lib/types.js';
 import { apiClient } from './api.svelte.js';
 import { toastStore } from './toast.svelte.js';
 import { avatarStore } from './avatars.svelte.js';
 import { schoolStore } from './school.svelte.js';
-import { rosterStore } from './roster.svelte.js';
+import { teacherStore } from './teachers.svelte.js';
+import { classroomStore } from './classrooms.svelte.js';
+import { studentStore } from './students.svelte.js';
 import { academicStore } from './academic.svelte.js';
 import { attendanceStore } from './attendance.svelte.js';
 
@@ -30,7 +32,7 @@ class AuthStore {
 	}
 
 	get currentTeacher(): Teacher {
-		return rosterStore.getTeacher(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '' };
+		return teacherStore.getById(this.currentTeacherId) ?? { id: '', name: this.user?.name ?? '' };
 	}
 
 	get currentAvatarUrl() {
@@ -41,7 +43,7 @@ class AuthStore {
 		if (this.role === 'admin') {
 			return true;
 		}
-		return this.role === 'teacher' && !!rosterStore.getClassroom(classroomId)?.homeroomTeacherIds.includes(this.currentTeacherId);
+		return this.role === 'teacher' && !!classroomStore.getById(classroomId)?.homeroomTeacherIds.includes(this.currentTeacherId);
 	}
 
 	// ---------- session lifecycle ----------
@@ -58,12 +60,27 @@ class AuthStore {
 		}
 	}
 
+	async refreshDirectory(includeStudents = !!this.user) {
+		const schedule = await apiClient.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule');
+		teacherStore.setAll(schedule.teachers);
+		classroomStore.setAll(schedule.classrooms);
+		if (includeStudents) {
+			await studentStore.load();
+		}
+	}
+
 	async loadAll(activeUser: AuthUser | null = this.user) {
-		await Promise.all([rosterStore.loadPublic(), academicStore.loadPublic(), schoolStore.load()]);
+		const [schedule] = await Promise.all([
+			apiClient.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule'),
+			academicStore.loadPublic(),
+			schoolStore.load()
+		]);
+		teacherStore.setAll(schedule.teachers);
+		classroomStore.setAll(schedule.classrooms);
 		if (activeUser) {
-			await Promise.all([rosterStore.loadPrivate(), attendanceStore.load(), academicStore.loadPrivate()]);
+			await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate()]);
 		} else {
-			rosterStore.clearPrivate();
+			studentStore.clear();
 			attendanceStore.clear();
 			academicStore.clearPrivate();
 		}
@@ -112,7 +129,7 @@ class AuthStore {
 	private syncOwnProfile(updated: AuthUser, bumpAvatar = false) {
 		this.user = updated;
 		if (updated.role === 'TEACHER') {
-			rosterStore.syncTeacherProfile(updated.id, updated.name, updated.hasAvatar);
+			teacherStore.syncProfile(updated.id, updated.name, updated.hasAvatar);
 		}
 		if (bumpAvatar) {
 			avatarStore.bump(updated.role, updated.id);

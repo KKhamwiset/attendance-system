@@ -2,8 +2,8 @@
 	// Landing: two doors on a drawn school morning — attendance for teachers, search and reports for students and parents.
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
-	import SchoolBrand from '#lib/components/SchoolBrand.svelte';
-	import LandingScene from '#lib/components/LandingScene.svelte';
+	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
+	import LandingScene from './LandingScene.svelte';
 	import { ClipboardCheck, GraduationCap, Users, ArrowRight, ChartPie, ShieldCheck } from '@lucide/svelte';
 
 	/** Signed-in staff go straight to their own area; everyone else signs in first. */
