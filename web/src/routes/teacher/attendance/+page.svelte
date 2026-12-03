@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import type { Status } from '#lib/types.js';
@@ -69,6 +70,7 @@
 	let isDoublePeriod = $state(false);
 	let photoFile = $state<File | null>(null);
 	let removeSavedPhoto = $state(false);
+	let isSaving = $state(false);
 
 	// Load the saved session (or default everyone to present) whenever room/period changes.
 	$effect(() => {
@@ -81,8 +83,11 @@
 		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
 		hasUnsavedChanges = false;
 		isDoublePeriod = false;
-		photoFile = null;
-		removeSavedPhoto = false;
+		// Saving updates the session before the photo goes up; keep the photo until saveAttendance is done with it.
+		if (!untrack(() => isSaving)) {
+			photoFile = null;
+			removeSavedPhoto = false;
+		}
 	});
 
 	const statusCounts = $derived.by(() => {
@@ -122,7 +127,6 @@
 		for (const student of roster) statusByStudentId[student.id] = 'present';
 		hasUnsavedChanges = true;
 	}
-	let isSaving = $state(false);
 	async function saveAttendance() {
 		if (!classroom) {
 			return;
@@ -167,6 +171,9 @@
 			isDoublePeriod = false;
 			photoFile = null;
 			removeSavedPhoto = false;
+		} else if (photoFile || removeSavedPhoto) {
+			// the marks may have saved while the photo did not; keep the save button on so it can be retried
+			hasUnsavedChanges = true;
 		}
 		isSaving = false;
 	}
