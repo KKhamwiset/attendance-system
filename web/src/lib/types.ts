@@ -49,6 +49,7 @@ export interface AttendanceSession {
 	subjectCode: string;
 	recordedBy: string | null;
 	updatedAt: string;
+	hasPhoto?: boolean;
 	records: Record<string, Status>;
 }
 

@@ -372,3 +372,48 @@ describe('Room timetables', () => {
 		expect('timetable' in (await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } }))).toBe(false);
 	});
 });
+
+describe('attendance session photo', () => {
+	const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+
+	test('teacher uploads a photo, only signed-in staff can fetch it, public report hides it, and it can be deleted', async () => {
+		const remainingStudents = await prisma.student.findMany({ where: { classroomId }, select: { id: true } });
+		const photoSession = await call('PUT', '/attendance', {
+			token: homeroomToken,
+			body: {
+				classroomId,
+				date: MONDAY,
+				period: 6,
+				subjectCode: 'ค21101',
+				records: Object.fromEntries(remainingStudents.map((student) => [student.id, 'present']))
+			}
+		});
+		expect(photoSession.status).toBe(200);
+		const sessionId = photoSession.data.id as string;
+
+		const form = new FormData();
+		form.append('file', new File([png], 'class.png', { type: 'image/png' }));
+		const uploaded = await call('PUT', `/attendance/${sessionId}/photo`, { token: homeroomToken, form });
+		expect(uploaded.status).toBe(200);
+		expect(uploaded.data.hasPhoto).toBe(true);
+
+		// Unauthenticated request is refused
+		expect((await call('GET', `/attendance/${sessionId}/photo`)).status).toBe(401);
+
+		// Signed-in admin can fetch it
+		const adminPhoto = await call('GET', `/attendance/${sessionId}/photo`, { token: adminToken });
+		expect(adminPhoto.status).toBe(200);
+		expect(adminPhoto.headers.get('content-type')).toBe('image/png');
+
+		// Public classroom report does not expose hasPhoto
+		const publicReport = await call('GET', `/public/classrooms/${classroomId}?date=${MONDAY}`);
+		expect(publicReport.status).toBe(200);
+		expect(publicReport.data.sessions.every((session: Record<string, unknown>) => !('hasPhoto' in session))).toBe(true);
+
+		// Delete photo removes it cleanly
+		const removed = await call('DELETE', `/attendance/${sessionId}/photo`, { token: adminToken });
+		expect(removed.status).toBe(200);
+		expect(removed.data.hasPhoto).toBe(false);
+		expect((await call('GET', `/attendance/${sessionId}/photo`, { token: adminToken })).status).toBe(404);
+	});
+});

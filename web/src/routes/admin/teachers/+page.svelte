@@ -8,7 +8,12 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
-	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search } from '@lucide/svelte';
+
+	const GRADES = [1, 2, 3, 4, 5, 6];
+	type TeacherGradeFilter = 'all' | 'none' | number;
+	let gradeFilter = $state<TeacherGradeFilter>('all');
+	let searchText = $state('');
 
 	// numeric so ม.1/2 comes before ม.1/10
 	const compareRoomNames = (first: string, second: string) => first.localeCompare(second, 'th', { numeric: true });
@@ -28,6 +33,54 @@
 			return byRoom || first.name.localeCompare(second.name, 'th');
 		});
 	});
+	const matchesGradeFilter = (teacher: Teacher, filter: TeacherGradeFilter) => {
+		if (filter === 'all') {
+			return true;
+		}
+		const rooms = getHomeroomsOf(teacher.id);
+		if (filter === 'none') {
+			return rooms.length === 0;
+		}
+		return rooms.some((classroom) => classroom.grade === filter);
+	};
+	const filteredTeachers = $derived.by(() => {
+		const query = searchText.trim().toLowerCase();
+		return sortedTeachers.filter((teacher) => {
+			if (!matchesGradeFilter(teacher, gradeFilter)) {
+				return false;
+			}
+			if (!query) {
+				return true;
+			}
+			const roomText = getHomeroomsOf(teacher.id)
+				.map((classroom) => classroom.name)
+				.join(' ')
+				.toLowerCase();
+			return teacher.name.toLowerCase().includes(query) || roomText.includes(query);
+		});
+	});
+	const teacherGroups = $derived.by(() => {
+		if (gradeFilter !== 'all') {
+			const label = gradeFilter === 'none' ? 'ยังไม่ได้เป็นครูประจำชั้น' : `ม.${gradeFilter}`;
+			return filteredTeachers.length ? [{ key: String(gradeFilter), label, teachers: filteredTeachers }] : [];
+		}
+		const byGrade = new Map<string, { key: string; label: string; teachers: Teacher[] }>();
+		for (const teacher of filteredTeachers) {
+			const primaryGrade = getHomeroomsOf(teacher.id)[0]?.grade ?? null;
+			const key = primaryGrade === null ? 'none' : String(primaryGrade);
+			if (!byGrade.has(key)) {
+				byGrade.set(key, {
+					key,
+					label: primaryGrade === null ? 'ยังไม่ได้เป็นครูประจำชั้น' : `ม.${primaryGrade}`,
+					teachers: []
+				});
+			}
+			byGrade.get(key)!.teachers.push(teacher);
+		}
+		return [...byGrade.values()];
+	});
+	const countForFilter = (filter: TeacherGradeFilter) => sortedTeachers.filter((teacher) => matchesGradeFilter(teacher, filter)).length;
+	const hasUnassignedTeachers = $derived(countForFilter('none') > 0);
 	const keepDigitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
 	const isValidPin = (pin: string) => pin.length === PIN_LENGTH;
 
@@ -159,58 +212,106 @@
 {/snippet}
 
 <div class="card overflow-hidden">
+	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
+		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
+			<button
+				type="button"
+				aria-pressed={gradeFilter === 'all'}
+				onclick={() => (gradeFilter = 'all')}
+				class="tab px-2.5 lg:px-3 {gradeFilter === 'all' ? 'tab-active' : ''}"
+			>
+				ทั้งหมด<span class="count {gradeFilter === 'all' ? 'count-active' : ''}">{sortedTeachers.length}</span>
+			</button>
+			{#each GRADES as grade (grade)}
+				{@const isSelected = gradeFilter === grade}
+				{@const teacherCount = countForFilter(grade)}
+				<button
+					type="button"
+					aria-pressed={isSelected}
+					onclick={() => (gradeFilter = grade)}
+					class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}"
+				>
+					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{teacherCount}</span>
+				</button>
+			{/each}
+			{#if hasUnassignedTeachers}
+				{@const isSelected = gradeFilter === 'none'}
+				<button
+					type="button"
+					aria-pressed={isSelected}
+					onclick={() => (gradeFilter = 'none')}
+					class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}"
+				>
+					ไม่ประจำชั้น<span class="count {isSelected ? 'count-active' : ''}">{countForFilter('none')}</span>
+				</button>
+			{/if}
+		</div>
+		<div class="relative w-full sm:w-56">
+			<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+			<input class="input pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+		</div>
+	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
 			<thead>
 				<tr><th class="th">ครู</th><th class="th max-sm:hidden">PIN</th><th class="th max-sm:hidden">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
 			</thead>
 			<tbody class="divide-y divide-line">
-				{#each sortedTeachers as teacher (teacher.id)}
-					<tr class="hover:bg-page/70">
-						<td class="td">
-							<div class="flex items-center gap-3">
-								<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
-								<div class="min-w-0">
-									<span class="font-medium text-ink">{teacher.name}</span>
-									<!-- on phones the PIN and homeroom columns fold in under the name -->
-									<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
-								</div>
-							</div>
-						</td>
-						<td class="td max-sm:hidden">{@render pinStatus(teacher)}</td>
-						<td class="td max-sm:hidden">{@render homerooms(teacher.id)}</td>
-						<td class="td">
-							<div class="flex justify-end gap-1.5">
-								<button
-									type="button"
-									class="btn-row"
-									onclick={() => openSetPin(teacher)}
-									aria-label="ตั้ง PIN ของครู {teacher.name}"
-								>
-									<KeyRound size={15} /><span class="row-label">ตั้ง PIN</span>
-								</button>
-								<button
-									type="button"
-									class="btn-row"
-									onclick={() => openEditTeacher(teacher)}
-									aria-label="แก้ไขข้อมูลครู {teacher.name}"
-								>
-									<Pencil size={15} /><span class="row-label">แก้ไข</span>
-								</button>
-								<button
-									type="button"
-									class="btn-row-danger"
-									aria-label="ลบครู {teacher.name}"
-									onclick={() => {
-										teacherToDelete = teacher;
-										isDeleteModalOpen = true;
-									}}
-								>
-									<Trash2 size={15} /><span class="row-label">ลบ</span>
-								</button>
-							</div>
+				{#each teacherGroups as group (group.key)}
+					<tr class="bg-page/70">
+						<td colspan="4" class="px-4 py-1.5 text-[14px] font-semibold text-ink-soft">
+							{group.label}<span class="ml-1.5 font-normal text-ink-faint">· {group.teachers.length} คน</span>
 						</td>
 					</tr>
+					{#each group.teachers as teacher (teacher.id)}
+						<tr class="hover:bg-page/70">
+							<td class="td">
+								<div class="flex items-center gap-3">
+									<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
+									<div class="min-w-0">
+										<span class="font-medium text-ink">{teacher.name}</span>
+										<!-- on phones the PIN and homeroom columns fold in under the name -->
+										<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
+									</div>
+								</div>
+							</td>
+							<td class="td max-sm:hidden">{@render pinStatus(teacher)}</td>
+							<td class="td max-sm:hidden">{@render homerooms(teacher.id)}</td>
+							<td class="td">
+								<div class="flex justify-end gap-1.5">
+									<button
+										type="button"
+										class="btn-row"
+										onclick={() => openSetPin(teacher)}
+										aria-label="ตั้ง PIN ของครู {teacher.name}"
+									>
+										<KeyRound size={15} /><span class="row-label">ตั้ง PIN</span>
+									</button>
+									<button
+										type="button"
+										class="btn-row"
+										onclick={() => openEditTeacher(teacher)}
+										aria-label="แก้ไขข้อมูลครู {teacher.name}"
+									>
+										<Pencil size={15} /><span class="row-label">แก้ไข</span>
+									</button>
+									<button
+										type="button"
+										class="btn-row-danger"
+										aria-label="ลบครู {teacher.name}"
+										onclick={() => {
+											teacherToDelete = teacher;
+											isDeleteModalOpen = true;
+										}}
+									>
+										<Trash2 size={15} /><span class="row-label">ลบ</span>
+									</button>
+								</div>
+							</td>
+						</tr>
+					{/each}
+				{:else}
+					<tr><td colspan="4" class="px-4 py-10 text-center text-[15px] text-ink-faint">ไม่พบครู</td></tr>
 				{/each}
 			</tbody>
 		</table>

@@ -113,16 +113,18 @@ model ScheduleSlot {
 /// One attendance check of a classroom for one period on one date.
 /// Any teacher can record it; the teacher types the subject code. recordedBy = the teacher who saved it last.
 model AttendanceSession {
-  id           String       @id @default(cuid())
-  classroomId  String
-  classroom    Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  date         DateTime     @db.Date
-  period       Int
-  subjectCode  String
-  recordedById String?
-  recordedBy   Teacher?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
-  updatedAt    DateTime     @updatedAt
-  records      Attendance[]
+  id            String       @id @default(cuid())
+  classroomId   String
+  classroom     Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  date          DateTime     @db.Date
+  period        Int
+  subjectCode   String
+  photoKey      String?
+  photoMimeType String?
+  recordedById  String?
+  recordedBy    Teacher?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  updatedAt     DateTime     @updatedAt
+  records       Attendance[]
 
   @@unique([classroomId, date, period])
   @@index([date])

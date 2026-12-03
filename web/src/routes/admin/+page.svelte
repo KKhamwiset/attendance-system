@@ -10,7 +10,8 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBar from '#lib/components/ui/StatusBar.svelte';
 	import CheckStatusBoard from '#lib/components/report/CheckStatusBoard.svelte';
-	import { AlertTriangle, Check, ChevronRight, CircleAlert, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
+	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
+	import { AlertTriangle, Camera, Check, ChevronRight, CircleAlert, ExternalLink, FileSpreadsheet } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
@@ -46,6 +47,19 @@
 				};
 			})
 	);
+
+	let viewingPhoto = $state<{ sessionId: string; title: string; subtitle: string } | null>(null);
+	let isPhotoModalOpen = $state(false);
+	function openSessionPhoto(event: MouseEvent, item: (typeof recentSessions)[number]) {
+		event.preventDefault();
+		event.stopPropagation();
+		viewingPhoto = {
+			sessionId: item.session.id,
+			title: `ห้อง ${item.classroom?.name ?? '—'} · ${formatPeriodLabel(item.session.period)}`,
+			subtitle: `${formatThaiDate(TODAY)} · โดย ${item.session.recordedBy ?? '—'}`
+		};
+		isPhotoModalOpen = true;
+	}
 
 	function formatTime(iso: string) {
 		const date = new Date(iso);
@@ -176,6 +190,16 @@
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
+							{#if item.session.hasPhoto}
+								<button
+									type="button"
+									class="chip cursor-pointer hover:border-ink/40 hover:bg-page"
+									onclick={(event) => openSessionPhoto(event, item)}
+									title="ดูรูปประกอบการเช็คชื่อ"
+								>
+									<Camera size={13} class="shrink-0 text-brand-700" />รูปแนบ
+								</button>
+							{/if}
 							<span class="chip tabular-nums"><Check size={13} class="shrink-0 text-present" />มา {item.presentOrLate}/{item.total}</span>
 							{#if item.absentCount > 0}
 								<span class="chip-danger tabular-nums"><CircleAlert size={13} class="shrink-0 text-absent" />ขาด {item.absentCount}</span>
@@ -190,3 +214,10 @@
 		<p class="px-5 py-10 text-center text-[15px] text-ink-faint">วันนี้ยังไม่มีการบันทึกการเช็คชื่อ</p>
 	{/if}
 </section>
+
+<SessionPhotoModal
+	bind:open={isPhotoModalOpen}
+	sessionId={viewingPhoto?.sessionId ?? null}
+	title={viewingPhoto?.title ?? 'รูปประกอบการเช็คชื่อ'}
+	subtitle={viewingPhoto?.subtitle ?? ''}
+/>

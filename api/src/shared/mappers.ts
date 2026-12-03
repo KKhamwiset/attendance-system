@@ -3,7 +3,17 @@ import type { AttendanceStatus } from '../generated/prisma/client';
 import { toDateKey } from './db';
 
 export const classroomInclude = { homeroomTeachers: { select: { id: true } } } as const;
-export const sessionInclude = { records: true, recordedBy: { select: { name: true } } } as const;
+export const sessionSelect = {
+	id: true,
+	classroomId: true,
+	date: true,
+	period: true,
+	subjectCode: true,
+	updatedAt: true,
+	photoKey: true,
+	recordedBy: { select: { name: true } },
+	records: { select: { studentId: true, status: true } }
+} as const;
 export const teacherSelect = { id: true, name: true, pinHash: true, pinLockedUntil: true, avatarMimeType: true } as const;
 export const studentSelect = {
 	id: true,
@@ -60,16 +70,20 @@ export type Status = 'present' | 'late' | 'absent' | 'leave';
 export const toApiStatus = (status: AttendanceStatus) => status.toLowerCase() as Status;
 export const toDbStatus = (status: Status) => status.toUpperCase() as AttendanceStatus;
 
-export const toSessionDto = (session: {
-	id: string;
-	classroomId: string;
-	date: Date;
-	period: number;
-	subjectCode: string;
-	updatedAt: Date;
-	recordedBy: { name: string } | null;
-	records: { studentId: string; status: AttendanceStatus }[];
-}) => ({
+export const toSessionDto = (
+	session: {
+		id: string;
+		classroomId: string;
+		date: Date;
+		period: number;
+		subjectCode: string;
+		updatedAt: Date;
+		photoKey?: string | null;
+		recordedBy: { name: string } | null;
+		records: { studentId: string; status: AttendanceStatus }[];
+	},
+	includePhotoFlag = true
+) => ({
 	id: session.id,
 	classroomId: session.classroomId,
 	date: toDateKey(session.date),
@@ -77,5 +91,6 @@ export const toSessionDto = (session: {
 	subjectCode: session.subjectCode,
 	recordedBy: session.recordedBy?.name ?? null,
 	updatedAt: session.updatedAt.toISOString(),
+	...(includePhotoFlag ? { hasPhoto: Boolean(session.photoKey) } : {}),
 	records: Object.fromEntries(session.records.map((record) => [record.studentId, toApiStatus(record.status)])) as Record<string, Status>
 });

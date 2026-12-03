@@ -14,6 +14,12 @@ const testUrl = process.env.TEST_DATABASE_URL ?? (() => {
 })();
 process.env.DATABASE_URL = testUrl;
 process.env.JWT_SECRET ??= 'test-secret-test-secret-test-secret';
+// Keep automated tests off the real Cloudflare R2 bucket (use the local fallback instead).
+delete process.env.R2_ACCOUNT_ID;
+delete process.env.R2_ENDPOINT;
+delete process.env.R2_ACCESS_KEY_ID;
+delete process.env.R2_SECRET_ACCESS_KEY;
+delete process.env.R2_BUCKET;
 
 const migrate = Bun.spawnSync(['bunx', 'prisma', 'migrate', 'deploy'], {
 	cwd: `${import.meta.dir}/..`,

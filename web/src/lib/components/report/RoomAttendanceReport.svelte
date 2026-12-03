@@ -1,13 +1,16 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
-	import type { ClassroomReport } from '#lib/types.js';
+	import type { AttendanceSession, ClassroomReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
+	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import { STATUS, STATUS_CELL_CLASS, formatPeriodLabel, getFullName, isHomeroomPeriod } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
-	import { ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
+	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
+	import { Camera, ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
 
 	let {
 		classroomId,
@@ -28,12 +31,16 @@
 
 	let selectedDate = $state(resolveInitialDate());
 	let report = $state<ClassroomReport | null>(null);
+	let staffPhotoSessions = $state<AttendanceSession[]>([]);
+	let viewingPhoto = $state<{ sessionId: string; title: string; subtitle: string } | null>(null);
+	let isPhotoModalOpen = $state(false);
 	let isLoading = $state(true);
 	let errorMessage = $state('');
 
 	$effect(() => {
 		const targetClassroomId = classroomId;
 		const date = selectedDate;
+		const isStaff = Boolean(authStore.user);
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
@@ -54,10 +61,35 @@
 					isLoading = false;
 				}
 			});
+		if (isStaff) {
+			attendanceStore
+				.listForClassroomDate(targetClassroomId, date)
+				.then((sessions) => {
+					if (isCurrent) {
+						staffPhotoSessions = sessions.filter((session) => session.hasPhoto);
+					}
+				})
+				.catch(() => {
+					if (isCurrent) {
+						staffPhotoSessions = [];
+					}
+				});
+		} else {
+			staffPhotoSessions = [];
+		}
 		return () => {
 			isCurrent = false;
 		};
 	});
+
+	function openPhotoModal(session: AttendanceSession) {
+		viewingPhoto = {
+			sessionId: session.id,
+			title: `รูปประกอบการเช็คชื่อ · ห้อง ${report?.classroom.name ?? ''} ${formatPeriodLabel(session.period)}`,
+			subtitle: `${formatThaiDate(fromDateKey(selectedDate))} · โดย ${session.recordedBy ?? '—'}`
+		};
+		isPhotoModalOpen = true;
+	}
 
 	// The server renders each PDF; the browser's own viewer opens it in a new tab. The summary covers the chosen day's month so far.
 	const pdfLinks = $derived([
@@ -204,6 +236,23 @@
 				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
 		{/if}
+		{#if authStore.user && staffPhotoSessions.length}
+			<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page/50 px-4 py-3">
+				<span class="flex items-center gap-1.5 text-[14px] font-medium text-ink-soft">
+					<Camera size={15} class="text-brand-700" />รูปประกอบการเช็คชื่อ:
+				</span>
+				{#each staffPhotoSessions as session (session.id)}
+					<button
+						type="button"
+						class="chip cursor-pointer bg-white hover:border-ink/40 hover:bg-page"
+						onclick={() => openPhotoModal(session)}
+					>
+						<Camera size={13} class="shrink-0 text-brand-700" />
+						{formatPeriodLabel(session.period)}{#if !isHomeroomPeriod(session.period)} ({session.subjectCode}){/if}
+					</button>
+				{/each}
+			</div>
+		{/if}
 		{#if classroom.timetableUpdatedAt}
 			<!-- a new upload changes ?v=, so the browser never shows an old timetable -->
 			{@const timetableUrl = `/api/public/classrooms/${classroom.id}/timetable?v=${Date.parse(classroom.timetableUpdatedAt)}`}
@@ -220,4 +269,11 @@
 			</section>
 		{/if}
 	</div>
+
+	<SessionPhotoModal
+		bind:open={isPhotoModalOpen}
+		sessionId={viewingPhoto?.sessionId ?? null}
+		title={viewingPhoto?.title ?? 'รูปประกอบการเช็คชื่อ'}
+		subtitle={viewingPhoto?.subtitle ?? ''}
+	/>
 {/if}

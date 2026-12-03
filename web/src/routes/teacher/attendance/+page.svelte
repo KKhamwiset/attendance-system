@@ -18,7 +18,8 @@
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBar from '#lib/components/ui/StatusBar.svelte';
-	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2 } from '@lucide/svelte';
+	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
+	import { ArrowLeft, Camera, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Trash2, Users, Link2, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -66,6 +67,51 @@
 	let subjectCode = $state('');
 	let hasUnsavedChanges = $state(false);
 	let isDoublePeriod = $state(false);
+	let photoFileInput = $state<HTMLInputElement>();
+	let pendingPhotoFile = $state<File | null>(null);
+	let pendingPhotoUrl = $state<string | null>(null);
+	let isRemovingSavedPhoto = $state(false);
+	let savedPhotoThumbUrl = $state<string | null>(null);
+	let isLoadingSavedPhoto = $state(false);
+	let isPhotoModalOpen = $state(false);
+
+	function clearPendingPhoto() {
+		if (pendingPhotoUrl) {
+			URL.revokeObjectURL(pendingPhotoUrl);
+		}
+		pendingPhotoFile = null;
+		pendingPhotoUrl = null;
+		if (photoFileInput) {
+			photoFileInput.value = '';
+		}
+	}
+
+	function handlePhotoSelected(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) {
+			return;
+		}
+		clearPendingPhoto();
+		pendingPhotoFile = file;
+		pendingPhotoUrl = URL.createObjectURL(file);
+		isRemovingSavedPhoto = false;
+		hasUnsavedChanges = true;
+	}
+
+	function handleRemovePhoto() {
+		if (pendingPhotoFile) {
+			clearPendingPhoto();
+			if (!savedSession?.hasPhoto) {
+				isRemovingSavedPhoto = false;
+			}
+			return;
+		}
+		if (savedSession?.hasPhoto) {
+			isRemovingSavedPhoto = true;
+			hasUnsavedChanges = true;
+		}
+	}
 
 	// Load the saved session (or default everyone to present) whenever room/period changes.
 	$effect(() => {
@@ -78,7 +124,53 @@
 		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
 		hasUnsavedChanges = false;
 		isDoublePeriod = false;
+		isRemovingSavedPhoto = false;
+		clearPendingPhoto();
 	});
+
+	// Fetch thumbnail for an already-saved session photo (auth-protected blob).
+	$effect(() => {
+		const sessionId = savedSession?.hasPhoto && !isRemovingSavedPhoto && !pendingPhotoUrl ? savedSession.id : null;
+		if (!sessionId) {
+			savedPhotoThumbUrl = null;
+			isLoadingSavedPhoto = false;
+			return;
+		}
+		const _version = attendanceStore.photoVersions[sessionId] ?? 0;
+		void _version;
+
+		const controller = new AbortController();
+		let objectUrl: string | null = null;
+		isLoadingSavedPhoto = true;
+		attendanceStore
+			.fetchPhotoBlob(sessionId, controller.signal)
+			.then((blob) => {
+				if (controller.signal.aborted) {
+					return;
+				}
+				objectUrl = URL.createObjectURL(blob);
+				savedPhotoThumbUrl = objectUrl;
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) {
+					savedPhotoThumbUrl = null;
+				}
+			})
+			.finally(() => {
+				if (!controller.signal.aborted) {
+					isLoadingSavedPhoto = false;
+				}
+			});
+		return () => {
+			controller.abort();
+			if (objectUrl) {
+				URL.revokeObjectURL(objectUrl);
+			}
+		};
+	});
+
+	const activePhotoPreviewUrl = $derived(pendingPhotoUrl || savedPhotoThumbUrl);
+	const hasActivePhoto = $derived(Boolean(pendingPhotoFile) || (Boolean(savedSession?.hasPhoto) && !isRemovingSavedPhoto));
 
 	const statusCounts = $derived.by(() => {
 		const counts: Record<Status, number> = { present: 0, late: 0, absent: 0, leave: 0 };
@@ -130,22 +222,35 @@
 		const periodNumber = selectedPeriodNumber;
 		const pairedNextPeriod = isDoublePeriod && !isHomeroom ? nextPeriod : undefined;
 		const snapshotRecords = $state.snapshot(statusByStudentId);
+		const fileToUpload = pendingPhotoFile;
+		const shouldRemovePhoto = isRemovingSavedPhoto && !fileToUpload;
 		const periodLabel = pairedNextPeriod ? `คาบ ${periodNumber}–${pairedNextPeriod.number}` : formatPeriodLabel(periodNumber);
 
 		isSaving = true;
 		const isSaved = await toastStore.runAction(
 			async () => {
-				await attendanceStore.saveSession(classroomToSave.id, periodNumber, effectiveSubjectCode, snapshotRecords);
-				if (pairedNextPeriod) {
-					await attendanceStore.saveSession(classroomToSave.id, pairedNextPeriod.number, effectiveSubjectCode, snapshotRecords);
+				const primarySession = await attendanceStore.saveSession(classroomToSave.id, periodNumber, effectiveSubjectCode, snapshotRecords);
+				const nextSession = pairedNextPeriod
+					? await attendanceStore.saveSession(classroomToSave.id, pairedNextPeriod.number, effectiveSubjectCode, snapshotRecords)
+					: null;
+
+				if (fileToUpload) {
+					await attendanceStore.uploadPhoto(primarySession.id, fileToUpload);
+					if (nextSession) {
+						await attendanceStore.uploadPhoto(nextSession.id, fileToUpload);
+					}
+				} else if (shouldRemovePhoto) {
+					await attendanceStore.deletePhoto(primarySession.id);
 				}
 			},
 			`บันทึกการเช็คชื่อ ${classroomToSave.name} ${periodLabel} แล้ว`,
-			`กำลังบันทึกการเช็คชื่อ ${periodLabel}...`
+			fileToUpload ? `กำลังบันทึกการเช็คชื่อและอัปโหลดรูป ${periodLabel}...` : `กำลังบันทึกการเช็คชื่อ ${periodLabel}...`
 		);
 		if (isSaved) {
 			hasUnsavedChanges = false;
 			isDoublePeriod = false;
+			isRemovingSavedPhoto = false;
+			clearPendingPhoto();
 		}
 		isSaving = false;
 	}
@@ -274,6 +379,61 @@
 						{/if}
 					</div>
 				{/if}
+
+				<div>
+					<p class="label">รูปประกอบการเช็คชื่อ <span class="font-normal text-ink-faint">(ไม่บังคับ · เห็นได้เฉพาะครูและผู้ดูแล)</span></p>
+					<input
+						bind:this={photoFileInput}
+						type="file"
+						accept="image/*"
+						class="hidden"
+						onchange={handlePhotoSelected}
+					/>
+					{#if hasActivePhoto}
+						<div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-page/50 p-3">
+							<button
+								type="button"
+								onclick={() => (isPhotoModalOpen = true)}
+								class="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white"
+								title="กดเพื่อดูรูปเต็ม"
+							>
+								{#if activePhotoPreviewUrl}
+									<img src={activePhotoPreviewUrl} alt="รูปประกอบการเช็คชื่อ" class="size-full object-cover" />
+								{:else if isLoadingSavedPhoto}
+									<LoaderCircle size={18} class="animate-spin text-ink-faint" />
+								{:else}
+									<Camera size={20} class="text-ink-faint" />
+								{/if}
+							</button>
+							<div class="min-w-0 flex-1 space-y-2">
+								<p class="text-[14px] font-medium text-ink">
+									{#if pendingPhotoFile}
+										เลือกรูปใหม่แล้ว — จะอัปโหลดตอนกดบันทึก
+									{:else}
+										แนบรูปไว้แล้ว (กดที่รูปเพื่อขยาย)
+									{/if}
+								</p>
+								<div class="flex flex-wrap gap-2">
+									<button type="button" class="btn-row" onclick={() => photoFileInput?.click()}>
+										<Camera size={14} />เปลี่ยนรูป
+									</button>
+									<button type="button" class="btn-row-danger" onclick={handleRemovePhoto}>
+										<Trash2 size={14} />ลบรูป
+									</button>
+								</div>
+							</div>
+						</div>
+					{:else}
+						<div class="flex flex-wrap items-center gap-3">
+							<button type="button" class="btn-ghost" onclick={() => photoFileInput?.click()}>
+								<Camera size={16} />ถ่ายรูป / แนบรูปห้องเรียน
+							</button>
+							{#if isRemovingSavedPhoto}
+								<span class="text-[14px] text-ink-faint">จะลบรูปเดิมตอนกดบันทึก</span>
+							{/if}
+						</div>
+					{/if}
+				</div>
 			</div>
 
 			<div class="mt-5 flex flex-wrap items-end justify-between gap-4">
@@ -386,4 +546,12 @@
 			</button>
 		</div>
 	</section>
+
+	<SessionPhotoModal
+		bind:open={isPhotoModalOpen}
+		sessionId={pendingPhotoUrl ? null : (savedSession?.id ?? null)}
+		localUrl={pendingPhotoUrl}
+		title="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
+		subtitle={formatThaiDate(TODAY)}
+	/>
 {/if}

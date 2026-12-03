@@ -1,6 +1,6 @@
 import { Prisma } from '../../generated/prisma/client';
 import { prisma, toDateKey, toDbDate, toDbDateRange } from '../../shared/db';
-import { sessionInclude, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
+import { sessionSelect, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
 import { renderPdf, toPdfResponse } from '../../shared/pdf';
 import { SchoolService } from '../school/service';
 
@@ -123,7 +123,7 @@ export abstract class ReportService {
 			prisma.student.findMany({ where: { classroomId: classroom.id }, select: studentSelect, orderBy: { number: 'asc' } }),
 			prisma.attendanceSession.findMany({
 				where: { classroomId: classroom.id, date },
-				include: sessionInclude,
+				select: sessionSelect,
 				orderBy: { period: 'asc' }
 			})
 		]);
@@ -136,7 +136,7 @@ export abstract class ReportService {
 				timetableUpdatedAt: classroom.timetableUpdatedAt?.toISOString() ?? null
 			},
 			students: students.map(toStudentDto),
-			sessions: sessions.map(toSessionDto)
+			sessions: sessions.map((session) => toSessionDto(session, false))
 		};
 	}
 

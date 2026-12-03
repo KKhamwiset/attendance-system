@@ -36,5 +36,8 @@ __pycache__/
 # Finder (MacOS) folder config
 .DS_Store
 
+# Local dev uploads (fallback when Cloudflare R2 env vars are unset)
+.uploads/
+
 src/generated/
 

@@ -1,23 +1,141 @@
 import { Prisma, type AttendanceStatus } from '../../generated/prisma/client';
-import { prisma, toDbDate } from '../../shared/db';
+import { prisma, toDateKey, toDbDate } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import { formatPeriodLabel, formatThaiDate, HOMEROOM_PERIOD, HOMEROOM_SUBJECT_CODE, studentFullName } from '../../shared/format';
-import { sessionInclude, toApiStatus, toDbStatus, toSessionDto } from '../../shared/mappers';
+import { readImageUpload } from '../../shared/images';
+import { sessionSelect, toApiStatus, toDbStatus, toSessionDto } from '../../shared/mappers';
+import { deleteObject, getObject, putObject } from '../../shared/object-storage';
 import { normalizeSubjectCode } from '../../shared/schemas';
 import type { SaveAttendanceInput } from './model';
+
+const PHOTO_EXT_BY_MIME: Record<string, string> = {
+	'image/webp': 'webp',
+	'image/jpeg': 'jpg',
+	'image/png': 'png'
+};
 
 const STATUS_WORDS: Record<AttendanceStatus, string> = { PRESENT: 'มา', LATE: 'สาย', ABSENT: 'ขาด', LEAVE: 'ลา' };
 
 type RoomStudent = { id: string; number: number; prefix: string; firstName: string; lastName: string };
 
 export abstract class AttendanceService {
-	static async listByDate(dateKey: string) {
+	static async listByDate(dateKey: string, classroomId?: string) {
 		const sessions = await prisma.attendanceSession.findMany({
-			where: { date: toDbDate(dateKey) },
-			include: sessionInclude
+			where: { date: toDbDate(dateKey), ...(classroomId ? { classroomId } : {}) },
+			select: sessionSelect,
+			orderBy: { period: 'asc' }
 		});
-		return sessions.map(toSessionDto);
+		return sessions.map((session) => toSessionDto(session));
+	}
+
+	static async getPhoto(sessionId: string) {
+		const session = await prisma.attendanceSession.findUnique({
+			where: { id: sessionId },
+			select: { photoKey: true, photoMimeType: true }
+		});
+		if (!session?.photoKey || !session.photoMimeType) {
+			throw new HttpError(404, 'ไม่พบรูปประกอบการเช็คชื่อ');
+		}
+		const bytes = await getObject(session.photoKey);
+		if (!bytes) {
+			throw new HttpError(404, 'ไม่พบรูปประกอบการเช็คชื่อ');
+		}
+		return { bytes, mimeType: session.photoMimeType };
+	}
+
+	static async uploadPhoto(teacher: AuditActor & { teacherId: string }, sessionId: string, file: File) {
+		const { bytes, mimeType } = await readImageUpload(file);
+		const existing = await prisma.attendanceSession.findUnique({
+			where: { id: sessionId },
+			select: {
+				id: true,
+				classroomId: true,
+				date: true,
+				period: true,
+				subjectCode: true,
+				photoKey: true,
+				classroom: { select: { name: true } }
+			}
+		});
+		if (!existing) {
+			throw new HttpError(404, 'ไม่พบรายการเช็คชื่อนี้');
+		}
+
+		const extension = PHOTO_EXT_BY_MIME[mimeType] ?? 'webp';
+		const nextPhotoKey = `attendance/${sessionId}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
+		await putObject(nextPhotoKey, bytes, mimeType);
+
+		const updated = await prisma.$transaction(async (transaction) => {
+			const saved = await transaction.attendanceSession.update({
+				where: { id: sessionId },
+				data: { photoKey: nextPhotoKey, photoMimeType: mimeType },
+				select: sessionSelect
+			});
+			const where = `${existing.classroom.name} ${formatPeriodLabel(existing.period)} วันที่ ${formatThaiDate(existing.date)}`;
+			const verb = existing.photoKey ? 'เปลี่ยนรูปประกอบการเช็คชื่อ' : 'แนบรูปประกอบการเช็คชื่อ';
+			await writeAuditLog(
+				teacher,
+				{
+					action: 'attendance.update',
+					summary: `${verb} ${where}`,
+					classroomId: existing.classroomId,
+					details: { date: toDateKey(existing.date), period: existing.period, subjectCode: existing.subjectCode, changes: [] }
+				},
+				transaction
+			);
+			return saved;
+		});
+
+		if (existing.photoKey && existing.photoKey !== nextPhotoKey) {
+			await deleteObject(existing.photoKey);
+		}
+		return toSessionDto(updated);
+	}
+
+	static async removePhoto(actor: AuditActor, sessionId: string) {
+		const existing = await prisma.attendanceSession.findUnique({
+			where: { id: sessionId },
+			select: {
+				id: true,
+				classroomId: true,
+				date: true,
+				period: true,
+				subjectCode: true,
+				photoKey: true,
+				classroom: { select: { name: true } }
+			}
+		});
+		if (!existing) {
+			throw new HttpError(404, 'ไม่พบรายการเช็คชื่อนี้');
+		}
+
+		const updated = await prisma.$transaction(async (transaction) => {
+			const saved = await transaction.attendanceSession.update({
+				where: { id: sessionId },
+				data: { photoKey: null, photoMimeType: null },
+				select: sessionSelect
+			});
+			if (existing.photoKey) {
+				const where = `${existing.classroom.name} ${formatPeriodLabel(existing.period)} วันที่ ${formatThaiDate(existing.date)}`;
+				await writeAuditLog(
+					actor,
+					{
+						action: 'attendance.update',
+						summary: `ลบรูปประกอบการเช็คชื่อ ${where}`,
+						classroomId: existing.classroomId,
+						details: { date: toDateKey(existing.date), period: existing.period, subjectCode: existing.subjectCode, changes: [] }
+					},
+					transaction
+				);
+			}
+			return saved;
+		});
+
+		if (existing.photoKey) {
+			await deleteObject(existing.photoKey);
+		}
+		return toSessionDto(updated);
 	}
 
 	static async saveSession(teacher: AuditActor & { teacherId: string }, body: SaveAttendanceInput) {
@@ -162,7 +280,7 @@ export abstract class AttendanceService {
 				}
 			}
 
-			return transaction.attendanceSession.findUniqueOrThrow({ where: { id: sessionId }, include: sessionInclude });
+			return transaction.attendanceSession.findUniqueOrThrow({ where: { id: sessionId }, select: sessionSelect });
 		});
 		return toSessionDto(savedSession);
 	}
