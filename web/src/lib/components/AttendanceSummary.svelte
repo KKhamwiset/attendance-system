@@ -1,28 +1,32 @@
 <script lang="ts">
 	// Whole-school / per-grade / per-room attendance summary over a date range, with a daily chart (public).
-	import type { PublicOverview, Status } from '#lib/types.js';
-	import { apiClient } from '#lib/stores/api.svelte.js';
-	import { rosterStore } from '#lib/stores/roster.svelte.js';
-	import { addDaysToDateKey, formatShortThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
-	import { STATUS, getAttendanceRate } from '#lib/utils/attendance.js';
-	import StatusDonut from '#lib/components/StatusDonut.svelte';
-	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
-	import RoomAttendanceReport from '#lib/components/RoomAttendanceReport.svelte';
-	import { LoaderCircle } from '@lucide/svelte';
+	import type { PublicOverview, Status } from "#lib/types.js";
+	import { apiClient } from "#lib/stores/api.svelte.js";
+	import { rosterStore } from "#lib/stores/roster.svelte.js";
+	import {
+		addDaysToDateKey,
+		formatShortThaiDate,
+		fromDateKey,
+		TODAY_KEY,
+	} from "#lib/utils/date.js";
+	import { STATUS, getAttendanceRate } from "#lib/utils/attendance.js";
+	import StatusDonut from "#lib/components/StatusDonut.svelte";
+	import PageSkeleton from "#lib/components/PageSkeleton.svelte";
+	import RoomAttendanceReport from "#lib/components/RoomAttendanceReport.svelte";
+	import { LoaderCircle } from "@lucide/svelte";
 
-	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
+	const STATUS_ORDER: Status[] = ["present", "late", "absent", "leave"];
 	const RANGE_OPTIONS = [
-		{ days: 1, label: 'วันนี้' },
-		{ days: 7, label: '7 วัน' },
-		{ days: 90, label: '90 วัน' },
-		{ days: 180, label: '180 วัน' },
-		{ days: 365, label: '365 วัน' } // the API caps a range at 366 days
+		{ days: 1, label: "วันนี้" },
+		{ days: 7, label: "7 วัน" },
+		{ days: 90, label: "90 วัน" },
+		{ days: 365, label: "365 วัน" },
 	] as const;
 	/** Longer ranges come back (and are charted) per week: a year of daily bars would be too thin to read. */
 	const WEEKLY_FROM_DAYS = 90;
 
 	/** 'all', 'grade:4' or a classroom id. */
-	let scope = $state('all');
+	let scope = $state("all");
 	/** The range picked, and the range the shown data was loaded for (they differ while a new range loads). */
 	let rangeDays = $state<number>(7);
 	let shownDays = $state<number>(7);
@@ -31,20 +35,22 @@
 
 	let overview = $state<PublicOverview | null>(null);
 	let isLoading = $state(true);
-	let loadError = $state('');
+	let loadError = $state("");
 	$effect(() => {
 		const days = rangeDays;
 		const from = addDaysToDateKey(TODAY_KEY, -(days - 1));
-		const group = days >= WEEKLY_FROM_DAYS ? 'week' : 'day';
+		const group = days >= WEEKLY_FROM_DAYS ? "week" : "day";
 		let isCurrent = true;
 		isLoading = true;
 		apiClient
-			.request<PublicOverview>(`/public/overview?from=${from}&to=${TODAY_KEY}&date=${TODAY_KEY}&group=${group}`)
+			.request<PublicOverview>(
+				`/public/overview?from=${from}&to=${TODAY_KEY}&date=${TODAY_KEY}&group=${group}`,
+			)
 			.then((result) => {
 				if (isCurrent) {
 					overview = result;
 					shownDays = days;
-					loadError = '';
+					loadError = "";
 				}
 			})
 			.catch((error: Error) => {
@@ -63,46 +69,91 @@
 	});
 
 	/** Monday of the week a date falls in (the API's weekly buckets are keyed the same way). */
-	const toWeekStart = (date: string) => addDaysToDateKey(date, -((fromDateKey(date).getDay() + 6) % 7));
+	const toWeekStart = (date: string) =>
+		addDaysToDateKey(date, -((fromDateKey(date).getDay() + 6) % 7));
 
-	const grades = $derived([...new Set(rosterStore.classrooms.map((classroom) => classroom.grade))].sort());
-	const classroomById = $derived(new Map(rosterStore.classrooms.map((classroom) => [classroom.id, classroom])));
+	const grades = $derived(
+		[
+			...new Set(
+				rosterStore.classrooms.map((classroom) => classroom.grade),
+			),
+		].sort(),
+	);
+	const classroomById = $derived(
+		new Map(
+			rosterStore.classrooms.map((classroom) => [
+				classroom.id,
+				classroom,
+			]),
+		),
+	);
 	const isInScope = (classroomId: string) => {
-		if (scope === 'all') {
+		if (scope === "all") {
 			return true;
 		}
-		if (scope.startsWith('grade:')) {
-			return classroomById.get(classroomId)?.grade === Number(scope.slice(6));
+		if (scope.startsWith("grade:")) {
+			return (
+				classroomById.get(classroomId)?.grade === Number(scope.slice(6))
+			);
 		}
 		return classroomId === scope;
 	};
 	const scopeLabel = $derived(
-		scope === 'all' ? 'ทั้งโรงเรียน' : scope.startsWith('grade:') ? `มัธยมศึกษาปีที่ ${scope.slice(6)}` : `ห้อง ${classroomById.get(scope)?.name ?? ''}`
+		scope === "all"
+			? "ทั้งโรงเรียน"
+			: scope.startsWith("grade:")
+				? `มัธยมศึกษาปีที่ ${scope.slice(6)}`
+				: `ห้อง ${classroomById.get(scope)?.name ?? ""}`,
 	);
 
-	const emptyCounts = (): Record<Status, number> => ({ present: 0, late: 0, absent: 0, leave: 0 });
+	const emptyCounts = (): Record<Status, number> => ({
+		present: 0,
+		late: 0,
+		absent: 0,
+		leave: 0,
+	});
 	// The server already limited the rows to the loaded range.
-	const scopedRows = $derived((overview?.statusCounts ?? []).filter((row) => isInScope(row.classroomId)));
+	const scopedRows = $derived(
+		(overview?.statusCounts ?? []).filter((row) =>
+			isInScope(row.classroomId),
+		),
+	);
 	const totals = $derived.by(() => {
 		const counts = emptyCounts();
 		for (const row of scopedRows) counts[row.status] += row.count;
 		return counts;
 	});
-	const totalRecords = $derived(STATUS_ORDER.reduce((sum, status) => sum + totals[status], 0));
+	const totalRecords = $derived(
+		STATUS_ORDER.reduce((sum, status) => sum + totals[status], 0),
+	);
 	const attendanceRate = $derived(getAttendanceRate(totals));
 	const checkedPeriodTotal = $derived(
-		(overview?.checkedPeriodCounts ?? []).filter((row) => isInScope(row.classroomId)).reduce((sum, row) => sum + row.count, 0)
+		(overview?.checkedPeriodCounts ?? [])
+			.filter((row) => isInScope(row.classroomId))
+			.reduce((sum, row) => sum + row.count, 0),
 	);
 
 	// ----- chart: one bar per weekday, or per week (keyed by its Monday) for the long ranges -----
 	const chartDays = $derived.by(() => {
-		const days: { date: string; counts: Record<Status, number>; total: number }[] = [];
+		const days: {
+			date: string;
+			counts: Record<Status, number>;
+			total: number;
+		}[] = [];
 		if (isWeekly) {
-			for (let date = toWeekStart(rangeStart); date <= TODAY_KEY; date = addDaysToDateKey(date, 7)) {
+			for (
+				let date = toWeekStart(rangeStart);
+				date <= TODAY_KEY;
+				date = addDaysToDateKey(date, 7)
+			) {
 				days.push({ date, counts: emptyCounts(), total: 0 });
 			}
 		} else {
-			for (let date = rangeStart; date <= TODAY_KEY; date = addDaysToDateKey(date, 1)) {
+			for (
+				let date = rangeStart;
+				date <= TODAY_KEY;
+				date = addDaysToDateKey(date, 1)
+			) {
 				if (![0, 6].includes(fromDateKey(date).getDay())) {
 					days.push({ date, counts: emptyCounts(), total: 0 });
 				}
@@ -126,184 +177,369 @@
 		return Math.ceil(tallest / step) * step;
 	});
 	let hoveredDate = $state<string | null>(null);
-	const hoveredDay = $derived(chartDays.find((day) => day.date === hoveredDate));
+	const hoveredDay = $derived(
+		chartDays.find((day) => day.date === hoveredDate),
+	);
 
 	// ----- breakdown: per grade (whole school) or per room (one grade) -----
 	const breakdownRows = $derived.by(() => {
-		if (!scope.startsWith('grade:') && scope !== 'all') {
+		if (!scope.startsWith("grade:") && scope !== "all") {
 			return [];
 		}
-		const groups = new Map<string, { key: string; label: string; href?: string; scopeValue?: string; counts: Record<Status, number> }>();
+		const groups = new Map<
+			string,
+			{
+				key: string;
+				label: string;
+				href?: string;
+				scopeValue?: string;
+				counts: Record<Status, number>;
+			}
+		>();
 		const classrooms = rosterStore.classrooms
 			.filter((classroom) => isInScope(classroom.id))
-			.sort((first, second) => first.grade - second.grade || first.name.localeCompare(second.name, 'th'));
+			.sort(
+				(first, second) =>
+					first.grade - second.grade ||
+					first.name.localeCompare(second.name, "th"),
+			);
 		for (const classroom of classrooms) {
-			const key = scope === 'all' ? `grade:${classroom.grade}` : classroom.id;
+			const key =
+				scope === "all" ? `grade:${classroom.grade}` : classroom.id;
 			if (!groups.has(key)) {
 				groups.set(key, {
 					key,
-					label: scope === 'all' ? `ม.${classroom.grade}` : classroom.name,
+					label:
+						scope === "all"
+							? `ม.${classroom.grade}`
+							: classroom.name,
 					scopeValue: key,
-					counts: emptyCounts()
+					counts: emptyCounts(),
 				});
 			}
 		}
 		for (const row of scopedRows) {
 			const classroom = classroomById.get(row.classroomId);
-			const group = groups.get(scope === 'all' ? `grade:${classroom?.grade}` : row.classroomId);
+			const group = groups.get(
+				scope === "all" ? `grade:${classroom?.grade}` : row.classroomId,
+			);
 			if (group) {
 				group.counts[row.status] += row.count;
 			}
 		}
-		return [...groups.values()].map((group) => ({ ...group, rate: getAttendanceRate(group.counts) }));
+		return [...groups.values()].map((group) => ({
+			...group,
+			rate: getAttendanceRate(group.counts),
+		}));
 	});
-	const knownRates = $derived(breakdownRows.flatMap((row) => (row.rate === null ? [] : [row.rate])));
+	const knownRates = $derived(
+		breakdownRows.flatMap((row) => (row.rate === null ? [] : [row.rate])),
+	);
 	/** Only flagged when the groups differ (no red mark when every group has the same rate). */
-	const lowestRate = $derived(knownRates.length > 1 && Math.min(...knownRates) < Math.max(...knownRates) ? Math.min(...knownRates) : null);
+	const lowestRate = $derived(
+		knownRates.length > 1 &&
+			Math.min(...knownRates) < Math.max(...knownRates)
+			? Math.min(...knownRates)
+			: null,
+	);
 </script>
 
 <section class="space-y-5" aria-labelledby="summary-title">
 	<div class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h2 id="summary-title" class="text-[20px] font-semibold">รายงานรวม · {scopeLabel}</h2>
+			<h2 id="summary-title" class="text-[20px] font-semibold">
+				รายงานรวม · {scopeLabel}
+			</h2>
 			<p class="mt-0.5 text-[15px] text-ink-faint">
-				{shownDays === 1 ? formatShortThaiDate(TODAY_KEY) : `${formatShortThaiDate(rangeStart)} – ${formatShortThaiDate(TODAY_KEY)}`} · นับเป็นจำนวนครั้ง (นักเรียน × คาบ)
+				{shownDays === 1
+					? formatShortThaiDate(TODAY_KEY)
+					: `${formatShortThaiDate(rangeStart)} – ${formatShortThaiDate(TODAY_KEY)}`}
+				· นับเป็นจำนวนครั้ง (นักเรียน × คาบ)
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<select class="input w-auto" bind:value={scope} aria-label="ขอบเขตรายงาน">
+			<select
+				class="input w-auto"
+				bind:value={scope}
+				aria-label="ขอบเขตรายงาน"
+			>
 				<option value="all">ทั้งโรงเรียน</option>
 				<optgroup label="ระดับชั้น">
-					{#each grades as grade}<option value="grade:{grade}">ม.{grade} ทั้งระดับ</option>{/each}
+					{#each grades as grade}<option value="grade:{grade}">
+							ม.{grade} ทั้งระดับ
+						</option>{/each}
 				</optgroup>
 				{#each grades as grade}
 					<optgroup label="ห้อง ม.{grade}">
-						{#each rosterStore.classrooms.filter((classroom) => classroom.grade === grade).sort((first, second) => first.name.localeCompare(second.name, 'th')) as classroom (classroom.id)}
-							<option value={classroom.id}>{classroom.name}</option>
+						{#each rosterStore.classrooms
+							.filter((classroom) => classroom.grade === grade)
+							.sort( (first, second) => first.name.localeCompare(second.name, "th") ) as classroom (classroom.id)}
+							<option value={classroom.id}>
+								{classroom.name}
+							</option>
 						{/each}
 					</optgroup>
 				{/each}
 			</select>
 			<div class="tab-strip" role="tablist" aria-label="ช่วงเวลา">
 				{#each RANGE_OPTIONS as option}
-					<button role="tab" aria-selected={rangeDays === option.days} class="tab {rangeDays === option.days ? 'tab-active' : ''}" onclick={() => (rangeDays = option.days)}
-						>{option.label}</button
+					<button
+						role="tab"
+						aria-selected={rangeDays === option.days}
+						class="tab {rangeDays === option.days
+							? 'tab-active'
+							: ''}"
+						onclick={() => (rangeDays = option.days)}
 					>
+						{option.label}
+					</button>
 				{/each}
 			</div>
-			{#if isLoading && overview}<LoaderCircle size={16} class="animate-spin text-ink-faint" aria-label="กำลังโหลด" />{/if}
+			{#if isLoading && overview}<LoaderCircle
+					size={16}
+					class="animate-spin text-ink-faint"
+					aria-label="กำลังโหลด"
+				/>{/if}
 		</div>
 	</div>
 
 	{#if loadError}
-		<p class="rounded-lg bg-absent-50 px-4 py-3 text-[15px] text-absent-ink" role="alert">{loadError}</p>
+		<p
+			class="rounded-lg bg-absent-50 px-4 py-3 text-[15px] text-absent-ink"
+			role="alert"
+		>
+			{loadError}
+		</p>
 	{:else if !overview}
 		<PageSkeleton variant="summary" />
 	{:else}
 		{#if totalRecords === 0}
-			<p class="card reveal px-5 py-12 text-center text-[16px] text-ink-faint">ยังไม่มีการเช็คชื่อในช่วงนี้</p>
+			<p
+				class="card reveal px-5 py-12 text-center text-[16px] text-ink-faint"
+			>
+				ยังไม่มีการเช็คชื่อในช่วงนี้
+			</p>
 		{:else}
-			<div class="reveal grid gap-5 {chartDays.length > 1 ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}">
+			<div
+				class="reveal grid gap-5 {chartDays.length > 1
+					? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
+					: ''}"
+			>
 				<!-- Status share -->
 				<div class="card p-5">
 					<h3 class="text-[17px] font-semibold">สัดส่วนการมาเรียน</h3>
 					<p class="mb-4 text-[14px] text-ink-faint">
-						{totalRecords.toLocaleString('th-TH')} ครั้ง จาก {checkedPeriodTotal.toLocaleString('th-TH')} คาบที่เช็คชื่อ
+						{totalRecords.toLocaleString("th-TH")} ครั้ง จาก {checkedPeriodTotal.toLocaleString(
+							"th-TH",
+						)} คาบที่เช็คชื่อ
 					</p>
 					<StatusDonut counts={totals} />
 				</div>
 				<!-- Daily chart -->
 				{#if chartDays.length > 1}
 					<div class="card p-5">
-						<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-							<h3 class="text-[17px] font-semibold">การเช็คชื่อ{isWeekly ? 'รายสัปดาห์' : 'รายวัน'}</h3>
-							<ul class="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-ink-soft" aria-label="คำอธิบายสี">
+						<div
+							class="mb-4 flex flex-wrap items-center justify-between gap-3"
+						>
+							<h3 class="text-[17px] font-semibold">
+								การเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"}
+							</h3>
+							<ul
+								class="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-ink-soft"
+								aria-label="คำอธิบายสี"
+							>
 								{#each STATUS_ORDER as status}
-									<li class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm {STATUS[status].dotClass}"></span>{STATUS[status].label}</li>
+									<li class="flex items-center gap-1.5">
+										<span
+											class="size-2.5 rounded-sm {STATUS[
+												status
+											].dotClass}"
+										></span>{STATUS[status].label}
+									</li>
 								{/each}
 							</ul>
 						</div>
 						<div class="relative flex gap-2">
 							<!-- y axis -->
-							<div class="flex h-56 w-10 flex-col justify-between text-right text-[12px] text-ink-faint tabular-nums" aria-hidden="true">
-								<span>{chartMax.toLocaleString('th-TH')}</span><span>{(chartMax / 2).toLocaleString('th-TH')}</span><span>0</span>
+							<div
+								class="flex h-56 w-10 flex-col justify-between text-right text-[12px] text-ink-faint tabular-nums"
+								aria-hidden="true"
+							>
+								<span>
+									{chartMax.toLocaleString("th-TH")}
+								</span><span>
+									{(chartMax / 2).toLocaleString("th-TH")}
+								</span><span>0</span>
 							</div>
 							<div class="relative min-w-0 flex-1">
-								<div class="pointer-events-none absolute inset-x-0 top-0 h-56 border-t border-dashed border-line" aria-hidden="true"></div>
-								<div class="pointer-events-none absolute inset-x-0 top-28 border-t border-dashed border-line" aria-hidden="true"></div>
-								<div class="flex h-56 items-end gap-[3px] border-b border-line-strong" role="img" aria-label="กราฟจำนวนการเช็คชื่อ{isWeekly ? 'รายสัปดาห์' : 'รายวัน'} แยกตามสถานะ">
+								<div
+									class="pointer-events-none absolute inset-x-0 top-0 h-56 border-t border-dashed border-line"
+									aria-hidden="true"
+								></div>
+								<div
+									class="pointer-events-none absolute inset-x-0 top-28 border-t border-dashed border-line"
+									aria-hidden="true"
+								></div>
+								<div
+									class="flex h-56 items-end gap-[3px] border-b border-line-strong"
+									role="img"
+									aria-label="กราฟจำนวนการเช็คชื่อ{isWeekly
+										? 'รายสัปดาห์'
+										: 'รายวัน'} แยกตามสถานะ"
+								>
 									{#each chartDays as day, dayIndex (day.date)}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
 											class="group flex h-full min-w-0 flex-1 cursor-default flex-col justify-end rounded-t-md hover:bg-page"
-											onmouseenter={() => (hoveredDate = day.date)}
-											onmouseleave={() => (hoveredDate = null)}
+											onmouseenter={() =>
+												(hoveredDate = day.date)}
+											onmouseleave={() =>
+												(hoveredDate = null)}
 										>
-											<div class="bar-rise mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]" style="height:{(day.total / chartMax) * 100}%;animation-delay:{Math.min(dayIndex, 20) * 35}ms">
+											<div
+												class="bar-rise mx-auto flex w-full max-w-10 flex-col-reverse gap-[2px]"
+												style="height:{(day.total /
+													chartMax) *
+													100}%;animation-delay:{Math.min(
+													dayIndex,
+													20,
+												) * 35}ms"
+											>
 												{#each STATUS_ORDER as status}
 													{#if day.counts[status]}
-														<div class="{STATUS[status].dotClass} min-h-[2px] last:rounded-t" style="flex:{day.counts[status]} 1 0"></div>
+														<div
+															class="{STATUS[
+																status
+															]
+																.dotClass} min-h-[2px] last:rounded-t"
+															style="flex:{day
+																.counts[
+																status
+															]} 1 0"
+														></div>
 													{/if}
 												{/each}
 											</div>
 										</div>
 									{/each}
 								</div>
-								<div class="mt-1.5 flex gap-[3px] text-center text-[12px] text-ink-faint" aria-hidden="true">
+								<div
+									class="mt-1.5 flex gap-[3px] text-center text-[12px] text-ink-faint"
+									aria-hidden="true"
+								>
 									{#each chartDays as day, index (day.date)}
 										<span class="min-w-0 flex-1 truncate">
-											{#if chartDays.length <= 7 || index % 5 === 0 || index === chartDays.length - 1}{fromDateKey(day.date).toLocaleDateString('th-TH', {
-													day: 'numeric',
-													month: 'short'
+											{#if chartDays.length <= 7 || index % 5 === 0 || index === chartDays.length - 1}{fromDateKey(
+													day.date,
+												).toLocaleDateString("th-TH", {
+													day: "numeric",
+													month: "short",
 												})}{/if}
 										</span>
 									{/each}
 								</div>
 								{#if hoveredDay}
-									{@const dayRate = getAttendanceRate(hoveredDay.counts)}
+									{@const dayRate = getAttendanceRate(
+										hoveredDay.counts,
+									)}
 									<div
 										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-ink px-3 py-2.5 text-[13px] text-white shadow-lg"
-										style="left:clamp(6rem, {((chartDays.indexOf(hoveredDay) + 0.5) / chartDays.length) * 100}%, calc(100% - 6rem))"
+										style="left:clamp(6rem, {((chartDays.indexOf(
+											hoveredDay,
+										) +
+											0.5) /
+											chartDays.length) *
+											100}%, calc(100% - 6rem))"
 									>
-										<p class="font-semibold">{isWeekly ? `สัปดาห์ ${formatShortThaiDate(hoveredDay.date)}` : formatShortThaiDate(hoveredDay.date)}</p>
+										<p class="font-semibold">
+											{isWeekly
+												? `สัปดาห์ ${formatShortThaiDate(hoveredDay.date)}`
+												: formatShortThaiDate(
+														hoveredDay.date,
+													)}
+										</p>
 										{#if hoveredDay.total}
 											{#each STATUS_ORDER as status}
-												<p class="mt-1 flex items-center gap-2">
-													<span class="size-2 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}<span class="ml-auto tabular-nums">{hoveredDay.counts[status]}</span>
+												<p
+													class="mt-1 flex items-center gap-2"
+												>
+													<span
+														class="size-2 rounded-full {STATUS[
+															status
+														].dotClass}"
+													></span>{STATUS[status]
+														.label}<span
+														class="ml-auto tabular-nums"
+													>
+														{hoveredDay.counts[
+															status
+														]}
+													</span>
 												</p>
 											{/each}
-											<p class="mt-1.5 border-t border-white/15 pt-1.5">มาเรียน {dayRate}%</p>
-										{:else}<p class="mt-1 text-white/70">ไม่มีการเช็คชื่อ</p>{/if}
+											<p
+												class="mt-1.5 border-t border-white/15 pt-1.5"
+											>
+												มาเรียน {dayRate}%
+											</p>
+										{:else}<p class="mt-1 text-white/70">
+												ไม่มีการเช็คชื่อ
+											</p>{/if}
 									</div>
 								{/if}
 							</div>
 						</div>
 					</div>
 				{/if}
-
 			</div>
 			<!-- Breakdown: one small donut per grade (whole school) or per room (one grade) -->
 			{#if breakdownRows.length}
 				<div class="card p-5">
-					<h3 class="mb-4 text-[17px] font-semibold">{scope === 'all' ? 'แยกตามระดับชั้น' : 'แยกตามห้อง'} <span class="text-[14px] font-normal text-ink-faint">· กดเพื่อดูละเอียด</span></h3>
-					<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+					<h3 class="mb-4 text-[17px] font-semibold">
+						{scope === "all" ? "แยกตามระดับชั้น" : "แยกตามห้อง"}
+						<span class="text-[14px] font-normal text-ink-faint">
+							· กดเพื่อดูละเอียด
+						</span>
+					</h3>
+					<div
+						class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+					>
 						{#each breakdownRows as row (row.key)}
-							{@const isLowest = lowestRate !== null && row.rate === lowestRate}
+							{@const isLowest =
+								lowestRate !== null && row.rate === lowestRate}
 							<button
-								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest ? 'border-absent/40 bg-absent-50/60' : 'border-line'}"
+								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest
+									? 'border-absent/40 bg-absent-50/60'
+									: 'border-line'}"
 								onclick={() => (scope = row.scopeValue!)}
-								title="ดู{scope === 'all' ? 'ระดับ' : 'ห้อง'} {row.label}"
+								title="ดู{scope === 'all'
+									? 'ระดับ'
+									: 'ห้อง'} {row.label}"
 							>
-								<span class="font-display text-[18px] font-semibold text-ink">{row.label}</span>
-								<StatusDonut counts={row.counts} size={120} showLegend={false} />
-								<span class="text-[14px] {isLowest ? 'text-absent-ink' : 'text-ink-faint'}">ขาด {row.counts.absent} ครั้ง</span>
+								<span
+									class="font-display text-[18px] font-semibold text-ink"
+								>
+									{row.label}
+								</span>
+								<StatusDonut
+									counts={row.counts}
+									size={120}
+									showLegend={false}
+								/>
+								<span
+									class="text-[14px] {isLowest
+										? 'text-absent-ink'
+										: 'text-ink-faint'}"
+								>
+									ขาด {row.counts.absent} ครั้ง
+								</span>
 							</button>
 						{/each}
 					</div>
 				</div>
 			{/if}
 		{/if}
-		{#if !scope.startsWith('grade:') && scope !== 'all'}
+		{#if !scope.startsWith("grade:") && scope !== "all"}
 			<RoomAttendanceReport classroomId={scope} embedded />
 		{/if}
 	{/if}
