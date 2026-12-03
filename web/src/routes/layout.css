@@ -13,6 +13,15 @@
 	--font-display: 'Pridi', Georgia, serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
+	/* Type scale: one name per role. Big figures (donut, avatar initials, landing and search heroes) stay as one-off sizes. */
+	--text-micro: 12px; /* chart ticks, period start times, count badges */
+	--text-caption: 13px; /* field labels, row buttons, kbd */
+	--text-small: 14px; /* meta lines, chips, helper text */
+	--text-body: 15px; /* body, inputs, table cells, buttons */
+	--text-lead: 16px; /* subtitles, names on phones, nav */
+	--text-title: 20px; /* section, card and dialog titles */
+	--text-display: 28px; /* page titles, big figures in stat rows */
+
 	/* Blush editorial (user reference): white sheet on a pink frame, black ink + 1px black rules, pink pills and blocks.
 	   Text on every pink is ink (#141414): 6.2:1 on the frame, 6.8:1 on the button pink. */
 	--color-frame: #df768a;
@@ -122,7 +131,7 @@
 	@apply rounded-lg border border-ink bg-white;
 }
 @utility btn {
-	@apply inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+	@apply inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-body font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 /* pink pill, black text — the reference's "Explore" button */
 @utility btn-primary {
@@ -136,24 +145,24 @@
 }
 /* compact table-row actions with explicit icon + text label so users never have to guess */
 @utility btn-row {
-	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/25 bg-white px-3 text-caption font-medium whitespace-nowrap text-ink-soft transition-colors hover:border-ink hover:bg-mark-50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-row-danger {
-	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-absent-200 bg-white px-3 text-[13px] font-medium whitespace-nowrap text-absent-ink transition-colors hover:border-absent hover:bg-absent-50 disabled:cursor-not-allowed disabled:opacity-50;
+	@apply relative inline-flex h-9 max-lg:h-11 max-lg:min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-absent-200 bg-white px-3 text-caption font-medium whitespace-nowrap text-absent-ink transition-colors hover:border-absent hover:bg-absent-50 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility input {
-	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-3 focus:ring-mark-300;
+	@apply h-11 w-full rounded-lg border border-line-strong bg-white px-3.5 text-body text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-3 focus:ring-mark-300;
 }
 @utility label {
 	@apply mb-1.5 block text-sm font-medium text-ink-soft;
 }
 /* small gray label over a value — the reference's card grammar */
 @utility field-label {
-	@apply block text-[13px] font-medium tracking-wide text-ink-faint;
+	@apply block text-caption font-medium tracking-wide text-ink-faint;
 }
 /* "← กลับ" above a page: a quiet word with a full thumb-sized hit area, its text still aligned to the content edge */
 @utility back-link {
-	@apply mb-1 -ml-2 inline-flex h-11 items-center gap-1 rounded-full px-2 text-[15px] text-ink-faint transition-colors hover:text-ink;
+	@apply mb-1 -ml-2 inline-flex h-11 items-center gap-1 rounded-full px-2 text-body text-ink-faint transition-colors hover:text-ink;
 }
 /* a row button's word; on phones the button shows only its icon (its aria-label names the action) */
 @utility row-label {
@@ -163,10 +172,10 @@
 	@apply border-b border-line bg-page/70 px-4 py-3 text-left max-sm:px-3 text-sm font-semibold text-ink-soft;
 }
 @utility td {
-	@apply px-4 py-3.5 text-[15px] max-sm:px-3;
+	@apply px-4 py-3.5 text-body max-sm:px-3;
 }
 @utility chip {
-	@apply inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-0.5 text-[13px] font-medium whitespace-nowrap text-ink shadow-[0_1px_0_rgba(20,20,20,0.06)];
+	@apply inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-0.5 text-caption font-medium whitespace-nowrap text-ink shadow-[0_1px_0_rgba(20,20,20,0.06)];
 }
 @utility chip-danger {
 	@apply chip border-absent-200 text-absent-ink;
@@ -183,13 +192,13 @@
 		#fff;
 }
 @utility tab {
-	@apply inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 text-[15px] font-medium text-ink-soft transition-colors hover:text-ink;
+	@apply inline-flex h-9 max-lg:h-11 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 text-body font-medium text-ink-soft transition-colors hover:text-ink;
 }
 @utility tab-active {
 	@apply bg-mark-400 font-semibold text-ink;
 }
 @utility count {
-	@apply inline-flex min-w-6 items-center justify-center rounded-md bg-black/5 px-1.5 text-[12px] font-semibold text-ink-soft tabular-nums;
+	@apply inline-flex min-w-6 items-center justify-center rounded-md bg-black/5 px-1.5 text-micro font-semibold text-ink-soft tabular-nums;
 }
 @utility count-active {
 	@apply bg-ink text-white;
@@ -198,7 +207,7 @@
 	@apply font-display font-semibold tracking-tight text-ink tabular-nums;
 }
 @utility mono {
-	@apply font-mono text-[14px] tracking-tight tabular-nums;
+	@apply font-mono text-small tracking-tight tabular-nums;
 }
 
 /* ---------- loading & motion ---------- */

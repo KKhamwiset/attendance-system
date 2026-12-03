@@ -52,8 +52,8 @@
 			<label class="label" for="confirmed-password">ยืนยันรหัสผ่านใหม่</label>
 			<input id="confirmed-password" class="input" type="password" autocomplete="new-password" bind:value={confirmedPassword} />
 		</div>
-		<p class="text-[14px] text-ink-faint">อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้จะถูกออกจากระบบ เครื่องนี้ใช้งานต่อได้</p>
-		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>{/if}
+		<p class="text-small text-ink-faint">อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้จะถูกออกจากระบบ เครื่องนี้ใช้งานต่อได้</p>
+		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>

@@ -101,7 +101,7 @@
 					{#if breakMinutes > 0}
 						<tr class="bg-page/70">
 							<td></td>
-							<td colspan="3" class="px-4 py-2 max-sm:pl-0 text-[14px] text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</td>
+							<td colspan="3" class="px-4 py-2 max-sm:pl-0 text-small text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</td>
 						</tr>
 					{/if}
 					<tr class="border-t border-line hover:bg-page/60">
@@ -109,20 +109,20 @@
 							<div class="flex items-center gap-2.5">
 								<span
 									class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg font-display font-semibold {isHomeroomPeriod(period.number)
-										? 'bg-mark-50 text-[14px] text-mark-700 ring-1 ring-mark-300'
-										: 'bg-brand-50 text-[18px] text-brand-700'}"
+										? 'bg-mark-50 text-small text-mark-700 ring-1 ring-mark-300'
+										: 'bg-brand-50 text-title text-brand-700'}"
 									>{formatPeriodShortLabel(period.number)}</span
 								>
 								{#if isHomeroomPeriod(period.number)}
-									<span class="text-[15px] font-medium whitespace-nowrap text-ink max-sm:hidden">โฮมรูม</span>
+									<span class="text-body font-medium whitespace-nowrap text-ink max-sm:hidden">โฮมรูม</span>
 								{/if}
 							</div>
 						</td>
 						<td class="td">
-							<span class="mono text-[17px] font-medium whitespace-nowrap text-ink max-sm:text-[15px]"
+							<span class="mono text-lead font-medium whitespace-nowrap text-ink max-sm:text-body"
 								>{period.start}<span class="max-sm:hidden">&nbsp;</span>–<span class="max-sm:hidden">&nbsp;</span>{period.end}</span
 							>
-							<span class="block text-[13px] text-ink-faint sm:hidden">
+							<span class="block text-caption text-ink-faint sm:hidden">
 								{#if isHomeroomPeriod(period.number)}โฮมรูม · {/if}{toMinutes(period.end) - toMinutes(period.start)} นาที
 							</span>
 						</td>
@@ -155,7 +155,7 @@
 					<tr>
 						<td colspan="4" class="px-4 py-14 text-center">
 							<Clock size={28} class="mx-auto mb-2 text-ink-faint" />
-							<p class="text-[16px] text-ink-soft">ยังไม่มีคาบเรียน — ครูจะเช็คชื่อไม่ได้จนกว่าจะเพิ่มคาบ</p>
+							<p class="text-lead text-ink-soft">ยังไม่มีคาบเรียน — ครูจะเช็คชื่อไม่ได้จนกว่าจะเพิ่มคาบ</p>
 						</td>
 					</tr>
 				{/each}
@@ -170,7 +170,7 @@
 			<label class="label" for="period-number">คาบที่</label>
 			<input id="period-number" class="input" type="number" min="0" max="20" disabled={isEditing} bind:value={periodForm.number} />
 			{#if !isEditing}
-				<p class="mt-1 text-[12px] text-ink-faint">0 = โฮมรูม · 1–20 = คาบเรียน</p>
+				<p class="mt-1 text-micro text-ink-faint">0 = โฮมรูม · 1–20 = คาบเรียน</p>
 			{/if}
 		</div>
 		<div>
@@ -182,7 +182,7 @@
 			<input id="period-end" class="input mono" type="time" bind:value={periodForm.end} />
 		</div>
 	</div>
-	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{formError}</p>{/if}
+	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{formError}</p>{/if}
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isPeriodModalOpen = false)}>ยกเลิก</button>
 		<button class="btn-primary" onclick={savePeriod}>บันทึก</button>
@@ -190,7 +190,7 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบ{periodToDelete ? formatPeriodLabel(periodToDelete.number) : ''}">
-	<p class="text-[15px] text-ink-soft">
+	<p class="text-body text-ink-soft">
 		ลบ{periodToDelete ? formatPeriodLabel(periodToDelete.number) : ''} ({periodToDelete?.start}–{periodToDelete?.end}) ออกจากตารางเวลา? ครูจะเลือกคาบนี้ไม่ได้อีก แต่การเช็คชื่อที่บันทึกไว้แล้วยังอยู่ครบ
 	</p>
 	{#snippet footer()}

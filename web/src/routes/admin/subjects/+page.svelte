@@ -62,7 +62,7 @@
 				</button>
 			{/each}
 		</div>
-		<p class="px-1 text-[14px] text-ink-faint">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
+		<p class="px-1 text-small text-ink-faint">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
 	</div>
 	<div class="overflow-x-auto">
 		<table class="w-full">
@@ -95,7 +95,7 @@
 						</td>
 					</tr>
 				{:else}
-					<tr><td colspan="3" class="px-4 py-10 text-center text-[15px] text-ink-faint">ยังไม่มีรายวิชาของ ม.{selectedGrade}</td></tr>
+					<tr><td colspan="3" class="px-4 py-10 text-center text-body text-ink-faint">ยังไม่มีรายวิชาของ ม.{selectedGrade}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -129,7 +129,7 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบรายวิชา">
-	<p class="text-[15px] text-ink-soft">
+	<p class="text-body text-ink-soft">
 		ลบ <span class="mono font-medium text-ink">{subjectToDelete?.code}</span>
 		{subjectToDelete?.name} ออกจากรายวิชาของ ม.{selectedGrade}? การเช็คชื่อที่บันทึกด้วยรหัสนี้ไว้แล้วยังอยู่ครบ
 	</p>

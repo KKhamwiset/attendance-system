@@ -8,6 +8,8 @@
 	import { addDaysToDateKey, formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
+	import HoverCard from '#lib/components/ui/HoverCard.svelte';
+	import PeriodCard from '#lib/components/report/PeriodCard.svelte';
 	import { ChevronLeft, ChevronRight, CircleAlert, LoaderCircle } from '@lucide/svelte';
 
 	/** 'all', 'grade:4' or a classroom id. Bindable so AttendanceSummary and this board stay in sync. */
@@ -176,12 +178,12 @@
 <section class="card reveal overflow-hidden" aria-labelledby="board-title">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 		<div>
-			<h2 id="board-title" class="text-[20px] font-semibold">
+			<h2 id="board-title" class="text-title font-semibold">
 				สถานะการเช็คชื่อรายห้อง{#if scopeLabel} · {scopeLabel}{/if}
 			</h2>
-			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · กดชื่อห้องเพื่อดูรายงานห้อง</p>
+			<p class="mt-0.5 text-body text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · ชี้หรือแตะช่องเพื่อดูรายละเอียดคาบ · กดชื่อห้องเพื่อดูรายงานห้อง</p>
 		</div>
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
 			{#if availableGrades.length > 1}
 				<div class="tab-strip" role="group" aria-label="กรองระดับชั้น">
 					<button
@@ -213,7 +215,7 @@
 		</div>
 	</div>
 
-	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-[15px]">
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-body">
 		<span class="font-medium text-ink">{formatThaiDate(fromDateKey(boardDate))}</span>
 		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-present"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
 		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-late"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
@@ -222,7 +224,7 @@
 	</div>
 
 	{#if loadError}
-		<p class="m-5 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{loadError}</p>
+		<p class="m-5 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{loadError}</p>
 	{:else}
 		<div class="relative overflow-x-auto">
 			<table class="w-full min-w-[700px] border-collapse">
@@ -232,7 +234,7 @@
 						{#each sortedPeriods as period (period.number)}
 							<th class="th px-1 text-center {period.number === currentPeriodNumber ? 'text-mark-700' : ''}">
 								<span class="block whitespace-nowrap">{formatPeriodLabel(period.number)}</span>
-								<span class="mono block text-[12px] font-normal text-ink-faint">{period.start}</span>
+								<span class="mono block text-micro font-normal text-ink-faint">{period.start}</span>
 							</th>
 						{/each}
 						<th class="th w-28 text-right">ค้างเช็ค</th>
@@ -244,14 +246,14 @@
 						{@const classrooms = getClassroomsInGrade(grade)}
 						{#if classrooms.length}
 							{#if scope === 'all'}
-								<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-[14px] font-semibold text-ink-soft">ม.{grade}</td></tr>
+								<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-small font-semibold text-ink-soft">ม.{grade}</td></tr>
 							{/if}
 							{#each classrooms as classroom (classroom.id)}
 								<tr class="border-t border-line">
 									<td class="px-4 py-2">
 										<a
 											href="/report/room/{classroom.id}?date={boardDate}"
-											class="group inline-flex items-center gap-0.5 font-display text-[17px] font-semibold text-ink underline decoration-mark-400 decoration-2 underline-offset-4 hover:decoration-ink"
+											class="group inline-flex min-h-10 items-center gap-0.5 font-display text-lead font-semibold text-ink underline decoration-mark-400 decoration-2 underline-offset-4 hover:decoration-ink"
 											title="ดูรายงานห้อง {classroom.name}"
 											>{classroom.name}<ChevronRight size={15} class="text-ink-faint transition-transform group-hover:translate-x-0.5" /></a
 										>
@@ -264,15 +266,16 @@
 												: formatPeriodLabel(cell.startPeriod.number)}
 										{@const sessionDisplay = cell.session ? formatSessionSubject(cell.startPeriod.number, cell.session.subjectCode) : ''}
 										<td colspan={cell.span} class="px-1.5 py-2 text-center">
-											<span
-												class="flex h-9 w-full items-center justify-center gap-1.5 rounded-md px-2 text-[13px] font-medium
+											<HoverCard
+												class="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-caption font-medium transition-shadow hover:ring-2 hover:ring-ink/40
 												{cell.session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : cell.isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
-												title={cell.session
+												label={cell.session
 													? isHomeroomCell
 														? `โฮมรูม (${cell.startPeriod.start}–${cell.startPeriod.end})${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
 														: `${periodRangeLabel} · ${cell.session.subjectCode}${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
 													: `${formatPeriodLabel(cell.startPeriod.number)} · ยังไม่เช็คชื่อ`}
 											>
+												{#snippet trigger()}
 												{#if cell.session}
 													<span class="truncate">{sessionDisplay}</span>
 													{#if cell.span > 1}
@@ -282,9 +285,17 @@
 													{/if}
 												{:else}
 													<span aria-hidden="true">–</span>
-													<span class="sr-only">{cell.isOverdue ? 'ยังไม่เช็ค' : 'ยังไม่ถึงเวลา'}</span>
 												{/if}
-											</span>
+												{/snippet}
+												<PeriodCard
+													classroomId={classroom.id}
+													classroomName={classroom.name}
+													grade={classroom.grade}
+													date={boardDate}
+													periods={sortedPeriods.slice(sortedPeriods.indexOf(cell.startPeriod), sortedPeriods.indexOf(cell.startPeriod) + cell.span)}
+													isOverdue={cell.isOverdue}
+												/>
+											</HoverCard>
 										</td>
 									{/each}
 									<td class="px-4 py-2 text-right">
@@ -294,7 +305,7 @@
 									</td>
 									<td class="px-4 py-2 text-right">
 										{#if absentByRoom.get(classroom.id)}
-											<span class="figure text-[17px] text-absent-ink">{absentByRoom.get(classroom.id)}</span>
+											<span class="figure text-lead text-absent-ink">{absentByRoom.get(classroom.id)}</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
 									</td>
 								</tr>

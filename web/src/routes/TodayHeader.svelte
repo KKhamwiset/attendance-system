@@ -44,11 +44,11 @@
 		<span class="font-display text-[19px] leading-7 font-semibold text-ink">{TODAY.getDate()}</span>
 	</span>
 	<span class="min-w-0 leading-tight">
-		<span class="block text-[13px] text-ink-faint">{weekday}</span>
-		<span class="block truncate font-display text-[17px] font-semibold text-ink">{dayMonthYear}</span>
+		<span class="block text-caption text-ink-faint">{weekday}</span>
+		<span class="block truncate font-display text-lead font-semibold text-ink">{dayMonthYear}</span>
 	</span>
 	<span
-		class="ml-1 hidden items-center gap-2 rounded-full px-3 py-1 text-[14px] font-medium sm:inline-flex {dayState.tone === 'live'
+		class="ml-1 hidden items-center gap-2 rounded-full px-3 py-1 text-small font-medium sm:inline-flex {dayState.tone === 'live'
 			? 'bg-mark-50 text-ink ring-1 ring-mark-300'
 			: 'bg-page text-ink-soft'}"
 		aria-live="polite"

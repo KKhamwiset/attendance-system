@@ -51,11 +51,11 @@
 			</a>
 
 			<div class="p-6">
-				<h1 class="text-[24px] font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
-				<p class="mt-1 text-[15px] text-ink-faint">กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ</p>
+				<h1 class="text-display font-semibold">เข้าสู่ระบบผู้ดูแล</h1>
+				<p class="mt-1 text-body text-ink-faint">กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ</p>
 
 				{#if authStore.role === 'teacher'}
-					<p class="mt-4 rounded-lg bg-mark-50 px-3 py-2 text-[14px] text-mark-700">
+					<p class="mt-4 rounded-lg bg-mark-50 px-3 py-2 text-small text-mark-700">
 						ขณะนี้เข้าสู่ระบบในชื่อครู{authStore.currentTeacher.name} — กรอกบัญชีผู้ดูแลเพื่อสลับสิทธิ์
 					</p>
 				{/if}
@@ -71,7 +71,7 @@
 						<input id="admin-password" class="input" type="password" autocomplete="current-password" required bind:value={password} />
 					</div>
 					{#if errorMessage}
-						<p class="rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>
+						<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
 					{/if}
 					<button class="btn-primary w-full" disabled={isSubmitting}>
 						{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ
@@ -79,7 +79,7 @@
 				</form>
 			</div>
 
-			<div class="flex items-center justify-between border-t border-line px-6 text-[14px] text-ink-faint">
+			<div class="flex items-center justify-between border-t border-line px-6 text-small text-ink-faint">
 				<a href={authStore.role === 'teacher' ? '/teacher' : '/'} class="inline-flex h-11 items-center gap-1 hover:text-ink">
 					<ArrowLeft size={14} />{authStore.role === 'teacher' ? 'กลับหน้าครู' : 'กลับหน้าแรก'}
 				</a>

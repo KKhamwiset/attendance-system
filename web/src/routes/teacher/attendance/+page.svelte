@@ -18,8 +18,8 @@
 	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBar from '#lib/components/ui/StatusBar.svelte';
-	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
-	import { ArrowLeft, Camera, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Trash2, Users, Link2, LoaderCircle } from '@lucide/svelte';
+	import PhotoAttachField from './PhotoAttachField.svelte';
+	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2 } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -67,51 +67,8 @@
 	let subjectCode = $state('');
 	let hasUnsavedChanges = $state(false);
 	let isDoublePeriod = $state(false);
-	let photoFileInput = $state<HTMLInputElement>();
-	let pendingPhotoFile = $state<File | null>(null);
-	let pendingPhotoUrl = $state<string | null>(null);
-	let isRemovingSavedPhoto = $state(false);
-	let savedPhotoThumbUrl = $state<string | null>(null);
-	let isLoadingSavedPhoto = $state(false);
-	let isPhotoModalOpen = $state(false);
-
-	function clearPendingPhoto() {
-		if (pendingPhotoUrl) {
-			URL.revokeObjectURL(pendingPhotoUrl);
-		}
-		pendingPhotoFile = null;
-		pendingPhotoUrl = null;
-		if (photoFileInput) {
-			photoFileInput.value = '';
-		}
-	}
-
-	function handlePhotoSelected(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) {
-			return;
-		}
-		clearPendingPhoto();
-		pendingPhotoFile = file;
-		pendingPhotoUrl = URL.createObjectURL(file);
-		isRemovingSavedPhoto = false;
-		hasUnsavedChanges = true;
-	}
-
-	function handleRemovePhoto() {
-		if (pendingPhotoFile) {
-			clearPendingPhoto();
-			if (!savedSession?.hasPhoto) {
-				isRemovingSavedPhoto = false;
-			}
-			return;
-		}
-		if (savedSession?.hasPhoto) {
-			isRemovingSavedPhoto = true;
-			hasUnsavedChanges = true;
-		}
-	}
+	let photoFile = $state<File | null>(null);
+	let removeSavedPhoto = $state(false);
 
 	// Load the saved session (or default everyone to present) whenever room/period changes.
 	$effect(() => {
@@ -124,53 +81,9 @@
 		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
 		hasUnsavedChanges = false;
 		isDoublePeriod = false;
-		isRemovingSavedPhoto = false;
-		clearPendingPhoto();
+		photoFile = null;
+		removeSavedPhoto = false;
 	});
-
-	// Fetch thumbnail for an already-saved session photo (auth-protected blob).
-	$effect(() => {
-		const sessionId = savedSession?.hasPhoto && !isRemovingSavedPhoto && !pendingPhotoUrl ? savedSession.id : null;
-		if (!sessionId) {
-			savedPhotoThumbUrl = null;
-			isLoadingSavedPhoto = false;
-			return;
-		}
-		const _version = attendanceStore.photoVersions[sessionId] ?? 0;
-		void _version;
-
-		const controller = new AbortController();
-		let objectUrl: string | null = null;
-		isLoadingSavedPhoto = true;
-		attendanceStore
-			.fetchPhotoBlob(sessionId, controller.signal)
-			.then((blob) => {
-				if (controller.signal.aborted) {
-					return;
-				}
-				objectUrl = URL.createObjectURL(blob);
-				savedPhotoThumbUrl = objectUrl;
-			})
-			.catch(() => {
-				if (!controller.signal.aborted) {
-					savedPhotoThumbUrl = null;
-				}
-			})
-			.finally(() => {
-				if (!controller.signal.aborted) {
-					isLoadingSavedPhoto = false;
-				}
-			});
-		return () => {
-			controller.abort();
-			if (objectUrl) {
-				URL.revokeObjectURL(objectUrl);
-			}
-		};
-	});
-
-	const activePhotoPreviewUrl = $derived(pendingPhotoUrl || savedPhotoThumbUrl);
-	const hasActivePhoto = $derived(Boolean(pendingPhotoFile) || (Boolean(savedSession?.hasPhoto) && !isRemovingSavedPhoto));
 
 	const statusCounts = $derived.by(() => {
 		const counts: Record<Status, number> = { present: 0, late: 0, absent: 0, leave: 0 };
@@ -222,8 +135,8 @@
 		const periodNumber = selectedPeriodNumber;
 		const pairedNextPeriod = isDoublePeriod && !isHomeroom ? nextPeriod : undefined;
 		const snapshotRecords = $state.snapshot(statusByStudentId);
-		const fileToUpload = pendingPhotoFile;
-		const shouldRemovePhoto = isRemovingSavedPhoto && !fileToUpload;
+		const fileToUpload = photoFile;
+		const shouldRemovePhoto = removeSavedPhoto && !fileToUpload;
 		const periodLabel = pairedNextPeriod ? `คาบ ${periodNumber}–${pairedNextPeriod.number}` : formatPeriodLabel(periodNumber);
 
 		isSaving = true;
@@ -252,8 +165,8 @@
 		if (isSaved) {
 			hasUnsavedChanges = false;
 			isDoublePeriod = false;
-			isRemovingSavedPhoto = false;
-			clearPendingPhoto();
+			photoFile = null;
+			removeSavedPhoto = false;
 		}
 		isSaving = false;
 	}
@@ -263,15 +176,16 @@
 
 {#if !classroom}
 	<PageHeader title="เช็คชื่อนักเรียน" subtitle={formatThaiDate(TODAY)} />
-	<div class="card p-10 text-center text-[15px] text-ink-faint">ไม่พบห้องเรียน <a href="/teacher" class="text-brand-600 hover:underline">เลือกห้อง</a></div>
+	<div class="card p-10 text-center text-body text-ink-faint">ไม่พบห้องเรียน <a href="/teacher" class="text-brand-600 hover:underline">เลือกห้อง</a></div>
 {:else}
-	<section class="card mx-auto max-w-4xl overflow-hidden">
+	<!-- overflow-clip, not hidden: hidden makes the card a scroll box and the save bar could never stick to the screen -->
+	<section class="card mx-auto max-w-4xl overflow-clip">
 		<!-- Room + period + subject code -->
 		<div class="border-b border-line px-5 pt-5 pb-4">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h1 class="text-[26px] leading-tight font-semibold">ห้อง {classroom.name}</h1>
-					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-faint">
+					<h1 class="text-display leading-tight font-semibold">ห้อง {classroom.name}</h1>
+					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-faint">
 						<span>{formatThaiDate(TODAY)}</span>
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
 						<span class="flex items-center gap-1"><Users size={13} />{roster.length} คน</span>
@@ -314,8 +228,8 @@
 										? 'bg-brand-600 text-white'
 										: 'bg-white text-ink-soft hover:bg-page'}"
 							>
-								<span class="block text-[15px] font-semibold">{formatPeriodShortLabel(period.number)}</span>
-								<span class="mono block text-[12px] {isHighlighted ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
+								<span class="block text-body font-semibold">{formatPeriodShortLabel(period.number)}</span>
+								<span class="mono block text-micro {isHighlighted ? 'text-brand-100' : 'text-ink-faint'}">{period.start}</span>
 								{#if isChecked}<span
 										class="absolute top-1 right-1 size-1.5 rounded-full {isHighlighted ? 'bg-white' : 'bg-present'}"
 										aria-hidden="true"
@@ -330,7 +244,7 @@
 					{#if nextPeriod}
 						<div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 							<label
-								class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[14px] transition-colors {isDoublePeriod
+								class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-small transition-colors {isDoublePeriod
 									? 'border-ink bg-mark-50 font-medium text-ink'
 									: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
 							>
@@ -347,7 +261,7 @@
 					{/if}
 				</div>
 				{#if isHomeroom}
-					<div class="rounded-lg border border-line bg-page/60 px-3.5 py-2.5 text-[14px] text-ink-soft">
+					<div class="rounded-lg border border-line bg-page/60 px-3.5 py-2.5 text-small text-ink-soft">
 						เช็คชื่อช่วงเช้า (<strong class="font-semibold text-ink">โฮมรูม</strong>) — ไม่ต้องกรอกรหัสวิชา
 					</div>
 				{:else}
@@ -364,9 +278,9 @@
 								oninput={() => (hasUnsavedChanges = true)}
 							/>
 							{#if matchedSubject}
-								<span class="text-[16px] font-medium text-ink">{matchedSubject.name}</span>
+								<span class="text-lead font-medium text-ink">{matchedSubject.name}</span>
 							{:else if subjectCode.trim() && gradeSubjects.length}
-								<span class="text-[14px] text-ink-faint">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
+								<span class="text-small text-ink-faint">ไม่มีในรายวิชาของ ม.{classroom.grade} — บันทึกได้ตามที่พิมพ์</span>
 							{/if}
 						</div>
 						{#if !matchedSubject && suggestedSubjects.length}
@@ -374,7 +288,7 @@
 								{#each suggestedSubjects as subject (subject.id)}
 									<button
 										type="button"
-										class="min-h-10 rounded-md border border-line bg-white px-3 py-1.5 text-left text-[14px] max-sm:min-h-11 text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
+										class="min-h-10 rounded-md border border-line bg-white px-3 py-1.5 text-left text-small max-sm:min-h-11 text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
 										onclick={() => selectSubject(subject.code)}><span class="mono font-medium text-ink">{subject.code}</span> {subject.name}</button
 									>
 								{/each}
@@ -383,70 +297,24 @@
 					</div>
 				{/if}
 
-				<div>
-					<p class="label">รูปประกอบการเช็คชื่อ <span class="font-normal text-ink-faint">(ไม่บังคับ · เห็นได้เฉพาะครูและผู้ดูแล)</span></p>
-					<input
-						bind:this={photoFileInput}
-						type="file"
-						accept="image/*"
-						class="hidden"
-						onchange={handlePhotoSelected}
-					/>
-					{#if hasActivePhoto}
-						<div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-page/50 p-3">
-							<button
-								type="button"
-								onclick={() => (isPhotoModalOpen = true)}
-								class="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white"
-								title="กดเพื่อดูรูปเต็ม"
-							>
-								{#if activePhotoPreviewUrl}
-									<img src={activePhotoPreviewUrl} alt="รูปประกอบการเช็คชื่อ" class="size-full object-cover" />
-								{:else if isLoadingSavedPhoto}
-									<LoaderCircle size={18} class="animate-spin text-ink-faint" />
-								{:else}
-									<Camera size={20} class="text-ink-faint" />
-								{/if}
-							</button>
-							<div class="min-w-0 flex-1 space-y-2">
-								<p class="text-[14px] font-medium text-ink">
-									{#if pendingPhotoFile}
-										เลือกรูปใหม่แล้ว — จะอัปโหลดตอนกดบันทึก
-									{:else}
-										แนบรูปไว้แล้ว (กดที่รูปเพื่อขยาย)
-									{/if}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									<button type="button" class="btn-row" onclick={() => photoFileInput?.click()}>
-										<Camera size={14} />เปลี่ยนรูป
-									</button>
-									<button type="button" class="btn-row-danger" onclick={handleRemovePhoto}>
-										<Trash2 size={14} />ลบรูป
-									</button>
-								</div>
-							</div>
-						</div>
-					{:else}
-						<div class="flex flex-wrap items-center gap-3">
-							<button type="button" class="btn-ghost" onclick={() => photoFileInput?.click()}>
-								<Camera size={16} />ถ่ายรูป / แนบรูปห้องเรียน
-							</button>
-							{#if isRemovingSavedPhoto}
-								<span class="text-[14px] text-ink-faint">จะลบรูปเดิมตอนกดบันทึก</span>
-							{/if}
-						</div>
-					{/if}
-				</div>
+				<PhotoAttachField
+					session={savedSession}
+					bind:file={photoFile}
+					bind:removeSaved={removeSavedPhoto}
+					onchange={() => (hasUnsavedChanges = true)}
+					modalTitle="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
+					modalSubtitle={formatThaiDate(TODAY)}
+				/>
 			</div>
 
 			<div class="mt-5 flex flex-wrap items-end justify-between gap-4">
 				<dl class="flex gap-5">
 					{#each STATUS_ORDER as status}
 						<div>
-							<dt class="flex items-center gap-1.5 text-[13px] text-ink-faint">
+							<dt class="flex items-center gap-1.5 text-caption text-ink-faint">
 								<span class="size-1.5 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}
 							</dt>
-							<dd class="figure text-[26px] leading-tight {statusCounts[status] === 0 ? 'text-ink-faint' : ''}">{statusCounts[status]}</dd>
+							<dd class="figure text-display leading-tight {statusCounts[status] === 0 ? 'text-ink-faint' : ''}">{statusCounts[status]}</dd>
 						</div>
 					{/each}
 				</dl>
@@ -462,7 +330,7 @@
 				<li class="px-4 py-3.5 transition-colors {ROW_TINT_CLASS[studentStatus] ?? ''}">
 					<div class="mb-2.5 flex items-baseline gap-2.5">
 						<span class="mono w-6 shrink-0 text-ink-faint">{student.number}</span>
-						<span class="min-w-0 flex-1 text-[16px] font-medium text-ink">{getFullName(student)}</span>
+						<span class="min-w-0 flex-1 text-lead font-medium text-ink">{getFullName(student)}</span>
 					</div>
 					<div
 						class="grid grid-cols-4 overflow-hidden rounded-lg border border-line-strong bg-white"
@@ -474,7 +342,7 @@
 								role="radio"
 								aria-checked={studentStatus === status}
 								onclick={() => setStudentStatus(student.id, status)}
-								class="h-11 text-[15px] font-medium transition-colors {index > 0 ? 'border-l border-line-strong' : ''} {studentStatus === status
+								class="h-11 text-body font-medium transition-colors {index > 0 ? 'border-l border-line-strong' : ''} {studentStatus === status
 									? SELECTED_STATUS_CLASS[status]
 									: 'text-ink-faint hover:bg-page hover:text-ink'}">{STATUS[status].shortLabel}</button
 							>
@@ -482,7 +350,7 @@
 					</div>
 				</li>
 			{:else}
-				<li class="px-5 py-10 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</li>
+				<li class="px-5 py-10 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</li>
 			{/each}
 		</ul>
 
@@ -514,7 +382,7 @@
 											role="radio"
 											aria-checked={studentStatus === status}
 											onclick={() => setStudentStatus(student.id, status)}
-											class="h-11 min-w-14 px-3 text-[14px] font-medium transition-colors {index > 0
+											class="h-11 min-w-14 px-3 text-small font-medium transition-colors {index > 0
 												? 'border-l border-line-strong'
 												: ''} {studentStatus === status ? SELECTED_STATUS_CLASS[status] : 'text-ink-faint hover:bg-page hover:text-ink'}"
 											>{STATUS[status].shortLabel}</button
@@ -524,21 +392,21 @@
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="4" class="px-5 py-10 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<tr><td colspan="4" class="px-5 py-10 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 
 		<div class="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">
-			<p class="text-[14px] text-ink-faint sm:text-[15px]">
+			<p class="text-small text-ink-faint sm:text-body">
 				{#if isDoublePeriod && nextPeriod}
 					คาบ {selectedPeriodNumber}–{nextPeriod.number} ({selectedPeriod.start}–{nextPeriod.end})
 				{:else}
 					{formatPeriodLabel(selectedPeriodNumber)} ({selectedPeriod.start}–{selectedPeriod.end})
 				{/if}
 				· มาเรียน
-				<span class="figure text-[16px] sm:text-[17px]">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
+				<span class="figure text-lead sm:text-lead">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
 			</p>
 			<button
 				class="btn-primary w-full sm:w-auto"
@@ -549,12 +417,4 @@
 			</button>
 		</div>
 	</section>
-
-	<SessionPhotoModal
-		bind:open={isPhotoModalOpen}
-		sessionId={pendingPhotoUrl ? null : (savedSession?.id ?? null)}
-		localUrl={pendingPhotoUrl}
-		title="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
-		subtitle={formatThaiDate(TODAY)}
-	/>
 {/if}

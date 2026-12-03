@@ -29,9 +29,9 @@
 <!-- the school name leads; the product name sits under it -->
 <span class="min-w-0 leading-tight">
 	<span
-		class="line-clamp-2 font-display font-semibold {size === 'lg' ? 'text-[21px]' : 'text-[17px]'} {variant === 'dark'
+		class="line-clamp-2 font-display font-semibold {size === 'lg' ? 'text-[21px]' : 'text-lead'} {variant === 'dark'
 			? 'text-rail-text'
 			: 'text-ink'}">{schoolStore.info.name}</span
 	>
-	<span class="mt-0.5 block {variant === 'dark' ? 'text-[13px] text-rail-muted' : 'text-[13px] text-ink-faint'}">ระบบเช็คชื่อนักเรียน</span>
+	<span class="mt-0.5 block {variant === 'dark' ? 'text-caption text-rail-muted' : 'text-caption text-ink-faint'}">ระบบเช็คชื่อนักเรียน</span>
 </span>

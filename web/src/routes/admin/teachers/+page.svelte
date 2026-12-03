@@ -207,7 +207,7 @@
 {#snippet homerooms(teacherId: string)}
 	<div class="flex flex-wrap gap-1.5">
 		{#each getHomeroomsOf(teacherId) as classroom}<span class="chip">{classroom.name}</span
-			>{:else}<span class="text-[14px] text-ink-faint max-sm:hidden">—</span>{/each}
+			>{:else}<span class="text-small text-ink-faint max-sm:hidden">—</span>{/each}
 	</div>
 {/snippet}
 
@@ -259,7 +259,7 @@
 			<tbody class="divide-y divide-line">
 				{#each teacherGroups as group (group.key)}
 					<tr class="bg-page/70">
-						<td colspan="4" class="px-4 py-1.5 text-[14px] font-semibold text-ink-soft">
+						<td colspan="4" class="px-4 py-1.5 text-small font-semibold text-ink-soft">
 							{group.label}<span class="ml-1.5 font-normal text-ink-faint">· {group.teachers.length} คน</span>
 						</td>
 					</tr>
@@ -311,7 +311,7 @@
 						</tr>
 					{/each}
 				{:else}
-					<tr><td colspan="4" class="px-4 py-10 text-center text-[15px] text-ink-faint">ไม่พบครู</td></tr>
+					<tr><td colspan="4" class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบครู</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -328,7 +328,7 @@
 					size="lg"
 				/>
 				<div class="min-w-0 flex-1 space-y-2">
-					<p class="text-[14px] font-medium text-ink">รูปโปรไฟล์ครู</p>
+					<p class="text-small font-medium text-ink">รูปโปรไฟล์ครู</p>
 					<input
 						bind:this={avatarFileInput}
 						type="file"
@@ -370,22 +370,22 @@
 			</div>
 		{/if}
 		<div>
-			<p class="label">ครูประจำชั้นห้อง</p>
-			<div class="flex flex-wrap gap-2">
+			<p class="label" id="homeroom-label">ครูประจำชั้นห้อง</p>
+			<div class="flex flex-wrap gap-2" role="group" aria-labelledby="homeroom-label">
 				{#each classroomStore.classrooms as classroom}
 					{@const isSelected = selectedHomeroomIds.includes(classroom.id)}
 					<button
 						type="button"
 						aria-pressed={isSelected}
 						onclick={() => toggleHomeroom(classroom.id, isSelected)}
-						class="rounded-md border px-3 py-1 text-[15px] {isSelected
+						class="min-h-10 rounded-md border px-3 py-1.5 text-body max-lg:min-h-11 {isSelected
 							? 'border-brand-600 bg-brand-600 text-white'
 							: 'border-line text-ink-soft hover:bg-page'}">{classroom.name}</button
 					>
 				{/each}
 			</div>
 		</div>
-		{#if teacherForm.id}<p class="text-[14px] text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
+		{#if teacherForm.id}<p class="text-small text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
 	</div>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (isTeacherModalOpen = false)}>ยกเลิก</button>
@@ -407,7 +407,7 @@
 				oninput={() => (newPin = keepDigitsOnly(newPin))}
 			/>
 		</div>
-		<p class="text-[14px] text-ink-faint">
+		<p class="text-small text-ink-faint">
 			{#if teacherForPin?.hasPin}PIN เดิมจะใช้ไม่ได้ และทุกเครื่องที่ครูเคยเข้าสู่ระบบไว้จะถูกออกจากระบบ · {/if}ปลดล็อกให้ด้วยถ้าครูใส่ PIN ผิดจนถูกล็อก
 		</p>
 	</div>
@@ -418,7 +418,7 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบครูออกจากระบบ">
-	<p class="text-[15px] text-ink-soft">
+	<p class="text-body text-ink-soft">
 		ต้องการลบ <span class="font-medium text-ink">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
 	</p>
 	{#snippet footer()}

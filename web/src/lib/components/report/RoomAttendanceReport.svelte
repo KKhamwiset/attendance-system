@@ -115,7 +115,7 @@
 </svelte:head>
 
 {#if errorMessage && !report}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage}</div>
+	<div class="card p-10 text-center text-body text-ink-faint">{errorMessage}</div>
 {:else if !report}
 	<PageSkeleton variant="table" />
 {:else}
@@ -124,11 +124,11 @@
 		<section class="mb-5 flex flex-wrap items-end justify-between gap-4">
 			<div>
 				{#if embedded}
-					<h3 class="text-[20px] leading-tight font-semibold">รายชื่อนักเรียนห้อง {classroom.name} รายคาบ</h3>
+					<h3 class="text-title leading-tight font-semibold">รายชื่อนักเรียนห้อง {classroom.name} รายคาบ</h3>
 				{:else}
-					<h1 class="text-[30px] leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
+					<h1 class="text-display leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
 				{/if}
-				<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
+				<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
 					<span>เช็คแล้ว {report.sessions.length}/{academicStore.periods.length} คาบ</span>
@@ -149,22 +149,22 @@
 					onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={18} /></button
 				>
 				{#if selectedDate !== TODAY_KEY}
-					<button class="btn-ghost px-3.5 text-[14px]" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>
+					<button class="btn-ghost px-3.5 text-small" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>
 				{/if}
 			</div>
 		</section>
 
 		<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-			<p class="flex items-center gap-2 text-[16px] font-medium text-ink-soft">
+			<p class="flex items-center gap-2 text-lead font-medium text-ink-soft">
 				{formatThaiDate(fromDateKey(selectedDate))}
 				{#if isLoading}<LoaderCircle size={15} class="animate-spin text-ink-faint" />{/if}
 			</p>
 			<div class="flex flex-wrap gap-1.5" role="group" aria-label="ดาวน์โหลด PDF">
 				{#each pdfLinks as link (link.label)}
-					<a href={link.href} target="_blank" rel="noopener" class="btn-ghost px-3 text-[14px]"><FileDown size={15} />{link.label}</a>
+					<a href={link.href} target="_blank" rel="noopener" class="btn-ghost px-3 text-small"><FileDown size={15} />{link.label}</a>
 				{/each}
 			</div>
-			<p class="w-full text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
+			<p class="w-full text-caption text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 		</div>
 
 		<section class="card overflow-hidden">
@@ -203,27 +203,27 @@
 									{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
 									<td class="px-1 py-1.5 text-center">
 										{#if status}
-											<span class="inline-flex h-9 min-w-11 items-center justify-center rounded-md px-2 text-[14px] font-medium {STATUS_CELL_CLASS[status]}"
+											<span class="inline-flex h-9 min-w-11 items-center justify-center rounded-md px-2 text-small font-medium {STATUS_CELL_CLASS[status]}"
 												>{STATUS[status].shortLabel}</span
 											>
 										{:else}
-											<span class="text-[14px] text-ink-faint">–</span>
+											<span class="text-small text-ink-faint">–</span>
 										{/if}
 									</td>
 								{/each}
 							</tr>
 						{:else}
-							<tr><td colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-[15px] text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+							<tr><td colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
 						{/each}
 					</tbody>
 					{#if report.students.length}
 						<tfoot>
 							<tr class="border-t border-line-strong bg-page/60">
 								<td></td>
-								<td class="td sticky left-0 z-[1] bg-page text-[14px] font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
+								<td class="td sticky left-0 z-[1] bg-page text-small font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
 								{#each academicStore.periods as period}
 									{@const presentCount = countPresent(period.number)}
-									<td class="td text-center text-[14px] text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
+									<td class="td text-center text-small text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
 								{/each}
 							</tr>
 						</tfoot>
@@ -232,19 +232,19 @@
 			</div>
 		</section>
 		{#if report.sessions.length}
-			<p class="mt-2 text-[14px] text-ink-faint">
+			<p class="mt-2 text-small text-ink-faint">
 				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
 		{/if}
 		{#if authStore.user && staffPhotoSessions.length}
 			<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page/50 px-4 py-3">
-				<span class="flex items-center gap-1.5 text-[14px] font-medium text-ink-soft">
+				<span class="flex items-center gap-1.5 text-small font-medium text-ink-soft">
 					<Camera size={15} class="text-brand-700" />รูปประกอบการเช็คชื่อ:
 				</span>
 				{#each staffPhotoSessions as session (session.id)}
 					<button
 						type="button"
-						class="chip cursor-pointer bg-white hover:border-ink/40 hover:bg-page"
+						class="btn-row"
 						onclick={() => openPhotoModal(session)}
 					>
 						<Camera size={13} class="shrink-0 text-brand-700" />
@@ -258,8 +258,8 @@
 			{@const timetableUrl = `/api/public/classrooms/${classroom.id}/timetable?v=${Date.parse(classroom.timetableUpdatedAt)}`}
 			<section class="mt-8">
 				<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-					<h2 class="text-[20px] font-semibold">ตารางเรียน</h2>
-					<a href={timetableUrl} target="_blank" rel="noopener" class="flex items-center gap-1 text-[14px] text-brand-600 hover:underline"
+					<h2 class="text-title font-semibold">ตารางเรียน</h2>
+					<a href={timetableUrl} target="_blank" rel="noopener" class="flex min-h-10 items-center gap-1 text-small text-brand-600 hover:underline"
 						><Maximize2 size={14} />เปิดรูปเต็ม</a
 					>
 				</div>

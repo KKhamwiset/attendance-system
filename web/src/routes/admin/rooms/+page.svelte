@@ -6,6 +6,8 @@
 	import { toastStore } from "#lib/stores/toast.svelte.js";
 	import PageHeader from "#lib/components/ui/PageHeader.svelte";
 	import Modal from "#lib/components/ui/Modal.svelte";
+	import HoverCard from "#lib/components/ui/HoverCard.svelte";
+	import TeacherCard from "./TeacherCard.svelte";
 	import { apiClient } from "#lib/stores/api.svelte.js";
 	import {
 		Plus,
@@ -218,10 +220,10 @@
 			<li class="px-4 py-3.5">
 				<div class="flex items-start justify-between gap-3">
 					<div class="min-w-0">
-						<p class="text-[17px] font-semibold text-ink">
+						<p class="text-lead font-semibold text-ink">
 							{classroom.name}
 						</p>
-						<p class="mt-0.5 text-[14px] text-ink-soft">
+						<p class="mt-0.5 text-small text-ink-soft">
 							{classroom.room}
 						</p>
 					</div>
@@ -265,12 +267,13 @@
 				<div
 					class="mt-2.5 flex flex-wrap items-center justify-between gap-2"
 				>
-					<div class="flex flex-wrap gap-1.5">
+					<div class="flex flex-wrap gap-x-1.5 gap-y-4">
 						{#each classroom.homeroomTeacherIds as teacherId}
 							{@const teacher = teacherStore.getById(teacherId)}
-							{#if teacher}<span class="chip">
-									{teacher.name}
-								</span>{/if}
+							{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู{teacher.name}">
+									{#snippet trigger()}{teacher.name}{/snippet}
+									<TeacherCard {teacher} />
+								</HoverCard>{/if}
 						{:else}
 							<span class="chip text-ink-soft">
 								<CircleAlert
@@ -282,14 +285,14 @@
 					</div>
 					<a
 						href="/admin/rooms/{classroom.id}"
-						class="text-[14px] font-medium whitespace-nowrap text-brand-600 tabular-nums hover:underline"
+						class="inline-flex min-h-10 items-center text-small font-medium whitespace-nowrap text-brand-600 tabular-nums hover:underline"
 					>
 						{studentStore.getByClassroom(classroom.id).length} คน
 					</a>
 				</div>
 			</li>
 		{:else}
-			<li class="px-4 py-10 text-center text-[15px] text-ink-faint">
+			<li class="px-4 py-10 text-center text-body text-ink-faint">
 				ไม่พบห้องเรียน
 			</li>
 		{/each}
@@ -320,13 +323,14 @@
 							{classroom.room}
 						</td>
 						<td class="td">
-							<div class="flex flex-wrap gap-1.5">
+							<div class="flex flex-wrap gap-x-1.5 gap-y-4">
 								{#each classroom.homeroomTeacherIds as teacherId}
 									{@const teacher =
 										teacherStore.getById(teacherId)}
-									{#if teacher}<span class="chip">
-											{teacher.name}
-										</span>{/if}
+									{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู{teacher.name}">
+											{#snippet trigger()}{teacher.name}{/snippet}
+											<TeacherCard {teacher} />
+										</HoverCard>{/if}
 								{:else}
 									<span class="chip text-ink-soft">
 										<CircleAlert
@@ -393,7 +397,7 @@
 					<tr>
 						<td
 							colspan="5"
-							class="px-4 py-10 text-center text-[15px] text-ink-faint"
+							class="px-4 py-10 text-center text-body text-ink-faint"
 						>
 							ไม่พบห้องเรียน
 						</td>
@@ -473,7 +477,7 @@
 						>
 							{#if isSelected}<Check size={14} />{/if}
 						</span>
-						<span class="flex-1 text-[15px] text-ink">
+						<span class="flex-1 text-body text-ink">
 							{teacher.name}
 						</span>
 					</button>
@@ -493,7 +497,7 @@
 </Modal>
 
 <Modal bind:open={isDeleteModalOpen} title="ลบห้องเรียน">
-	<p class="text-[15px] text-ink-soft">
+	<p class="text-body text-ink-soft">
 		ต้องการลบห้อง <span class="font-medium text-ink">
 			{classroomToDelete?.name}
 		</span>

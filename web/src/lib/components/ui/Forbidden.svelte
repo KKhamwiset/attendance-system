@@ -8,7 +8,7 @@
 	<div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-late-50 text-late-ink">
 		<ShieldAlert size={24} />
 	</div>
-	<h2 class="text-[18px] font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
-	<p class="mt-1 text-[15px] text-ink-faint">หน้านี้สำหรับ{requiredRole} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
+	<h2 class="text-title font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
+	<p class="mt-1 text-body text-ink-faint">หน้านี้สำหรับ{requiredRole} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
 	<a href="/login" class="btn-primary mt-5">เข้าสู่ระบบ</a>
 </div>

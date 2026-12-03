@@ -64,15 +64,15 @@
 				</span>
 
 				<div class="min-w-0 flex-1 pt-0.5">
-					<p class="text-[15px] leading-snug font-semibold text-ink">{toast.title}</p>
+					<p class="text-body leading-snug font-semibold text-ink">{toast.title}</p>
 					{#if toast.description}
-						<p class="mt-1 text-[14px] leading-relaxed whitespace-pre-line text-ink-soft">{toast.description}</p>
+						<p class="mt-1 text-small leading-relaxed whitespace-pre-line text-ink-soft">{toast.description}</p>
 					{/if}
 					{#if toast.action}
 						{@const action = toast.action}
 						<div class="mt-2.5 flex justify-end">
 							<button
-								class="inline-flex min-h-10 items-center rounded-full px-4 text-[14px] font-medium transition-colors {tone.actionButton}"
+								class="inline-flex min-h-10 items-center rounded-full px-4 text-small font-medium transition-colors {tone.actionButton}"
 								onclick={() => {
 									action.onClick();
 									toastStore.dismiss(toast.id);

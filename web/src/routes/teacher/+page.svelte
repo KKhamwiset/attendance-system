@@ -26,16 +26,16 @@
 		<a href="/teacher/attendance?room={classroom.id}" class="card group block p-5 transition-shadow hover:shadow-md">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h2 class="flex items-center gap-2 text-[20px] font-semibold text-ink group-hover:text-brand-700">
+					<h2 class="flex items-center gap-2 text-title font-semibold text-ink group-hover:text-brand-700">
 						{classroom.name}
 						{#if isHomeroom(classroom.id)}<span class="chip"><Users size={13} class="shrink-0 text-mark-700" />ประจำชั้น</span>{/if}
 					</h2>
-					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-ink-faint">
+					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-small text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
 						<span class="flex items-center gap-1"><Users size={13} />{studentStore.getByClassroom(classroom.id).length} คน</span>
 					</p>
 				</div>
-				<span class="figure shrink-0 text-[17px] text-ink-faint">{checkedPeriodCount}/{academicStore.periods.length}</span>
+				<span class="figure shrink-0 text-lead text-ink-faint">{checkedPeriodCount}/{academicStore.periods.length}</span>
 			</div>
 			<!-- today's periods: filled = checked, marigold ring = running now -->
 			<ol
@@ -46,7 +46,7 @@
 				{#each academicStore.periods as period}
 					{@const session = attendanceStore.getSession(classroom.id, period.number)}
 					<li
-						class="flex h-9 items-center justify-center rounded-md text-[13px] font-medium {session
+						class="flex h-9 items-center justify-center rounded-md text-caption font-medium {session
 							? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset'
 							: 'bg-page text-ink-faint'} {period.number === currentPeriodNumber ? 'ring-2 ring-mark-400 ring-offset-1' : ''}"
 						title={session

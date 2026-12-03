@@ -16,17 +16,17 @@
 		<div class="flex items-start gap-2.5 text-absent-ink">
 			<CircleAlert size={18} class="mt-0.5 shrink-0" />
 			<div>
-				<p class="text-[15px] font-semibold">มี {items.length} รายการที่ยังไม่ได้นำเข้าระบบ</p>
-				<p class="text-[14px] text-absent-ink/90">
+				<p class="text-body font-semibold">มี {items.length} รายการที่ยังไม่ได้นำเข้าระบบ</p>
+				<p class="text-small text-absent-ink/90">
 					บันทึกเก็บไว้ใน <a href="/admin/logs" class="underline hover:text-absent-ink">ประวัติการแก้ไข</a> แล้ว — ดาวน์โหลดเป็นไฟล์ Excel เพื่อส่งแก้ไขต่อได้
 				</p>
 			</div>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<a href="/admin/logs" class="btn-ghost text-[14px]">
+			<a href="/admin/logs" class="btn-ghost text-small">
 				<History size={15} />ดูในประวัติการแก้ไข
 			</a>
-			<button class="btn-primary text-[14px]" onclick={() => downloadSkippedReport(items, sourceFileName)}>
+			<button class="btn-primary text-small" onclick={() => downloadSkippedReport(items, sourceFileName)}>
 				<Download size={15} />ดาวน์โหลดรายการที่ข้าม (.xlsx)
 			</button>
 		</div>

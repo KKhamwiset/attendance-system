@@ -53,14 +53,14 @@
 
 <section class="mx-auto max-w-2xl pt-4 pb-8 text-center sm:pt-8">
 	<h1 class="text-[34px] leading-tight font-semibold sm:text-[40px]">ดูรายงานการเช็คชื่อ</h1>
-	<p class="mt-3 text-[17px] text-balance text-ink-faint">ค้นหานักเรียนด้วยชื่อหรือรหัสนักเรียน หรือดูภาพรวมทั้งโรงเรียนด้านล่าง — เปิดดูได้ทุกคน ไม่ต้องเข้าสู่ระบบ</p>
+	<p class="mt-3 text-lead text-balance text-ink-faint">ค้นหานักเรียนด้วยชื่อหรือรหัสนักเรียน หรือดูภาพรวมทั้งโรงเรียนด้านล่าง — เปิดดูได้ทุกคน ไม่ต้องเข้าสู่ระบบ</p>
 
 	<div class="relative mt-8">
 		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
 		<input
 			bind:this={searchInput}
 			enterkeyhint="search"
-			class="input h-14 rounded-xl pr-12 pl-12 text-[18px] shadow-field"
+			class="input h-14 rounded-xl pr-12 pl-12 text-title shadow-field"
 			placeholder="เช่น สมชาย, 66001, ม.4/1"
 			aria-label="ค้นหานักเรียนหรือห้องเรียน"
 			bind:value={searchText}
@@ -76,23 +76,23 @@
 </section>
 
 {#if searchError}
-	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-absent-50 px-4 py-3 text-[15px] text-absent-ink" role="alert">{searchError}</p>
+	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-absent-50 px-4 py-3 text-body text-absent-ink" role="alert">{searchError}</p>
 {:else if searchResult}
 	<section class="mx-auto mb-12 max-w-2xl space-y-6" aria-live="polite">
 		{#if hasNoResults}
-			<p class="card px-5 py-10 text-center text-[16px] text-ink-faint">ไม่พบนักเรียนหรือห้องที่ตรงกับ “{searchText.trim()}”</p>
+			<p class="card px-5 py-10 text-center text-lead text-ink-faint">ไม่พบนักเรียนหรือห้องที่ตรงกับ “{searchText.trim()}”</p>
 		{/if}
 		{#if searchResult.classrooms.length}
 			<div>
-				<h2 class="mb-2 px-1 text-[15px] font-medium text-ink-faint">ห้องเรียน</h2>
+				<h2 class="mb-2 px-1 text-body font-medium text-ink-faint">ห้องเรียน</h2>
 				<ul class="card divide-y divide-line overflow-hidden">
 					{#each searchResult.classrooms as classroom (classroom.id)}
 						<li>
 							<a href="/report/room/{classroom.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-page">
 								<span class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><DoorOpen size={17} /></span>
 								<span class="min-w-0 flex-1">
-									<span class="block text-[17px] font-medium text-ink">ห้อง {classroom.name}</span>
-									<span class="block text-[14px] text-ink-faint">{classroom.room}</span>
+									<span class="block text-lead font-medium text-ink">ห้อง {classroom.name}</span>
+									<span class="block text-small text-ink-faint">{classroom.room}</span>
 								</span>
 								<ChevronRight size={18} class="text-ink-faint/50" />
 							</a>
@@ -103,7 +103,7 @@
 		{/if}
 		{#if searchResult.students.length}
 			<div>
-				<h2 class="mb-2 px-1 text-[15px] font-medium text-ink-faint">
+				<h2 class="mb-2 px-1 text-body font-medium text-ink-faint">
 					นักเรียน{#if searchResult.students.length === 30}<span class="text-ink-faint"> · แสดง 30 คนแรก พิมพ์ให้ละเอียดขึ้นเพื่อหาคนที่ต้องการ</span>{/if}
 				</h2>
 				<ul class="card divide-y divide-line overflow-hidden">
@@ -112,8 +112,8 @@
 							<a href="/report/student/{student.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-page">
 								<span class="flex size-9 items-center justify-center rounded-full bg-page text-ink-faint"><UserRound size={17} /></span>
 								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[17px] font-medium text-ink">{student.prefix}{student.firstName} {student.lastName}</span>
-									<span class="block text-[14px] text-ink-faint"><span class="mono">{student.code}</span> · ห้อง {student.classroomName} · เลขที่ {student.number}</span>
+									<span class="block truncate text-lead font-medium text-ink">{student.prefix}{student.firstName} {student.lastName}</span>
+									<span class="block text-small text-ink-faint"><span class="mono">{student.code}</span> · ห้อง {student.classroomName} · เลขที่ {student.number}</span>
 								</span>
 								<ChevronRight size={18} class="text-ink-faint/50" />
 							</a>

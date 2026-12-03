@@ -247,10 +247,10 @@
 <section class="space-y-5" aria-labelledby="summary-title">
 	<div class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h2 id="summary-title" class="text-[20px] font-semibold">
+			<h2 id="summary-title" class="text-title font-semibold">
 				รายงานรวม · {scopeLabel}
 			</h2>
-			<p class="mt-0.5 text-[15px] text-ink-faint">
+			<p class="mt-0.5 text-body text-ink-faint">
 				{shownDays === 1
 					? formatShortThaiDate(TODAY_KEY)
 					: `${formatShortThaiDate(rangeStart)} – ${formatShortThaiDate(TODAY_KEY)}`}
@@ -304,7 +304,7 @@
 
 	{#if loadError}
 		<p
-			class="rounded-lg bg-absent-50 px-4 py-3 text-[15px] text-absent-ink"
+			class="rounded-lg bg-absent-50 px-4 py-3 text-body text-absent-ink"
 			role="alert"
 		>
 			{loadError}
@@ -314,7 +314,7 @@
 	{:else}
 		{#if totalRecords === 0}
 			<p
-				class="card reveal px-5 py-12 text-center text-[16px] text-ink-faint"
+				class="card reveal px-5 py-12 text-center text-lead text-ink-faint"
 			>
 				ยังไม่มีการเช็คชื่อในช่วงนี้
 			</p>
@@ -326,8 +326,8 @@
 			>
 				<!-- Status share -->
 				<div class="card p-5">
-					<h3 class="text-[17px] font-semibold">สัดส่วนการมาเรียน</h3>
-					<p class="mb-4 text-[14px] text-ink-faint">
+					<h3 class="text-lead font-semibold">สัดส่วนการมาเรียน</h3>
+					<p class="mb-4 text-small text-ink-faint">
 						{totalRecords.toLocaleString("th-TH")} ครั้ง จาก {checkedPeriodTotal.toLocaleString(
 							"th-TH",
 						)} คาบที่เช็คชื่อ
@@ -340,11 +340,11 @@
 						<div
 							class="mb-4 flex flex-wrap items-center justify-between gap-3"
 						>
-							<h3 class="text-[17px] font-semibold">
+							<h3 class="text-lead font-semibold">
 								การเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"}
 							</h3>
 							<ul
-								class="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-ink-soft"
+								class="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink-soft"
 								aria-label="คำอธิบายสี"
 							>
 								{#each STATUS_ORDER as status}
@@ -361,7 +361,7 @@
 						<div class="relative flex gap-2">
 							<!-- y axis -->
 							<div
-								class="flex h-56 w-10 flex-col justify-between text-right text-[12px] text-ink-faint tabular-nums"
+								class="flex h-56 w-10 flex-col justify-between text-right text-micro text-ink-faint tabular-nums"
 								aria-hidden="true"
 							>
 								<span>
@@ -420,7 +420,7 @@
 									{/each}
 								</div>
 								<div
-									class="mt-1.5 flex gap-[3px] text-center text-[12px] text-ink-faint"
+									class="mt-1.5 flex gap-[3px] text-center text-micro text-ink-faint"
 									aria-hidden="true"
 								>
 									{#each chartDays as day, index (day.date)}
@@ -439,7 +439,7 @@
 										hoveredDay.counts,
 									)}
 									<div
-										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-ink px-3 py-2.5 text-[13px] text-white shadow-lg"
+										class="pointer-events-none absolute top-0 z-10 w-48 -translate-x-1/2 rounded-lg bg-ink px-3 py-2.5 text-caption text-white shadow-lg"
 										style="left:clamp(6rem, {((chartDays.indexOf(
 											hoveredDay,
 										) +
@@ -488,12 +488,12 @@
 						<!-- the bars' numbers as a table: for screen readers, and for phones where there is no hover card -->
 						<details class="group/numbers mt-3 border-t border-line pt-2">
 							<summary
-								class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-[14px] font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden"
+								class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-small font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden"
 							>
 								<ChevronRight size={16} class="transition-transform group-open/numbers:rotate-90" />ดูตัวเลข{isWeekly ? "รายสัปดาห์" : "รายวัน"}
 							</summary>
 							<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-line">
-								<table class="w-full text-[14px]">
+								<table class="w-full text-small">
 									<caption class="sr-only">จำนวนการเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"} แยกตามสถานะ</caption>
 									<thead class="sticky top-0">
 										<tr>
@@ -522,16 +522,16 @@
 			<!-- Breakdown: one small donut per grade (whole school) or per room (one grade) -->
 			{#if breakdownRows.length}
 				<div class="card p-5">
-					<h3 class="mb-4 text-[17px] font-semibold">
+					<h3 class="mb-4 text-lead font-semibold">
 						{scope === "all" ? "แยกตามระดับชั้น" : "แยกตามห้อง"}
-						<span class="text-[14px] font-normal text-ink-faint">
+						<span class="text-small font-normal text-ink-faint">
 							· {scope === "all"
 								? "กดการ์ดเพื่อดูแต่ละห้องในระดับชั้นนั้น"
 								: "กดการ์ดเพื่อดูรายชื่อนักเรียนและตารางเรียนของห้อง"}
 						</span>
 					</h3>
 					<div
-						class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+						class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
 					>
 						{#each breakdownRows as row (row.key)}
 							{@const isLowest =
@@ -547,7 +547,7 @@
 									: 'ห้อง'} {row.label}"
 							>
 								<span
-									class="font-display text-[18px] font-semibold text-ink"
+									class="font-display text-title font-semibold text-ink"
 								>
 									{row.label}
 								</span>
@@ -557,14 +557,14 @@
 									showLegend={false}
 								/>
 								<span
-									class="text-[14px] {isLowest
+									class="text-small {isLowest
 										? 'text-absent-ink'
 										: 'text-ink-faint'}"
 								>
 									ขาด {row.counts.absent} ครั้ง
 								</span>
 								<span
-									class="flex w-full items-center justify-center gap-0.5 border-t border-line pt-2 text-[14px] font-medium text-ink"
+									class="flex w-full items-center justify-center gap-0.5 border-t whitespace-nowrap border-line pt-2 text-small font-medium text-ink"
 								>
 									{scope === "all" ? "ดูรายห้อง" : "ดูรายชื่อ"}
 									<ChevronRight

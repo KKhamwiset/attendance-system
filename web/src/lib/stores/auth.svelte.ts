@@ -1,13 +1,10 @@
-import type { AuthUser, Classroom, Role, Teacher } from '#lib/types.js';
+import type { AuthUser, Role, Teacher } from '#lib/types.js';
 import { apiClient } from './api.svelte.js';
 import { toastStore } from './toast.svelte.js';
 import { avatarStore } from './avatars.svelte.js';
-import { schoolStore } from './school.svelte.js';
 import { teacherStore } from './teachers.svelte.js';
 import { classroomStore } from './classrooms.svelte.js';
-import { studentStore } from './students.svelte.js';
-import { academicStore } from './academic.svelte.js';
-import { attendanceStore } from './attendance.svelte.js';
+import { loadAppData } from './app-data.js';
 
 class AuthStore {
 	user = $state<AuthUser | null>(null);
@@ -52,7 +49,7 @@ class AuthStore {
 			if (apiClient.token) {
 				this.user = await apiClient.request<AuthUser>('/auth/me').catch(() => null);
 			}
-			await this.loadAll();
+			await loadAppData(Boolean(this.user));
 		} catch (error) {
 			toastStore.show((error as Error).message, 'error');
 		} finally {
@@ -60,30 +57,10 @@ class AuthStore {
 		}
 	}
 
-	async refreshDirectory(includeStudents = !!this.user) {
-		const schedule = await apiClient.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule');
-		teacherStore.setAll(schedule.teachers);
-		classroomStore.setAll(schedule.classrooms);
-		if (includeStudents) {
-			await studentStore.load();
-		}
-	}
-
-	async loadAll(activeUser: AuthUser | null = this.user) {
-		await Promise.all([this.refreshDirectory(false), academicStore.loadPublic(), schoolStore.load()]);
-		if (activeUser) {
-			await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate()]);
-		} else {
-			studentStore.clear();
-			attendanceStore.clear();
-			academicStore.clearPrivate();
-		}
-	}
-
 	private async startSession(token: string) {
 		apiClient.setToken(token);
 		const signedInUser = await apiClient.request<AuthUser>('/auth/me');
-		await this.loadAll(signedInUser);
+		await loadAppData(true);
 		// Commit user only after all session data is loaded so protected pages never flash empty.
 		this.user = signedInUser;
 	}
@@ -116,7 +93,7 @@ class AuthStore {
 
 	async logout() {
 		apiClient.setToken(null);
-		await this.loadAll(null);
+		await loadAppData(false);
 	}
 
 	// ---------- own profile ----------

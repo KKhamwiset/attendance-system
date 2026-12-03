@@ -103,9 +103,9 @@
 
 <section class="card min-w-0 overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-		<h2 class="text-[17px] font-semibold">3. ตรวจสอบแล้วนำเข้า</h2>
+		<h2 class="text-lead font-semibold">3. ตรวจสอบแล้วนำเข้า</h2>
 		{#if previewRows.length}
-			<div class="flex flex-wrap items-center gap-1.5 text-[14px]">
+			<div class="flex flex-wrap items-center gap-1.5 text-small">
 				<span class="chip {STATUS_CHIP_CLASS.new}"><Plus size={13} class="shrink-0 text-present" />ใหม่ {statusCounts.new}</span>
 				<span class="chip {STATUS_CHIP_CLASS.update}"><Check size={13} class="shrink-0 text-ink-faint" />อัปเดต {statusCounts.update}</span>
 				{#if statusCounts.move}
@@ -119,18 +119,18 @@
 	</div>
 
 	{#if errorMessage}
-		<p class="m-5 flex items-start gap-2 rounded-lg bg-absent-50 px-3 py-2.5 text-[15px] text-absent-ink" role="alert">
+		<p class="m-5 flex items-start gap-2 rounded-lg bg-absent-50 px-3 py-2.5 text-body text-absent-ink" role="alert">
 			<CircleAlert size={16} class="mt-0.5 shrink-0" />{errorMessage}
 		</p>
 	{:else if !previewRows.length}
 		{#if importResult?.skippedItems.length}
 			<ImportSkippedReport items={importResult.skippedItems} sourceFileName={importResult.sourceFileName} />
 		{:else}
-			<p class="px-5 py-16 text-center text-[15px] text-ink-faint">เลือกไฟล์เพื่อดูตัวอย่างข้อมูลก่อนนำเข้า</p>
+			<p class="px-5 py-16 text-center text-body text-ink-faint">เลือกไฟล์เพื่อดูตัวอย่างข้อมูลก่อนนำเข้า</p>
 		{/if}
 	{:else}
 		{#if usedFallbackGrade}
-			<p class="mx-5 mt-4 rounded-lg bg-mark-50 px-3 py-2 text-[14px] text-mark-700">
+			<p class="mx-5 mt-4 rounded-lg bg-mark-50 px-3 py-2 text-small text-mark-700">
 				ไฟล์ไม่มีคอลัมน์ระดับชั้น — ใช้ ม.{fallbackGrade} กับทุกแถว
 			</p>
 		{/if}
@@ -206,7 +206,7 @@
 		{/if}
 
 		<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-			<p class="text-[14px] text-ink-faint">
+			<p class="text-small text-ink-faint">
 				{#if statusCounts.error}
 					แถวที่ผิดพลาดจะถูกข้าม — แก้ในไฟล์แล้วเลือกไฟล์ใหม่ได้
 				{:else}

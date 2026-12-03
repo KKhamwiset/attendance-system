@@ -110,7 +110,7 @@
 	{#if isLoading}
 		<div class="flex items-center justify-center gap-2 px-4 py-14 text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
 	{:else if errorMessage}
-		<p class="m-4 rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>
+		<p class="m-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
 	{:else}
 		<ul>
 			{#each entries as entry (entry.id)}
@@ -119,22 +119,22 @@
 				<li class="border-t border-line px-4 py-3.5 first:border-t-0">
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<time class="mono shrink-0 text-ink-faint" datetime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
-						<span class="text-[14px] font-medium text-ink">
+						<span class="text-small font-medium text-ink">
 							{entry.actorRole === 'ADMIN' ? entry.actorName : `ครู${entry.actorName}`}
 						</span>
 						{#if entry.actorRole === 'ADMIN'}<span class="chip"><ShieldCheck size={13} class="shrink-0 text-mark-700" />ผู้ดูแล</span>{/if}
 					</div>
-					<p class="mt-1 text-[15px] break-words text-ink-soft">{entry.summary}</p>
+					<p class="mt-1 text-body break-words text-ink-soft">{entry.summary}</p>
 
 					{#if studentLines.length || changeLines.length}
 						<details class="group mt-2">
-							<summary class="inline-flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-ink-soft hover:text-ink">
+							<summary class="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-small font-medium text-ink-soft hover:text-ink">
 								<ChevronDown size={15} class="transition-transform group-open:rotate-180" />
 								{#if entry.action === 'attendance.create'}นักเรียนที่ไม่ได้ "มา" ({studentLines.length} คน)
 								{:else if studentLines.length}ดูรายคน ({studentLines.length} คน)
 								{:else}ดูรายละเอียด{/if}
 							</summary>
-							<ul class="mt-2 space-y-1 rounded-lg bg-page/70 px-3 py-2 text-[14px]">
+							<ul class="mt-2 space-y-1 rounded-lg bg-page/70 px-3 py-2 text-small">
 								{#each studentLines as line}
 									<li class="flex flex-wrap items-center gap-x-2">
 										<span class="text-ink">{line.name}</span>
@@ -157,7 +157,7 @@
 			{:else}
 				<li class="px-4 py-14 text-center">
 					<History size={28} class="mx-auto mb-2 text-ink-faint" />
-					<p class="text-[16px] text-ink-soft">ยังไม่มีประวัติ{category || classroomId ? 'ตามที่เลือก' : ''}</p>
+					<p class="text-lead text-ink-soft">ยังไม่มีประวัติ{category || classroomId ? 'ตามที่เลือก' : ''}</p>
 				</li>
 			{/each}
 		</ul>

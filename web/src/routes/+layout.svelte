@@ -1,4 +1,11 @@
 <script lang="ts">
+	// Self-hosted fonts, only the weights the UI uses; each file covers Thai and Latin subsets, fetched by unicode-range on demand.
+	import '@fontsource/sarabun/400.css';
+	import '@fontsource/sarabun/500.css';
+	import '@fontsource/sarabun/600.css';
+	import '@fontsource/pridi/600.css';
+	import '@fontsource/jetbrains-mono/400.css';
+	import '@fontsource/jetbrains-mono/500.css';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
@@ -217,7 +224,7 @@
 					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
 					<div>
 						<button
-							class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium tracking-wide text-rail-muted hover:text-rail-text"
+							class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-small font-medium tracking-wide text-rail-muted hover:text-rail-text"
 							aria-expanded={!isCollapsed}
 							onclick={() => toggleGroup(navGroup.title)}
 						>
@@ -232,19 +239,19 @@
 											href={navItem.href}
 											onclick={() => (isMobileNavOpen = false)}
 											aria-current={isCurrent ? 'page' : undefined}
-											class="flex h-11 items-center gap-3 rounded-full px-4 text-[16px] transition-colors {isCurrent
+											class="flex h-11 items-center gap-3 rounded-full px-4 text-lead transition-colors {isCurrent
 												? 'bg-mark-400 font-semibold text-ink'
 												: 'text-rail-text hover:bg-rail-hover'}"
 										>
 											<navItem.icon size={20} strokeWidth={isCurrent ? 2.3 : 1.9} />
 											<span class="flex-1 truncate">{navItem.label}</span>
 											{#if navItem.alertCount}
-												<span class="flex min-w-6 items-center justify-center rounded-full bg-absent-ink px-1.5 text-[13px] font-semibold text-white"
+												<span class="flex min-w-6 items-center justify-center rounded-full bg-absent-ink px-1.5 text-caption font-semibold text-white"
 													>{navItem.alertCount}</span
 												>
 											{:else if navItem.count}
 												<span
-													class="flex min-w-6 items-center justify-center rounded-full px-1.5 text-[13px] font-semibold {isCurrent
+													class="flex min-w-6 items-center justify-center rounded-full px-1.5 text-caption font-semibold {isCurrent
 														? 'bg-brand-600 text-white'
 														: 'bg-page text-rail-text ring-1 ring-ink/15'}">{navItem.count}</span
 												>
@@ -275,10 +282,10 @@
 								tone="rail"
 							/>
 							<span class="min-w-0 flex-1 leading-tight">
-								<span class="block truncate text-[16px] font-semibold text-rail-text"
+								<span class="block truncate text-lead font-semibold text-rail-text"
 									>{authStore.role === 'admin' ? authStore.user.name : `ครู ${authStore.currentTeacher.name}`}</span
 								>
-								<span class="mt-0.5 block text-[13px] text-rail-muted">แก้ไขโปรไฟล์</span>
+								<span class="mt-0.5 block text-caption text-rail-muted">แก้ไขโปรไฟล์</span>
 							</span>
 						</a>
 						<button
@@ -296,7 +303,7 @@
 		{#if authStore.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
 		{#if authStore.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
 		<Modal bind:open={isLogoutModalOpen} title="ออกจากระบบ">
-			<p class="text-[15px] text-ink-soft">
+			<p class="text-body text-ink-soft">
 				{authStore.role === 'teacher'
 					? 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเลือกชื่อและใส่ PIN เพื่อเข้าสู่ระบบใหม่'
 					: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
@@ -341,7 +348,7 @@
 	>
 		<div class="flex items-center gap-3 rounded-xl border border-ink bg-white px-5 py-3.5 shadow-xl shadow-ink/15">
 			<LoaderCircle size={19} class="shrink-0 animate-spin text-mark-700" />
-			<span class="text-[15px] font-medium text-ink">{toastStore.busyLabel}</span>
+			<span class="text-body font-medium text-ink">{toastStore.busyLabel}</span>
 		</div>
 	</div>
 {/if}

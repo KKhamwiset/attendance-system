@@ -115,15 +115,15 @@
 		<div class="space-y-6">
 			<!-- Display Name -->
 			<section class="card p-6">
-				<h2 class="text-[20px] font-semibold">ข้อมูลส่วนตัว</h2>
-				<p class="mt-1 text-[14px] text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
+				<h2 class="text-title font-semibold">ข้อมูลส่วนตัว</h2>
+				<p class="mt-1 text-small text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
 
 				{#if authStore.role === 'teacher'}
 					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
 					<div class="mt-5">
-						<p class="label">ชื่อ - สกุล</p>
-						<input class="input bg-page text-ink-soft" type="text" value={activeName} disabled />
-						<p class="mt-2 text-[14px] text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
+						<label class="label" for="profile-name-locked">ชื่อ - สกุล</label>
+						<input id="profile-name-locked" class="input bg-page text-ink-soft" type="text" value={activeName} disabled />
+						<p class="mt-2 text-small text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
 					</div>
 				{:else}
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
@@ -134,13 +134,13 @@
 
 					{#if authStore.role === 'admin' && authStore.user.email}
 						<div>
-							<p class="label">อีเมลสำหรับเข้าสู่ระบบ</p>
-							<input class="input bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
+							<label class="label" for="profile-email">อีเมลสำหรับเข้าสู่ระบบ</label>
+							<input id="profile-email" class="input bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
 						</div>
 					{/if}
 
 					{#if nameError}
-						<p class="rounded-lg bg-absent-50 px-3 py-2 text-[14px] text-absent-ink" role="alert">{nameError}</p>
+						<p class="rounded-lg bg-absent-50 px-3 py-2 text-small text-absent-ink" role="alert">{nameError}</p>
 					{/if}
 
 					<div class="flex items-center gap-3">
@@ -158,8 +158,8 @@
 
 			<!-- Profile Picture -->
 			<section class="card p-6">
-				<h2 class="text-[20px] font-semibold">รูปโปรไฟล์</h2>
-				<p class="mt-1 text-[14px] text-ink-faint">ใช้รูปจากมือถือได้เลย ไม่เกิน 15 MB — ระบบย่อให้เอง (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
+				<h2 class="text-title font-semibold">รูปโปรไฟล์</h2>
+				<p class="mt-1 text-small text-ink-faint">ใช้รูปจากมือถือได้เลย ไม่เกิน 15 MB — ระบบย่อให้เอง (แนะนำภาพสี่เหลี่ยมจัตุรัส)</p>
 
 				<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
 					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="xl" />
@@ -195,11 +195,11 @@
 						>
 							{#if isUploadingAvatar}
 								<LoaderCircle size={22} class="animate-spin text-brand-600" />
-								<p class="mt-2 text-[14px] font-medium text-ink">กำลังอัปโหลดรูปโปรไฟล์...</p>
+								<p class="mt-2 text-small font-medium text-ink">กำลังอัปโหลดรูปโปรไฟล์...</p>
 							{:else}
 								<ImageIcon size={22} class="text-ink-faint" />
-								<p class="mt-2 text-[14px] font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
-								<p class="mt-0.5 text-[13px] text-ink-faint">JPG, PNG, WebP · สูงสุด 15 MB</p>
+								<p class="mt-2 text-small font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
+								<p class="mt-0.5 text-caption text-ink-faint">JPG, PNG, WebP · สูงสุด 15 MB</p>
 							{/if}
 						</div>
 
@@ -230,7 +230,7 @@
 				<div class="flex items-center gap-4">
 					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="lg" />
 					<div class="min-w-0">
-						<p class="truncate font-display text-[20px] font-semibold text-ink">{activeName}</p>
+						<p class="truncate font-display text-title font-semibold text-ink">{activeName}</p>
 						<span class="chip mt-1"><ShieldCheck size={13} class="shrink-0 text-mark-700" />{activeRoleLabel}</span>
 					</div>
 				</div>
@@ -248,10 +248,10 @@
 			</section>
 
 			<section class="card p-6">
-				<div class="flex items-center gap-2 text-[18px] font-semibold text-ink">
+				<div class="flex items-center gap-2 text-title font-semibold text-ink">
 					<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
 				</div>
-				<p class="mt-1 text-[14px] text-ink-faint">
+				<p class="mt-1 text-small text-ink-faint">
 					{authStore.role === 'teacher'
 						? 'เมื่อเปลี่ยน PIN เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบทันที'
 						: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
@@ -272,7 +272,7 @@
 	</div>
 
 	<Modal bind:open={isRemoveModalOpen} title="ลบรูปโปรไฟล์">
-		<p class="text-[15px] text-ink-soft">
+		<p class="text-body text-ink-soft">
 			ต้องการลบรูปโปรไฟล์ของ <span class="font-medium text-ink">{activeName}</span> ใช่หรือไม่? ระบบจะกลับไปแสดงตัวอักษรย่อแทน
 		</p>
 		{#snippet footer()}

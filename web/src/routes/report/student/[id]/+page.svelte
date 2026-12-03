@@ -72,7 +72,7 @@
 </button>
 
 {#if errorMessage && !report}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">{errorMessage}</div>
+	<div class="card p-10 text-center text-body text-ink-faint">{errorMessage}</div>
 {:else if !report}
 	<PageSkeleton variant="table" />
 {:else}
@@ -81,17 +81,17 @@
 	<section class="card mb-5 p-5">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
-				<h1 class="text-[28px] leading-tight font-semibold">{student.prefix}{student.firstName} {student.lastName}</h1>
-				<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
+				<h1 class="text-display leading-tight font-semibold">{student.prefix}{student.firstName} {student.lastName}</h1>
+				<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
 					<span>รหัส <span class="mono text-ink-soft">{student.code}</span></span>
 					<span>เลขที่ {student.number}</span>
-					<a href="/report/room/{student.classroom.id}" class="flex items-center gap-1 text-brand-600 hover:underline"
+					<a href="/report/room/{student.classroom.id}" class="flex min-h-10 items-center gap-1 text-brand-600 hover:underline"
 						><DoorOpen size={14} />ห้อง {student.classroom.name}</a
 					>
 				</p>
 			</div>
 			<div class="text-left sm:text-right">
-				<p class="text-[14px] text-ink-faint">อัตราการมาเรียน</p>
+				<p class="text-small text-ink-faint">อัตราการมาเรียน</p>
 				<p class="figure text-[34px] leading-tight {attendanceRate === null ? 'text-ink-faint' : ''}">{attendanceRate === null ? '—' : `${attendanceRate}%`}</p>
 			</div>
 		</div>
@@ -100,12 +100,12 @@
 			<dl class="flex gap-5">
 				{#each STATUS_ORDER as status}
 					<div>
-						<dt class="flex items-center gap-1.5 text-[13px] text-ink-faint"><span class="size-1.5 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}</dt>
-						<dd class="figure text-[26px] leading-tight {statusCounts[status] === 0 ? 'text-ink-faint' : ''}">{statusCounts[status]}</dd>
+						<dt class="flex items-center gap-1.5 text-caption text-ink-faint"><span class="size-1.5 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}</dt>
+						<dd class="figure text-display leading-tight {statusCounts[status] === 0 ? 'text-ink-faint' : ''}">{statusCounts[status]}</dd>
 					</div>
 				{/each}
 			</dl>
-			<p class="text-[14px] text-ink-faint">นับเป็นรายคาบ · {report.records.length} คาบที่มีการเช็คชื่อ</p>
+			<p class="text-small text-ink-faint">นับเป็นรายคาบ · {report.records.length} คาบที่มีการเช็คชื่อ</p>
 		</div>
 		<div class="mt-3"><StatusBar counts={statusCounts} height="h-2" /></div>
 	</section>
@@ -124,7 +124,7 @@
 					>
 				{/each}
 			</div>
-			<span class="flex flex-wrap items-center gap-2 text-[15px] text-ink-faint sm:ml-1">
+			<span class="flex flex-wrap items-center gap-2 text-body text-ink-faint sm:ml-1">
 				<DatePicker bind:value={fromDate} max={toDate} label="ตั้งแต่วันที่" align="left" />
 				ถึง
 				<DatePicker bind:value={toDate} min={fromDate} label="ถึงวันที่" />
@@ -136,9 +136,9 @@
 			href="/api/public/students/{page.params.id}/pdf?from={range.from}&to={range.to}"
 			target="_blank"
 			rel="noopener"
-			class="btn-ghost px-3.5 text-[14px]"><FileDown size={16} />PDF</a
+			class="btn-ghost px-3.5 text-small"><FileDown size={16} />PDF</a
 		>
-		<p class="w-full text-[13px] text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
+		<p class="w-full text-caption text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 	</div>
 
 	<section class="card overflow-hidden">
@@ -153,7 +153,7 @@
 				<tbody class="divide-y divide-line">
 					{#each days as day (day.date)}
 						<tr>
-							<td class="td sticky left-0 z-[1] bg-white text-[15px] whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
+							<td class="td sticky left-0 z-[1] bg-white text-body whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
 								>{formatShortThaiDate(day.date)}</td
 							>
 							{#each academicStore.periods as period}
@@ -161,22 +161,22 @@
 								<td class="px-1 py-1.5 text-center">
 									{#if record}
 										<span
-											class="inline-flex h-9 min-w-12 items-center justify-center rounded-md px-2 text-[14px] font-medium {STATUS_CELL_CLASS[record.status]}"
+											class="inline-flex h-9 min-w-12 items-center justify-center rounded-md px-2 text-small font-medium {STATUS_CELL_CLASS[record.status]}"
 											title="{formatSessionSubject(period.number, record.subjectCode)} · {STATUS[record.status].label}">{STATUS[record.status].shortLabel}</span
 										>
 									{:else}
-										<span class="text-[14px] text-ink-faint">–</span>
+										<span class="text-small text-ink-faint">–</span>
 									{/if}
 								</td>
 							{/each}
 						</tr>
 					{:else}
-						<tr><td colspan={academicStore.periods.length + 1} class="px-5 py-12 text-center text-[15px] text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
+						<tr><td colspan={academicStore.periods.length + 1} class="px-5 py-12 text-center text-body text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 	</section>
-	<p class="mt-2 text-[14px] text-ink-faint">ชี้ที่ช่องเพื่อดูรหัสวิชาของคาบนั้น</p>
+	<p class="mt-2 text-small text-ink-faint">ชี้ที่ช่องเพื่อดูรหัสวิชาของคาบนั้น</p>
 </div>
 {/if}

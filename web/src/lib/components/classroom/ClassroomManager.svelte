@@ -109,7 +109,7 @@
 </script>
 
 {#if !classroom}
-	<div class="card p-10 text-center text-[15px] text-ink-faint">ไม่พบห้องเรียน</div>
+	<div class="card p-10 text-center text-body text-ink-faint">ไม่พบห้องเรียน</div>
 {:else}
 	<a href={backHref} class="back-link"><ArrowLeft size={16} />กลับ</a>
 
@@ -120,7 +120,7 @@
 			</div>
 			<div>
 				<h1 class="text-xl font-semibold text-ink">ห้อง {classroom.name}</h1>
-				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-faint">
+				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"
 						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ') ||
@@ -137,7 +137,7 @@
 
 	<div class="card overflow-hidden">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-			<p class="px-1 text-[15px] text-ink-faint">นักเรียนทั้งหมด <span class="text-[18px] font-semibold">{roster.length}</span> คน</p>
+			<p class="px-1 text-body text-ink-faint">นักเรียนทั้งหมด <span class="text-title font-semibold">{roster.length}</span> คน</p>
 			<div class="relative w-full sm:w-72">
 				<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
 				<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อหรือรหัส" bind:value={searchText} />
@@ -162,7 +162,7 @@
 									<span class="min-w-0">
 										<span class="block font-medium text-ink">{getFullName(student)}</span>
 										<!-- on phones the number and code columns fold in under the name -->
-										<span class="mono block text-[13px] text-ink-faint sm:hidden">เลขที่ {student.number} · {student.code}</span>
+										<span class="mono block text-caption text-ink-faint sm:hidden">เลขที่ {student.number} · {student.code}</span>
 									</span>
 								</div>
 							</td>
@@ -191,7 +191,7 @@
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="4" class="px-4 py-10 text-center text-[15px] text-ink-faint">ไม่พบนักเรียน</td></tr>
+						<tr><td colspan="4" class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบนักเรียน</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -207,7 +207,7 @@
 					size="lg"
 				/>
 				<div class="min-w-0 flex-1 space-y-2">
-					<p class="text-[14px] font-medium text-ink">รูปโปรไฟล์นักเรียน</p>
+					<p class="text-small font-medium text-ink">รูปโปรไฟล์นักเรียน</p>
 					<input
 						bind:this={studentAvatarInput}
 						type="file"
@@ -266,10 +266,10 @@
 	</Modal>
 
 	<Modal bind:open={isDeleteModalOpen} title="ลบนักเรียน">
-		<p class="text-[15px] text-ink-soft">
+		<p class="text-body text-ink-soft">
 			ต้องการลบ <span class="font-medium text-ink">{studentToDelete && getFullName(studentToDelete)}</span> ออกจากห้อง {classroom.name} ใช่หรือไม่?
 		</p>
-		<p class="mt-2 text-[14px] text-ink-faint">
+		<p class="mt-2 text-small text-ink-faint">
 			{authStore.role === 'admin'
 				? 'ประวัติการเช็คชื่อทั้งหมดของนักเรียนคนนี้จะถูกลบด้วย ถ้าแค่ย้ายห้อง ให้แก้ไขห้องแทน'
 				: 'ลบได้เฉพาะนักเรียนที่ยังไม่มีประวัติการเช็คชื่อ — ถ้ามีแล้ว ให้ย้ายห้อง หรือติดต่อผู้ดูแลระบบ'}

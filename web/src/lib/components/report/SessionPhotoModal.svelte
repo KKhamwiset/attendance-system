@@ -78,14 +78,14 @@
 
 <Modal bind:open {title} size="lg">
 	{#if subtitle}
-		<p class="mb-3 text-[14px] text-ink-faint">{subtitle}</p>
+		<p class="mb-3 text-small text-ink-faint">{subtitle}</p>
 	{/if}
 	{#if isLoading}
-		<div class="flex h-64 items-center justify-center gap-2 rounded-xl border border-line bg-page/60 text-[15px] text-ink-faint">
+		<div class="flex h-64 items-center justify-center gap-2 rounded-xl border border-line bg-page/60 text-body text-ink-faint">
 			<LoaderCircle size={18} class="animate-spin" />กำลังโหลดรูป...
 		</div>
 	{:else if errorMessage}
-		<p class="rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>
+		<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
 	{:else if displayUrl}
 		<div class="overflow-hidden rounded-xl border border-line bg-page/60">
 			<img src={displayUrl} alt={title} class="max-h-[70vh] w-full object-contain" />

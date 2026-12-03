@@ -99,8 +99,8 @@
 	<div class="space-y-6">
 		<!-- School Name -->
 		<section class="card p-6">
-			<h2 class="text-[20px] font-semibold">ชื่อโรงเรียน</h2>
-			<p class="mt-1 text-[14px] text-ink-faint">ชื่อที่แสดงคู่กับระบบเช็คชื่อในหน้าเว็บทุกหน้า</p>
+			<h2 class="text-title font-semibold">ชื่อโรงเรียน</h2>
+			<p class="mt-1 text-small text-ink-faint">ชื่อที่แสดงคู่กับระบบเช็คชื่อในหน้าเว็บทุกหน้า</p>
 
 			<form class="mt-5 space-y-4" onsubmit={saveSchoolName}>
 				<div>
@@ -116,7 +116,7 @@
 					/>
 				</div>
 				{#if nameError}
-					<p class="rounded-lg bg-absent-50 px-3 py-2 text-[14px] text-absent-ink" role="alert">{nameError}</p>
+					<p class="rounded-lg bg-absent-50 px-3 py-2 text-small text-absent-ink" role="alert">{nameError}</p>
 				{/if}
 				<div class="flex items-center gap-3">
 					<button class="btn-primary" type="submit" disabled={isSavingName || !isNameChanged || !schoolName.trim()}>
@@ -132,8 +132,8 @@
 
 		<!-- School Logo -->
 		<section class="card p-6">
-			<h2 class="text-[20px] font-semibold">โลโก้โรงเรียน</h2>
-			<p class="mt-1 text-[14px] text-ink-faint">แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังโปร่งใส (PNG / WebP) หรือ JPG ไม่เกิน 15 MB — ระบบย่อให้เอง</p>
+			<h2 class="text-title font-semibold">โลโก้โรงเรียน</h2>
+			<p class="mt-1 text-small text-ink-faint">แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังโปร่งใส (PNG / WebP) หรือ JPG ไม่เกิน 15 MB — ระบบย่อให้เอง</p>
 
 			<div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
 				<div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-page p-2">
@@ -177,11 +177,11 @@
 					>
 						{#if isUploadingLogo}
 							<LoaderCircle size={22} class="animate-spin text-brand-600" />
-							<p class="mt-2 text-[14px] font-medium text-ink">กำลังอัปโหลดโลโก้...</p>
+							<p class="mt-2 text-small font-medium text-ink">กำลังอัปโหลดโลโก้...</p>
 						{:else}
 							<ImageIcon size={22} class="text-ink-faint" />
-							<p class="mt-2 text-[14px] font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
-							<p class="mt-0.5 text-[13px] text-ink-faint">PNG, JPG, WebP · สูงสุด 15 MB</p>
+							<p class="mt-2 text-small font-medium text-ink">คลิกเพื่อเลือกรูป หรือลากไฟล์มาวางที่นี่</p>
+							<p class="mt-0.5 text-caption text-ink-faint">PNG, JPG, WebP · สูงสุด 15 MB</p>
 						{/if}
 					</div>
 
@@ -206,8 +206,8 @@
 
 		<!-- Landing background -->
 		<section class="card p-6" id="background">
-			<h2 class="text-[20px] font-semibold">พื้นหลังหน้าแรก</h2>
-			<p class="mt-1 text-[14px] text-ink-faint">รูปเต็มจอหลังกล่อง "ระบบเช็คชื่อ" และ "ค้นหาและรายงาน" — ภาพแนวนอน เช่น ภาพมุมสูงของโรงเรียน ไม่เกิน 15 MB ระบบย่อให้เอง</p>
+			<h2 class="text-title font-semibold">พื้นหลังหน้าแรก</h2>
+			<p class="mt-1 text-small text-ink-faint">รูปเต็มจอหลังกล่อง "ระบบเช็คชื่อ" และ "ค้นหาและรายงาน" — ภาพแนวนอน เช่น ภาพมุมสูงของโรงเรียน ไม่เกิน 15 MB ระบบย่อให้เอง</p>
 
 			<div class="relative mt-5 aspect-video overflow-hidden rounded-xl border border-line bg-page">
 				{#if schoolStore.backgroundUrl}
@@ -215,11 +215,11 @@
 				{:else}
 					<div class="flex size-full flex-col items-center justify-center gap-2 text-center text-ink-faint">
 						<ImageIcon size={24} />
-						<p class="text-[14px]">ยังไม่มีรูป — หน้าแรกใช้ภาพวาดเริ่มต้น</p>
+						<p class="text-small">ยังไม่มีรูป — หน้าแรกใช้ภาพวาดเริ่มต้น</p>
 					</div>
 				{/if}
 				{#if uploading === 'background'}
-					<div class="absolute inset-0 flex items-center justify-center gap-2 bg-white/70 text-[14px] font-medium">
+					<div class="absolute inset-0 flex items-center justify-center gap-2 bg-white/70 text-small font-medium">
 						<LoaderCircle size={18} class="animate-spin" />กำลังอัปโหลด...
 					</div>
 				{/if}
@@ -254,8 +254,8 @@
 	<!-- Live Preview -->
 	<aside class="space-y-4">
 		<section class="card p-6">
-			<h2 class="text-[18px] font-semibold">ตัวอย่างการแสดงผล</h2>
-			<p class="mt-1 text-[14px] text-ink-faint">แสดงผลทันทีบนแถบด้านข้างและแถบด้านบน</p>
+			<h2 class="text-title font-semibold">ตัวอย่างการแสดงผล</h2>
+			<p class="mt-1 text-small text-ink-faint">แสดงผลทันทีบนแถบด้านข้างและแถบด้านบน</p>
 
 			<div class="mt-5 space-y-4">
 				<div>
@@ -277,7 +277,7 @@
 </div>
 
 <Modal bind:open={isRemoveModalOpen} title={removing ? `ลบ${IMAGE_LABEL[removing]}` : ''}>
-	<p class="text-[15px] text-ink-soft">
+	<p class="text-body text-ink-soft">
 		{removing === 'background'
 			? 'ต้องการลบรูปพื้นหลังใช่หรือไม่? หน้าแรกจะกลับไปใช้ภาพวาดเริ่มต้น'
 			: 'ต้องการลบโลโก้โรงเรียนใช่หรือไม่? ระบบจะกลับไปแสดงไอคอนเริ่มต้นแทน'}

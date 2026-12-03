@@ -80,8 +80,8 @@
 		</a>
 
 		<div class="p-6">
-			<h1 class="text-[24px] font-semibold">เข้าสู่ระบบครู</h1>
-			<p class="mt-1 text-[15px] text-ink-faint">เลือกชื่อแล้วใส่ PIN {PIN_LENGTH} หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
+			<h1 class="text-display font-semibold">เข้าสู่ระบบครู</h1>
+			<p class="mt-1 text-body text-ink-faint">เลือกชื่อแล้วใส่ PIN {PIN_LENGTH} หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
 
 			<form class="mt-6 space-y-4" onsubmit={submitTeacherSignIn}>
 				<div>
@@ -90,11 +90,11 @@
 						<div class="flex h-12 items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3">
 							<div class="flex min-w-0 items-center gap-2.5">
 								<UserAvatar src={avatarStore.getUrl('TEACHER', selectedTeacher.id, selectedTeacher.hasAvatar)} name={selectedTeacher.name} size="sm" />
-								<span class="truncate text-[16px] font-medium text-brand-900">{selectedTeacher.name}</span>
+								<span class="truncate text-lead font-medium text-brand-900">{selectedTeacher.name}</span>
 							</div>
 							<button
 								type="button"
-								class="flex shrink-0 items-center gap-1 text-[14px] text-ink-faint hover:text-ink"
+								class="flex shrink-0 items-center gap-1 text-small text-ink-faint hover:text-ink"
 								onclick={() => (selectedTeacher = undefined)}
 							>
 								<X size={14} />เปลี่ยน
@@ -111,7 +111,7 @@
 								<li>
 									<button
 										type="button"
-										class="flex h-12 w-full items-center gap-2.5 px-3 text-left text-[16px] text-ink hover:bg-page"
+										class="flex h-12 w-full items-center gap-2.5 px-3 text-left text-lead text-ink hover:bg-page"
 										onclick={() => selectTeacher(teacher)}
 									>
 										<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
@@ -119,11 +119,11 @@
 									</button>
 								</li>
 							{:else}
-								<li class="px-3 py-4 text-center text-[15px] text-ink-faint">ไม่พบชื่อ “{nameSearch}”</li>
+								<li class="px-3 py-4 text-center text-body text-ink-faint">ไม่พบชื่อ “{nameSearch}”</li>
 							{/each}
 						</ul>
 						{#if matchingTeachers.length > 5}
-							<p class="mt-1.5 text-[13px] text-ink-faint">เลื่อนลงหรือพิมพ์ชื่อด้านบนเพื่อค้นหาครู</p>
+							<p class="mt-1.5 text-caption text-ink-faint">เลื่อนลงหรือพิมพ์ชื่อด้านบนเพื่อค้นหาครู</p>
 						{/if}
 					{/if}
 				</div>
@@ -134,7 +134,7 @@
 						<input
 							id="pin"
 							bind:this={pinInput}
-							class="input mono h-12 text-center text-[26px] tracking-[0.5em]"
+							class="input mono h-12 text-center text-display tracking-[0.5em]"
 							type="password"
 							inputmode="numeric"
 							autocomplete="off"
@@ -146,7 +146,7 @@
 					</div>
 				{/if}
 
-				{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-[15px] text-absent-ink" role="alert">{errorMessage}</p>{/if}
+				{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
 
 				{#if selectedTeacher}
 					<button class="btn-primary w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}
@@ -154,10 +154,10 @@
 					>
 				{/if}
 			</form>
-			<p class="mt-4 text-center text-[14px] text-ink-faint">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>
+			<p class="mt-4 text-center text-small text-ink-faint">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>
 		</div>
 
-		<div class="flex items-center justify-between border-t border-line px-6 text-[14px] text-ink-faint">
+		<div class="flex items-center justify-between border-t border-line px-6 text-small text-ink-faint">
 			<a href="/" class="inline-flex h-11 items-center gap-1 hover:text-ink"><ArrowLeft size={14} />กลับหน้าแรก</a>
 			<a href="/admin" class="inline-flex h-11 items-center hover:text-ink">เข้าสู่ระบบผู้ดูแล</a>
 		</div>

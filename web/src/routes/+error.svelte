@@ -24,14 +24,14 @@
 	>
 		{#if isNotFound}<SearchX size={24} />{:else}<TriangleAlert size={24} />{/if}
 	</div>
-	<p class="figure text-[13px] text-ink-faint">{page.status}</p>
+	<p class="figure text-caption text-ink-faint">{page.status}</p>
 	{#if isNotFound}
-		<h1 class="mt-1 text-[20px] font-semibold">ไม่พบหน้านี้</h1>
-		<p class="mt-1.5 text-[15px] text-ink-faint">ลิงก์อาจพิมพ์ผิด หรือหน้านี้ถูกย้ายไปแล้ว</p>
-		<p class="mono mt-3 truncate rounded-lg bg-page px-3 py-2 text-[13px] text-ink-soft" title={missingPath}>{missingPath}</p>
+		<h1 class="mt-1 text-title font-semibold">ไม่พบหน้านี้</h1>
+		<p class="mt-1.5 text-body text-ink-faint">ลิงก์อาจพิมพ์ผิด หรือหน้านี้ถูกย้ายไปแล้ว</p>
+		<p class="mono mt-3 truncate rounded-lg bg-page px-3 py-2 text-caption text-ink-soft" title={missingPath}>{missingPath}</p>
 	{:else}
-		<h1 class="mt-1 text-[20px] font-semibold">เกิดข้อผิดพลาด</h1>
-		<p class="mt-1.5 text-[15px] text-ink-faint">ระบบขัดข้องชั่วคราว ลองโหลดหน้านี้ใหม่อีกครั้ง ถ้ายังไม่หายให้แจ้งผู้ดูแลระบบ</p>
+		<h1 class="mt-1 text-title font-semibold">เกิดข้อผิดพลาด</h1>
+		<p class="mt-1.5 text-body text-ink-faint">ระบบขัดข้องชั่วคราว ลองโหลดหน้านี้ใหม่อีกครั้ง ถ้ายังไม่หายให้แจ้งผู้ดูแลระบบ</p>
 	{/if}
 
 	<div class="mt-6 flex flex-wrap justify-center gap-2">

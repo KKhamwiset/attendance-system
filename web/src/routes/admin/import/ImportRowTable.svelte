@@ -21,11 +21,11 @@
 </script>
 
 <div class="flex items-center justify-between gap-3 px-5 py-3">
-	<label class="flex items-center gap-2 text-[14px] text-ink-soft">
+	<label class="flex items-center gap-2 text-small text-ink-soft">
 		<input type="checkbox" bind:checked={isShowingProblemsOnly} class="size-4 accent-brand-600" />
 		แสดงเฉพาะแถวที่ต้องตรวจ (ผิดพลาด / ย้ายห้อง)
 	</label>
-	<span class="text-[14px] text-ink-faint">
+	<span class="text-small text-ink-faint">
 		{rows.length} แถว{#if visibleRows.length < (isShowingProblemsOnly ? problemRowCount : rows.length)}
 			· แสดง {visibleRows.length} แถวแรก
 		{/if}
@@ -90,7 +90,7 @@
 				{#if row.errors.length}
 					<tr class="bg-absent-50/50">
 						<td></td>
-						<td colspan="5" class="px-4 pb-2.5 text-[14px] text-absent-ink">
+						<td colspan="5" class="px-4 pb-2.5 text-small text-absent-ink">
 							{row.errors.join(' · ')}
 						</td>
 					</tr>

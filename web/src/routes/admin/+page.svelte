@@ -84,16 +84,16 @@
 
 {#if hasAttentionItems}
 	<section class="card mb-6 overflow-hidden border-absent-200" aria-label="รายการที่ต้องดำเนินการ">
-		<div class="flex items-center gap-2 border-b border-absent-100 bg-absent-50/70 px-5 py-3 text-[14px] font-semibold text-absent-ink">
+		<div class="flex items-center gap-2 border-b border-absent-100 bg-absent-50/70 px-5 py-3 text-small font-semibold text-absent-ink">
 			<AlertTriangle size={16} />รายการที่ควรตรวจสอบ
 		</div>
 		<ul class="divide-y divide-line">
 			{#if teachersNeedingPin.length}
 				<li>
 					<a href="/admin/teachers" class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-page/70">
-						<span class="min-w-0 text-[15px] text-ink">
+						<span class="min-w-0 text-body text-ink">
 							ครูที่ยังไม่ตั้ง PIN หรือถูกล็อก
-							<span class="ml-1 text-[14px] text-ink-faint">({teachersNeedingPin.slice(0, 3).map((t) => t.name).join(', ')}{teachersNeedingPin.length > 3 ? '…' : ''})</span>
+							<span class="ml-1 text-small text-ink-faint">({teachersNeedingPin.slice(0, 3).map((t) => t.name).join(', ')}{teachersNeedingPin.length > 3 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
 							<span class="chip-danger"><CircleAlert size={13} class="shrink-0 text-absent" />{teachersNeedingPin.length} คน</span>
@@ -105,9 +105,9 @@
 			{#if roomsWithoutHomeroom.length}
 				<li>
 					<a href="/admin/rooms" class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-page/70">
-						<span class="min-w-0 text-[15px] text-ink">
+						<span class="min-w-0 text-body text-ink">
 							ห้องเรียนที่ยังไม่กำหนดครูประจำชั้น
-							<span class="ml-1 text-[14px] text-ink-faint">({roomsWithoutHomeroom.slice(0, 4).map((r) => r.name).join(', ')}{roomsWithoutHomeroom.length > 4 ? '…' : ''})</span>
+							<span class="ml-1 text-small text-ink-faint">({roomsWithoutHomeroom.slice(0, 4).map((r) => r.name).join(', ')}{roomsWithoutHomeroom.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
 							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{roomsWithoutHomeroom.length} ห้อง</span>
@@ -119,9 +119,9 @@
 			{#if emptyRooms.length}
 				<li>
 					<a href="/admin/rooms" class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-page/70">
-						<span class="min-w-0 text-[15px] text-ink">
+						<span class="min-w-0 text-body text-ink">
 							ห้องเรียนที่ยังไม่มีรายชื่อนักเรียน
-							<span class="ml-1 text-[14px] text-ink-faint">({emptyRooms.slice(0, 4).map((r) => r.name).join(', ')}{emptyRooms.length > 4 ? '…' : ''})</span>
+							<span class="ml-1 text-small text-ink-faint">({emptyRooms.slice(0, 4).map((r) => r.name).join(', ')}{emptyRooms.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
 							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{emptyRooms.length} ห้อง</span>
@@ -138,8 +138,8 @@
 <section class="card mb-6 p-5">
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<div>
-			<h2 class="text-[20px] font-semibold">การเช็คชื่อวันนี้</h2>
-			<p class="mt-1 text-[15px] text-ink-faint">
+			<h2 class="text-title font-semibold">การเช็คชื่อวันนี้</h2>
+			<p class="mt-1 text-body text-ink-faint">
 				เช็คแล้ว <span class="font-semibold text-ink tabular-nums">{attendanceStore.sessions.length}/{totalPossibleSessions}</span> คาบ · บันทึกแล้ว
 				<span class="font-semibold text-ink tabular-nums">{checkedRoomIds.size}/{classroomStore.classrooms.length}</span> ห้อง
 			</p>
@@ -154,10 +154,10 @@
 	<dl class="mt-5 flex flex-wrap gap-6">
 		{#each STATUS_ORDER as status}
 			<div>
-				<dt class="flex items-center gap-1.5 text-[14px] text-ink-faint">
+				<dt class="flex items-center gap-1.5 text-small text-ink-faint">
 					<span class="size-2 rounded-full {STATUS[status].dotClass}"></span>{STATUS[status].label}
 				</dt>
-				<dd class="figure text-[26px] leading-tight {todayCounts[status] === 0 ? 'text-ink-faint' : ''}">{todayCounts[status]}</dd>
+				<dd class="figure text-display leading-tight {todayCounts[status] === 0 ? 'text-ink-faint' : ''}">{todayCounts[status]}</dd>
 			</div>
 		{/each}
 	</dl>
@@ -170,7 +170,7 @@
 <!-- Recent sessions today -->
 <section class="card overflow-hidden">
 	<div class="border-b border-line px-5 py-3.5">
-		<h2 class="text-[18px] font-semibold">การเช็คชื่อล่าสุดวันนี้</h2>
+		<h2 class="text-title font-semibold">การเช็คชื่อล่าสุดวันนี้</h2>
 	</div>
 	{#if recentSessions.length}
 		<ul class="divide-y divide-line">
@@ -178,22 +178,22 @@
 				<li>
 					<a href="/report/room/{item.session.classroomId}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-page/70">
 						<div class="flex min-w-0 items-center gap-3">
-							<span class="mono shrink-0 rounded-md bg-page px-2 py-1 text-[13px] font-medium text-ink-soft">{formatTime(item.session.updatedAt)}</span>
+							<span class="mono shrink-0 rounded-md bg-page px-2 py-1 text-caption font-medium text-ink-soft">{formatTime(item.session.updatedAt)}</span>
 							<div class="min-w-0">
-								<p class="truncate text-[15px] font-medium text-ink">
+								<p class="truncate text-body font-medium text-ink">
 									ห้อง {item.classroom?.name ?? '—'} · {formatPeriodLabel(item.session.period)}
 									{#if !isHomeroomPeriod(item.session.period)}
 										<span class="mono ml-1 text-ink-soft">{item.session.subjectCode}</span>
 									{/if}
 								</p>
-								<p class="text-[13px] text-ink-faint">โดย {item.session.recordedBy ?? '—'}</p>
+								<p class="text-caption text-ink-faint">โดย {item.session.recordedBy ?? '—'}</p>
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
 							{#if item.session.hasPhoto}
 								<button
 									type="button"
-									class="chip cursor-pointer hover:border-ink/40 hover:bg-page"
+									class="btn-row"
 									onclick={(event) => openSessionPhoto(event, item)}
 									title="ดูรูปประกอบการเช็คชื่อ"
 								>
@@ -211,7 +211,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="px-5 py-10 text-center text-[15px] text-ink-faint">วันนี้ยังไม่มีการบันทึกการเช็คชื่อ</p>
+		<p class="px-5 py-10 text-center text-body text-ink-faint">วันนี้ยังไม่มีการบันทึกการเช็คชื่อ</p>
 	{/if}
 </section>
 

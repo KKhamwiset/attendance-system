@@ -90,7 +90,7 @@
 			onkeydown={trapFocus}
 		>
 			<div class="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5">
-				<h2 id={titleId} class="text-[20px] font-semibold">{title}</h2>
+				<h2 id={titleId} class="text-title font-semibold">{title}</h2>
 				<button
 					class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-page hover:text-ink-soft disabled:opacity-40"
 					onclick={closeIfIdle}

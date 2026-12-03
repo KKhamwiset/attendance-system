@@ -49,6 +49,6 @@
 - **Frontend (`web/src/lib/`):**
   - Shared types in `web/src/lib/types.ts` and pure helpers in `web/src/lib/utils/`.
   - Shared components grouped under `web/src/lib/components/` (`ui`, `auth`, `report`, `classroom`), and single-route components colocated next to their route under `web/src/routes/`.
-  - Reactive Svelte 5 stores split by responsibility under `web/src/lib/stores/` (`api`, `toast`, `avatars`, `school`, `students`, `classrooms`, `teachers`, `academic`, `attendance`, `auth`) with no circular dependencies.
+  - Reactive Svelte 5 stores split by responsibility under `web/src/lib/stores/` (`api`, `toast`, `avatars`, `school`, `students`, `classrooms`, `teachers`, `academic`, `attendance`, `auth`) with no circular dependencies; `app-data.ts` loads them on start, login and logout.
 - **Security:**
   - Never commit `.env` files (use `.env.example` for template variables).

@@ -73,7 +73,7 @@ export const app = new Elysia({ prefix: '/api' })
 /**
  * Content-Security-Policy for the SPA. Scripts: only this site, plus the build's own inline bootstrap script, allowed
  * by its hash (computed here from index.html, so a rebuild never needs this list edited). Styles allow inline
- * `style=` attributes (used by the app shell and components) and Google Fonts.
+ * `style=` attributes (used by the app shell and components); fonts are self-hosted.
  */
 export async function buildContentSecurityPolicy(indexHtml: string) {
 	const inlineScripts = [...indexHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]!);
@@ -81,8 +81,8 @@ export async function buildContentSecurityPolicy(indexHtml: string) {
 	return [
 		"default-src 'self'",
 		`script-src 'self' ${scriptHashes.join(' ')}`.trim(),
-		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-		"font-src 'self' https://fonts.gstatic.com",
+		"style-src 'self' 'unsafe-inline'",
+		"font-src 'self'",
 		"img-src 'self' data: blob:",
 		"connect-src 'self'",
 		"object-src 'none'",

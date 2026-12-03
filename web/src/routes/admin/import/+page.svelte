@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { authStore } from '#lib/stores/auth.svelte.js';
+	import { refreshDirectory } from '#lib/stores/app-data.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
@@ -114,7 +114,7 @@
 								}))
 						}));
 					const serverResult = await classroomStore.importExcel(classroomPayloads, skippedLines);
-					await authStore.refreshDirectory(true);
+					await refreshDirectory(true);
 					importResult = {
 						created: serverResult.created,
 						updated: serverResult.updated,
