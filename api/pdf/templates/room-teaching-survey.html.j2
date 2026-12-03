@@ -1,6 +1,6 @@
 {# The school's paper form "แบบสำรวจการเรียนการสอน": one room, one day. Students and a mark per period on the left;
    on the right each period's subject code, teacher, and blank boxes for the topic and the teacher's signature.
-   Same data as room-daily-letter (samples/room-day.json), plus an optional `lunchAfterPeriod` (default 4).
+   Same data as room-daily-letter, plus an optional `lunchAfterPeriod` (default 4).
    `classroom.homeroomTeachers` (names) sign at the bottom right. Not a letter, so it doesn't extend official-letter.
    Like the paper form it has no homeroom: a homeroom session (period 0) in the data is left out. #}
 {% set MARK = {"present": "✓", "late": "ส", "absent": "ข", "leave": "ล"} %}
