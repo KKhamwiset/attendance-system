@@ -11,4 +11,17 @@ export const reportController = new Elysia({ prefix: '/public' })
 	})
 	.get('/classrooms/:id', ({ params, query }) => ReportService.getClassroomReport(params.id, query.date), {
 		query: ReportModel.classroomQuery
+	})
+	// PDFs, opened inline in the browser
+	.get('/students/:id/pdf', ({ params, query }) => ReportService.getStudentReportPdf(params.id, query.from, query.to), {
+		query: ReportModel.studentQuery
+	})
+	.get('/classrooms/:id/pdf', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-daily-letter'), {
+		query: ReportModel.classroomQuery
+	})
+	.get('/classrooms/:id/survey', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-teaching-survey'), {
+		query: ReportModel.classroomQuery
+	})
+	.get('/classrooms/:id/summary', ({ params, query }) => ReportService.getClassroomSummaryPdf(params.id, query.from, query.to), {
+		query: ReportModel.studentQuery
 	});

@@ -314,3 +314,30 @@ describe('homeroom period', () => {
 		expect(latestCreateLog?.summary).not.toContain('วิชา HOMEROOM');
 	});
 });
+
+describe('PDF reports', () => {
+	test('an unknown student or room is a 404 before any PDF is made', async () => {
+		expect((await call('GET', '/public/students/no-such-student/pdf?from=2026-12-01&to=2026-12-03')).status).toBe(404);
+		expect((await call('GET', '/public/classrooms/no-such-room/survey?date=2026-12-01')).status).toBe(404);
+		expect((await call('GET', '/public/classrooms/no-such-room/summary?from=2026-12-01&to=2026-12-03')).status).toBe(404);
+	});
+
+	test('a reversed range or a date that does not exist is a 400', async () => {
+		const student = await prisma.student.findFirstOrThrow({ where: { classroomId } });
+		expect((await call('GET', `/public/students/${student.id}/pdf?from=2026-12-03&to=2026-12-01`)).status).toBe(400);
+		expect((await call('GET', `/public/classrooms/${classroomId}/summary?from=2026-12-03&to=2026-12-01`)).status).toBe(400);
+		expect((await call('GET', `/public/classrooms/${classroomId}/pdf?date=2026-02-31`)).status).toBe(400);
+	});
+
+	test('a good request is a PDF, or a 503 in Thai where there is no WeasyPrint (Windows without Docker)', async () => {
+		for (const path of [`/pdf?date=${MONDAY}`, `/survey?date=${MONDAY}`, `/summary?from=${MONDAY}&to=${MONDAY}`]) {
+			const response = await call('GET', `/public/classrooms/${classroomId}${path}`);
+			if (response.status === 503) {
+				expect(response.data.message).toBe('สร้าง PDF ได้เฉพาะบนเซิร์ฟเวอร์');
+			} else {
+				expect(response.status).toBe(200);
+				expect(response.headers.get('content-type')).toBe('application/pdf');
+			}
+		}
+	});
+});
