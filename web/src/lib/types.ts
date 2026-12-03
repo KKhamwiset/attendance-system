@@ -114,7 +114,7 @@ export interface StudentReport {
 }
 
 export interface ClassroomReport {
-	classroom: { id: string; name: string; room: string; grade: number };
+	classroom: { id: string; name: string; room: string; grade: number; timetableUpdatedAt: string | null };
 	students: Student[];
 	sessions: AttendanceSession[];
 }

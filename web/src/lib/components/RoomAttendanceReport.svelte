@@ -7,7 +7,7 @@
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/DatePicker.svelte';
-	import { ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Users } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
 
 	let {
 		classroomId,
@@ -203,6 +203,21 @@
 			<p class="mt-2 text-[14px] text-ink-faint">
 				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
+		{/if}
+		{#if !embedded && classroom.timetableUpdatedAt}
+			<!-- a new upload changes ?v=, so the browser never shows an old timetable -->
+			{@const timetableUrl = `/api/public/classrooms/${classroom.id}/timetable?v=${Date.parse(classroom.timetableUpdatedAt)}`}
+			<section class="mt-8">
+				<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+					<h2 class="text-[20px] font-semibold">ตารางเรียน</h2>
+					<a href={timetableUrl} target="_blank" rel="noopener" class="flex items-center gap-1 text-[14px] text-brand-600 hover:underline"
+						><Maximize2 size={14} />เปิดรูปเต็ม</a
+					>
+				</div>
+				<a href={timetableUrl} target="_blank" rel="noopener" class="card block overflow-hidden p-2">
+					<img src={timetableUrl} alt="ตารางเรียนห้อง {classroom.name}" loading="lazy" class="w-full" />
+				</a>
+			</section>
 		{/if}
 	</div>
 {/if}

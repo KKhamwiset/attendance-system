@@ -90,9 +90,15 @@ class ApiClient {
 		return response.data;
 	}
 
+	/** An image, resized in the browser first. */
 	async uploadFile<T>(path: string, file: File, maxSide?: number): Promise<T> {
+		return this.putFile<T>(path, await prepareImage(file, maxSide));
+	}
+
+	/** Any file as is, as the multipart field "file". */
+	async putFile<T>(path: string, file: File): Promise<T> {
 		const formData = new FormData();
-		formData.append('file', await prepareImage(file, maxSide));
+		formData.append('file', file);
 		const response = await this.http.put<T>(path, formData);
 		return response.data;
 	}

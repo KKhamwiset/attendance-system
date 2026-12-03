@@ -4,7 +4,33 @@
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { Plus, Pencil, Trash2, Search, Check, Users, CircleAlert } from '@lucide/svelte';
+	import { apiClient } from '#lib/stores/api.svelte.js';
+	import { Plus, Pencil, Trash2, Search, Check, Users, CircleAlert, CalendarDays, LoaderCircle } from '@lucide/svelte';
+
+	// Timetable PDF from FET: the server cuts it into one image per room, matched by the room name printed on each page.
+	let timetableInput = $state<HTMLInputElement>();
+	let isUploadingTimetable = $state(false);
+	async function uploadTimetablePdf(input: HTMLInputElement) {
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file || isUploadingTimetable) {
+			return;
+		}
+		isUploadingTimetable = true;
+		try {
+			const result = await apiClient.putFile<{ updated: string[]; unknownRooms: string[] }>('/classrooms/timetables', file);
+			if (result.updated.length) {
+				toastStore.show(`อัปเดตตารางเรียน ${result.updated.length} ห้องแล้ว`);
+			}
+			if (result.unknownRooms.length) {
+				toastStore.show(`ไม่มีห้องเหล่านี้ในระบบ จึงข้ามไป: ${result.unknownRooms.join(', ')}`, 'warning', { duration: 10_000 });
+			}
+		} catch (error) {
+			toastStore.show((error as Error).message, 'error');
+		} finally {
+			isUploadingTimetable = false;
+		}
+	}
 
 	/** 0 = all grades. */
 	let gradeFilter = $state(0);
@@ -64,6 +90,15 @@
 
 <PageHeader title="จัดการห้องเรียน" subtitle="เพิ่ม/ลบห้องเรียน และกำหนดครูประจำชั้นของแต่ละห้อง">
 	{#snippet actions()}
+		<input bind:this={timetableInput} type="file" accept="application/pdf,.pdf" class="hidden" onchange={(event) => uploadTimetablePdf(event.currentTarget)} />
+		<button
+			class="btn-ghost"
+			disabled={isUploadingTimetable}
+			title="PDF ตารางเรียนรายห้องจากโปรแกรม FET — แต่ละหน้าต้องมีชื่อห้อง เช่น ม.1/1"
+			onclick={() => timetableInput?.click()}
+		>
+			{#if isUploadingTimetable}<LoaderCircle size={16} class="animate-spin" />กำลังอ่านตารางเรียน...{:else}<CalendarDays size={16} />อัปโหลดตารางเรียน (PDF){/if}
+		</button>
 		<button class="btn-primary" onclick={openAddClassroom}><Plus size={16} />เพิ่มห้องเรียน</button>
 	{/snippet}
 </PageHeader>
