@@ -204,7 +204,7 @@
 				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
 		{/if}
-		{#if !embedded && classroom.timetableUpdatedAt}
+		{#if classroom.timetableUpdatedAt}
 			<!-- a new upload changes ?v=, so the browser never shows an old timetable -->
 			{@const timetableUrl = `/api/public/classrooms/${classroom.id}/timetable?v=${Date.parse(classroom.timetableUpdatedAt)}`}
 			<section class="mt-8">
