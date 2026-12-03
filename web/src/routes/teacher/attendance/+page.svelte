@@ -241,6 +241,9 @@
 					}
 				} else if (shouldRemovePhoto) {
 					await attendanceStore.deletePhoto(primarySession.id);
+					if (nextSession) {
+						await attendanceStore.deletePhoto(nextSession.id);
+					}
 				}
 			},
 			`บันทึกการเช็คชื่อ ${classroomToSave.name} ${periodLabel} แล้ว`,

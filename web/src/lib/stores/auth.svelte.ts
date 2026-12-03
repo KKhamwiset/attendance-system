@@ -70,13 +70,7 @@ class AuthStore {
 	}
 
 	async loadAll(activeUser: AuthUser | null = this.user) {
-		const [schedule] = await Promise.all([
-			apiClient.request<{ teachers: Teacher[]; classrooms: Classroom[] }>('/schedule'),
-			academicStore.loadPublic(),
-			schoolStore.load()
-		]);
-		teacherStore.setAll(schedule.teachers);
-		classroomStore.setAll(schedule.classrooms);
+		await Promise.all([this.refreshDirectory(false), academicStore.loadPublic(), schoolStore.load()]);
 		if (activeUser) {
 			await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate()]);
 		} else {

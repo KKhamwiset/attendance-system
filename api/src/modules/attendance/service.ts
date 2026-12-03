@@ -9,7 +9,7 @@ import { deleteObject, getObject, putObject } from '../../shared/object-storage'
 import { normalizeSubjectCode } from '../../shared/schemas';
 import type { SaveAttendanceInput } from './model';
 
-const PHOTO_EXT_BY_MIME: Record<string, string> = {
+const PHOTO_EXT_BY_MIME: Record<'image/webp' | 'image/jpeg' | 'image/png', string> = {
 	'image/webp': 'webp',
 	'image/jpeg': 'jpg',
 	'image/png': 'png'
@@ -45,84 +45,42 @@ export abstract class AttendanceService {
 	}
 
 	static async uploadPhoto(teacher: AuditActor & { teacherId: string }, sessionId: string, file: File) {
-		const { bytes, mimeType } = await readImageUpload(file);
-		const existing = await prisma.attendanceSession.findUnique({
-			where: { id: sessionId },
-			select: {
-				id: true,
-				classroomId: true,
-				date: true,
-				period: true,
-				subjectCode: true,
-				photoKey: true,
-				classroom: { select: { name: true } }
-			}
-		});
-		if (!existing) {
-			throw new HttpError(404, 'ไม่พบรายการเช็คชื่อนี้');
-		}
-
-		const extension = PHOTO_EXT_BY_MIME[mimeType] ?? 'webp';
-		const nextPhotoKey = `attendance/${sessionId}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
-		await putObject(nextPhotoKey, bytes, mimeType);
-
-		const updated = await prisma.$transaction(async (transaction) => {
-			const saved = await transaction.attendanceSession.update({
-				where: { id: sessionId },
-				data: { photoKey: nextPhotoKey, photoMimeType: mimeType },
-				select: sessionSelect
-			});
-			const where = `${existing.classroom.name} ${formatPeriodLabel(existing.period)} วันที่ ${formatThaiDate(existing.date)}`;
-			const verb = existing.photoKey ? 'เปลี่ยนรูปประกอบการเช็คชื่อ' : 'แนบรูปประกอบการเช็คชื่อ';
-			await writeAuditLog(
-				teacher,
-				{
-					action: 'attendance.update',
-					summary: `${verb} ${where}`,
-					classroomId: existing.classroomId,
-					details: { date: toDateKey(existing.date), period: existing.period, subjectCode: existing.subjectCode, changes: [] }
-				},
-				transaction
-			);
-			return saved;
-		});
-
-		if (existing.photoKey && existing.photoKey !== nextPhotoKey) {
-			await deleteObject(existing.photoKey);
-		}
-		return toSessionDto(updated);
+		return AttendanceService.replacePhoto(teacher, sessionId, await readImageUpload(file));
 	}
 
 	static async removePhoto(actor: AuditActor, sessionId: string) {
+		return AttendanceService.replacePhoto(actor, sessionId, null);
+	}
+
+	/** Swap a session's photo for `upload` (null removes it); the old object is deleted only after the database points away from it. */
+	private static async replacePhoto(actor: AuditActor, sessionId: string, upload: Awaited<ReturnType<typeof readImageUpload>> | null) {
 		const existing = await prisma.attendanceSession.findUnique({
 			where: { id: sessionId },
-			select: {
-				id: true,
-				classroomId: true,
-				date: true,
-				period: true,
-				subjectCode: true,
-				photoKey: true,
-				classroom: { select: { name: true } }
-			}
+			select: { classroomId: true, date: true, period: true, subjectCode: true, photoKey: true, classroom: { select: { name: true } } }
 		});
 		if (!existing) {
 			throw new HttpError(404, 'ไม่พบรายการเช็คชื่อนี้');
 		}
 
+		const photoKey = upload ? `attendance/${sessionId}-${crypto.randomUUID().slice(0, 8)}.${PHOTO_EXT_BY_MIME[upload.mimeType]}` : null;
+		if (upload && photoKey) {
+			await putObject(photoKey, upload.bytes, upload.mimeType);
+		}
+
 		const updated = await prisma.$transaction(async (transaction) => {
 			const saved = await transaction.attendanceSession.update({
 				where: { id: sessionId },
-				data: { photoKey: null, photoMimeType: null },
+				data: { photoKey, photoMimeType: upload?.mimeType ?? null },
 				select: sessionSelect
 			});
-			if (existing.photoKey) {
-				const where = `${existing.classroom.name} ${formatPeriodLabel(existing.period)} วันที่ ${formatThaiDate(existing.date)}`;
+			// removing a photo that was never there changes nothing worth logging
+			if (upload || existing.photoKey) {
+				const verb = !upload ? 'ลบรูปประกอบการเช็คชื่อ' : existing.photoKey ? 'เปลี่ยนรูปประกอบการเช็คชื่อ' : 'แนบรูปประกอบการเช็คชื่อ';
 				await writeAuditLog(
 					actor,
 					{
 						action: 'attendance.update',
-						summary: `ลบรูปประกอบการเช็คชื่อ ${where}`,
+						summary: `${verb} ${existing.classroom.name} ${formatPeriodLabel(existing.period)} วันที่ ${formatThaiDate(existing.date)}`,
 						classroomId: existing.classroomId,
 						details: { date: toDateKey(existing.date), period: existing.period, subjectCode: existing.subjectCode, changes: [] }
 					},
