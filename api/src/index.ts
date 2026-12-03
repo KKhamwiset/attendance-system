@@ -82,7 +82,7 @@ export async function buildContentSecurityPolicy(indexHtml: string) {
 		"default-src 'self'",
 		`script-src 'self' ${scriptHashes.join(' ')}`.trim(),
 		"style-src 'self' 'unsafe-inline'",
-		"font-src 'self'",
+		"font-src 'self' data:", // Vite inlines font subsets under 4 KB as data: URLs
 		"img-src 'self' data: blob:",
 		"connect-src 'self'",
 		"object-src 'none'",
