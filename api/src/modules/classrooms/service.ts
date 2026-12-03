@@ -4,6 +4,7 @@ import { requireManage, type AuthUser } from '../../shared/auth';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import { classroomInclude, toClassroomDto } from '../../shared/mappers';
 import { splitTimetablePdf } from '../../shared/pdf';
+import { deleteObject } from '../../shared/object-storage';
 import type { CreateClassroomInput, UpdateClassroomInput } from './model';
 
 const teacherNames = async (ids: string[]) =>
@@ -72,12 +73,16 @@ export abstract class ClassroomService {
 		return toClassroomDto(classroom);
 	}
 
-	/** Also deletes the room's students and every attendance record of it (cascade); the log keeps the counts. */
+	/**
+	 * Also deletes the room's students and every attendance record of it (cascade); the log keeps the counts.
+	 * Session photos live in object storage, outside the cascade, so they are deleted after the rows are gone.
+	 */
 	static async remove(actor: AuditActor, id: string) {
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id } });
-		const [studentCount, sessionCount] = await Promise.all([
+		const [studentCount, sessionCount, photoSessions] = await Promise.all([
 			prisma.student.count({ where: { classroomId: id } }),
-			prisma.attendanceSession.count({ where: { classroomId: id } })
+			prisma.attendanceSession.count({ where: { classroomId: id } }),
+			prisma.attendanceSession.findMany({ where: { classroomId: id, photoKey: { not: null } }, select: { photoKey: true } })
 		]);
 		await prisma.$transaction(async (transaction) => {
 			await transaction.classroom.delete({ where: { id } });
@@ -92,6 +97,7 @@ export abstract class ClassroomService {
 				transaction
 			);
 		});
+		await Promise.all(photoSessions.map((session) => deleteObject(session.photoKey!)));
 		return { ok: true };
 	}
 

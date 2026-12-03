@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
+import { getObject } from '../src/shared/object-storage';
 
 type CallOptions = { token?: string; body?: unknown; form?: FormData };
 
@@ -415,5 +416,24 @@ describe('attendance session photo', () => {
 		expect(removed.status).toBe(200);
 		expect(removed.data.hasPhoto).toBe(false);
 		expect((await call('GET', `/attendance/${sessionId}/photo`, { token: adminToken })).status).toBe(404);
+	});
+
+	test('deleting a classroom also deletes its session photos from storage', async () => {
+		const room = await prisma.classroom.create({ data: { name: 'ม.6/9', grade: 6, room: 'ห้อง 699' } });
+		const student = await prisma.student.create({
+			data: { code: 'T699', number: 1, prefix: 'นาย', firstName: 'ลบ', lastName: 'ทดสอบ', classroomId: room.id }
+		});
+		const saved = await call('PUT', '/attendance', {
+			token: otherTeacherToken,
+			body: { classroomId: room.id, date: MONDAY, period: 1, subjectCode: 'ค21101', records: { [student.id]: 'present' } }
+		});
+		const form = new FormData();
+		form.append('file', new File([png], 'class.png', { type: 'image/png' }));
+		expect((await call('PUT', `/attendance/${saved.data.id}/photo`, { token: otherTeacherToken, form })).status).toBe(200);
+		const { photoKey } = await prisma.attendanceSession.findUniqueOrThrow({ where: { id: saved.data.id }, select: { photoKey: true } });
+		expect(await getObject(photoKey!)).not.toBeNull();
+
+		expect((await call('DELETE', `/classrooms/${room.id}`, { token: adminToken })).status).toBe(200);
+		expect(await getObject(photoKey!)).toBeNull();
 	});
 });
