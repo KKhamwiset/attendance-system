@@ -3,7 +3,9 @@ import { PrismaClient } from '../generated/prisma/client';
 import { HttpError } from './errors';
 
 export const prisma = new PrismaClient({
-	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! })
+	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+	// ~400 KB per room: loaded only where a query selects it, never by a plain findMany/include
+	omit: { classroom: { timetable: true } }
 });
 
 /** 'YYYY-MM-DD' <-> Date for @db.Date columns (kept in UTC to avoid time-zone shifts). */

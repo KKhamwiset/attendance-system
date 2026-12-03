@@ -128,7 +128,13 @@ export abstract class ReportService {
 			})
 		]);
 		return {
-			classroom: { id: classroom.id, name: classroom.name, room: classroom.room, grade: classroom.grade },
+			classroom: {
+				id: classroom.id,
+				name: classroom.name,
+				room: classroom.room,
+				grade: classroom.grade,
+				timetableUpdatedAt: classroom.timetableUpdatedAt?.toISOString() ?? null
+			},
 			students: students.map(toStudentDto),
 			sessions: sessions.map(toSessionDto)
 		};

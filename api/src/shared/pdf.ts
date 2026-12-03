@@ -1,38 +1,46 @@
 import { join } from 'node:path';
 import { HttpError } from './errors';
 
-// The Docker image installs WeasyPrint in its own venv; elsewhere point PDF_PYTHON at a Python that has it.
+// The Docker image installs WeasyPrint and PyMuPDF in their own venv; elsewhere point PDF_PYTHON at a Python that has them.
 const PDF_PYTHON = process.env.PDF_PYTHON ?? '/opt/pdf/bin/python';
-const RENDER_SCRIPT = join(import.meta.dir, '../../pdf/render.py');
+const PDF_DIR = join(import.meta.dir, '../../pdf');
 
-/**
- * Render a Jinja template in api/pdf/templates to PDF: `data` goes to render.py as JSON on stdin,
- * the PDF comes back on stdout.
- */
-export async function renderPdf(templateName: string, data: unknown): Promise<ArrayBuffer> {
+/** Run a script in api/pdf with `input` on stdin; returns its stdout. */
+async function runPdfScript(scriptName: string, args: string[], input: Blob, failMessage: string): Promise<ArrayBuffer> {
 	let proc;
 	try {
-		proc = Bun.spawn([PDF_PYTHON, RENDER_SCRIPT, templateName], {
-			stdin: new Blob([JSON.stringify(data)]),
-			stdout: 'pipe',
-			stderr: 'pipe'
-		});
+		proc = Bun.spawn([PDF_PYTHON, join(PDF_DIR, scriptName), ...args], { stdin: input, stdout: 'pipe', stderr: 'pipe' });
 	} catch {
 		// no Python at that path, as on a dev machine without Docker
-		throw new HttpError(503, 'สร้าง PDF ได้เฉพาะบนเซิร์ฟเวอร์');
+		throw new HttpError(503, 'ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
 	}
 	// read both pipes while waiting for the exit: a full pipe would otherwise stall Python and us with it
-	const [pdf, errorText, exitCode] = await Promise.all([
+	const [output, errorText, exitCode] = await Promise.all([
 		new Response(proc.stdout).arrayBuffer(),
 		new Response(proc.stderr).text(),
 		proc.exited
 	]);
 	if (exitCode !== 0) {
 		// the traceback goes to the server log, not to the user
-		console.error(`render.py ${templateName} exited with ${exitCode}:\n${errorText}`);
-		throw new HttpError(500, 'สร้าง PDF ไม่สำเร็จ');
+		console.error(`${scriptName} ${args.join(' ')} exited with ${exitCode}:\n${errorText}`);
+		throw new HttpError(500, failMessage);
 	}
-	return pdf;
+	return output;
+}
+
+/**
+ * Render a Jinja template in api/pdf/templates to PDF: `data` goes to render.py as JSON on stdin,
+ * the PDF comes back on stdout.
+ */
+export function renderPdf(templateName: string, data: unknown): Promise<ArrayBuffer> {
+	return runPdfScript('render.py', [templateName], new Blob([JSON.stringify(data)]), 'สร้าง PDF ไม่สำเร็จ');
+}
+
+/** Cut a FET timetable PDF into one PNG per room page; rooms are named as printed, e.g. "ม.1/1". */
+export async function splitTimetablePdf(pdf: Blob): Promise<{ room: string; png: Uint8Array<ArrayBuffer> }[]> {
+	const output = await runPdfScript('split_timetable.py', [], pdf, 'อ่านไฟล์ตารางเรียนไม่สำเร็จ');
+	const pages = JSON.parse(new TextDecoder().decode(output)) as { room: string; png: string }[];
+	return pages.map((page) => ({ room: page.room, png: Buffer.from(page.png, 'base64') }));
 }
 
 /** A PDF the browser opens in its viewer; the Thai file name is kept when it is saved. */

@@ -55,6 +55,9 @@ model Classroom {
   students         Student[]
   slots            ScheduleSlot[]
   sessions         AttendanceSession[]
+  /// This room's page cut from the school's FET timetable PDF, as a PNG.
+  timetable          Bytes?
+  timetableUpdatedAt DateTime?
 }
 
 model Student {

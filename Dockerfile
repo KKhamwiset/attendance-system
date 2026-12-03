@@ -3,10 +3,11 @@
 FROM node:22-slim AS pdf
 # WeasyPrint + Jinja render the printable reports (python3 /opt/pdf/bin/python); fonts-thai-tlwg gives them Thai fonts
 # (Laksaman = Sarabun look), fonts-dejavu-core the ✓ that Thai fonts lack. pip in a venv, not apt: Debian's weasyprint drags in scipy/sympy/gcc (~1.3GB).
+# PyMuPDF cuts the school's FET timetable PDF into one image per room (split_timetable.py).
 RUN npm install -g bun@1.3 && apt-get update && apt-get install -y --no-install-recommends \
 	openssl ca-certificates python3-venv libpango-1.0-0 libpangoft2-1.0-0 fonts-thai-tlwg fonts-dejavu-core \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& python3 -m venv /opt/pdf && /opt/pdf/bin/pip install --no-cache-dir weasyprint==70.0 jinja2==3.1.6
+	&& python3 -m venv /opt/pdf && /opt/pdf/bin/pip install --no-cache-dir weasyprint==70.0 jinja2==3.1.6 pymupdf==2.2
 
 FROM pdf AS app
 WORKDIR /app/web

@@ -12,6 +12,9 @@ export const ClassroomModel = {
 		grade: t.Optional(t.Integer({ minimum: 1, maximum: 6 })),
 		room: t.Optional(t.String({ minLength: 1 })),
 		homeroomTeacherIds: t.Optional(t.Array(t.String()))
+	}),
+	timetableBody: t.Object({
+		file: t.File({ maxSize: '20m' })
 	})
 };
 

@@ -333,11 +333,42 @@ describe('PDF reports', () => {
 		for (const path of [`/pdf?date=${MONDAY}`, `/survey?date=${MONDAY}`, `/summary?from=${MONDAY}&to=${MONDAY}`]) {
 			const response = await call('GET', `/public/classrooms/${classroomId}${path}`);
 			if (response.status === 503) {
-				expect(response.data.message).toBe('สร้าง PDF ได้เฉพาะบนเซิร์ฟเวอร์');
+				expect(response.data.message).toBe('ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
 			} else {
 				expect(response.status).toBe(200);
 				expect(response.headers.get('content-type')).toBe('application/pdf');
 			}
 		}
+	});
+});
+
+describe('Room timetables', () => {
+	const pdfForm = (content: string, name = 'timetable.pdf') => {
+		const form = new FormData();
+		form.append('file', new File([content], name, { type: 'application/pdf' }));
+		return form;
+	};
+
+	test('only an admin uploads, and only a PDF', async () => {
+		expect((await call('PUT', '/classrooms/timetables', { form: pdfForm('%PDF-1.4') })).status).toBe(401);
+		expect((await call('PUT', '/classrooms/timetables', { token: homeroomToken, form: pdfForm('%PDF-1.4') })).status).toBe(403);
+		const notPdf = await call('PUT', '/classrooms/timetables', { token: adminToken, form: pdfForm('hello', 'notes.txt') });
+		expect(notPdf.status).toBe(400);
+		expect(notPdf.data.message).toBe('ไฟล์นี้ไม่ใช่ PDF');
+	});
+
+	test('a room shows its stored timetable image, which never rides along in JSON', async () => {
+		expect((await call('GET', `/public/classrooms/${classroomId}/timetable`)).status).toBe(404);
+		expect((await call('GET', `/public/classrooms/${classroomId}?date=${MONDAY}`)).data.classroom.timetableUpdatedAt).toBeNull();
+
+		const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+		await prisma.classroom.update({ where: { id: classroomId }, data: { timetable: png, timetableUpdatedAt: new Date() } });
+
+		const image = await call('GET', `/public/classrooms/${classroomId}/timetable`);
+		expect(image.status).toBe(200);
+		expect(image.headers.get('content-type')).toBe('image/png');
+		expect((await call('GET', `/public/classrooms/${classroomId}?date=${MONDAY}`)).data.classroom.timetableUpdatedAt).toBeString();
+		// the client-wide omit keeps the bytes out of queries that do not ask for them
+		expect('timetable' in (await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } }))).toBe(false);
 	});
 });
