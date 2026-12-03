@@ -10,6 +10,7 @@
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
+	import { Popover } from 'bits-ui';
 	import { Camera, ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
 
 	let {
@@ -91,12 +92,22 @@
 		isPhotoModalOpen = true;
 	}
 
-	// The server renders each PDF; the browser's own viewer opens it in a new tab. The summary covers the chosen day's month so far.
+	// The server renders each PDF; the browser's own viewer opens it in a new tab.
 	const pdfLinks = $derived([
 		{ label: 'หนังสือรายงาน', href: `/api/public/classrooms/${classroomId}/pdf?date=${selectedDate}` },
-		{ label: 'แบบสำรวจ', href: `/api/public/classrooms/${classroomId}/survey?date=${selectedDate}` },
-		{ label: 'สรุปทั้งเดือน', href: `/api/public/classrooms/${classroomId}/summary?from=${selectedDate.slice(0, 8)}01&to=${selectedDate}` }
+		{ label: 'แบบสำรวจ', href: `/api/public/classrooms/${classroomId}/survey?date=${selectedDate}` }
 	]);
+
+	// The per-student summary covers a range: the chosen day's month so far unless the reader picks other dates.
+	// The pickers keep it within the API's 366-day cap.
+	let isSummaryOpen = $state(false);
+	let summaryFrom = $state('');
+	let summaryTo = $state('');
+	$effect(() => {
+		summaryFrom = `${selectedDate.slice(0, 8)}01`;
+		summaryTo = selectedDate;
+	});
+	const summaryToMax = $derived(addDaysToDateKey(summaryFrom, 365) < TODAY_KEY ? addDaysToDateKey(summaryFrom, 365) : TODAY_KEY);
 
 	const sessionByPeriod = $derived(new Map((report?.sessions ?? []).map((session) => [session.period, session])));
 	const countPresent = (period: number) => {
@@ -163,6 +174,31 @@
 				{#each pdfLinks as link (link.label)}
 					<a href={link.href} target="_blank" rel="noopener" class="btn-ghost px-3 text-small"><FileDown size={15} />{link.label}</a>
 				{/each}
+				<Popover.Root bind:open={isSummaryOpen}>
+					<Popover.Trigger class="btn-ghost px-3 text-small"><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
+					<Popover.Portal>
+						<Popover.Content
+							sideOffset={8}
+							collisionPadding={12}
+							align="end"
+							class="reveal z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-xl border border-ink bg-white p-4 shadow-pop outline-none"
+						>
+							<p class="text-lead font-semibold">สรุปการมาเรียนรายคน</p>
+							<p class="mt-0.5 text-small text-ink-faint">จำนวนครั้งที่มา สาย ขาด ลา ของนักเรียนแต่ละคนในช่วงที่เลือก</p>
+							<div class="mt-3 grid gap-2">
+								<DatePicker bind:value={summaryFrom} min={addDaysToDateKey(summaryTo, -365)} max={summaryTo} label="ตั้งแต่วันที่" align="left" />
+								<DatePicker bind:value={summaryTo} min={summaryFrom} max={summaryToMax} label="ถึงวันที่" align="left" />
+							</div>
+							<a
+								href="/api/public/classrooms/{classroomId}/summary?from={summaryFrom}&to={summaryTo}"
+								target="_blank"
+								rel="noopener"
+								class="btn-primary mt-4 w-full justify-center"
+								onclick={() => (isSummaryOpen = false)}><FileDown size={16} />เปิด PDF สรุป</a
+							>
+						</Popover.Content>
+					</Popover.Portal>
+				</Popover.Root>
 			</div>
 			<p class="w-full text-caption text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 		</div>
