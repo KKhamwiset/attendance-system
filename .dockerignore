@@ -8,3 +8,5 @@ web/.svelte-kit
 api/src/generated
 .git
 api/test
+api/pdf/out
+**/__pycache__

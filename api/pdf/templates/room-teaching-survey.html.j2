@@ -1,0 +1,259 @@
+{# The school's paper form "แบบสำรวจการเรียนการสอน": one room, one day. Students and a mark per period on the left;
+   on the right each period's subject code, teacher, and blank boxes for the topic and the teacher's signature.
+   Same data as room-daily-letter (samples/room-day.json), plus an optional `lunchAfterPeriod` (default 4).
+   `classroom.homeroomTeachers` (names) sign at the bottom right. Not a letter, so it doesn't extend official-letter.
+   Like the paper form it has no homeroom: a homeroom session (period 0) in the data is left out. #}
+{% set MARK = {"present": "✓", "late": "ส", "absent": "ข", "leave": "ล"} %}
+{% set by_period = {} %}
+{% for session in sessions %}{% set _ = by_period.update({session.period: session}) %}{% endfor %}
+{# the form always shows periods 1–7, more if the room had more that day #}
+{% set last_period = ([7] + sessions | map(attribute="period") | list) | max %}
+{% set lunch_after = lunchAfterPeriod | default(4) %}
+{% set day, month, year = (date | thai_date_full | thai_digits).split(" ") %}
+
+{# 19.8cm inside the margins, proportions taken from the paper form. The period panel on the right is fixed;
+   the student table fills the rest and touches it, so the two read as one grid. #}
+{% set panel = {"period": 1.25, "code": 1.6, "topic": 1.75, "teacher": 2.1, "sign": 1.6} %}
+{% set panel_width = panel.values() | sum %}
+{% set students_width = 19.8 - panel_width - 0.05 %}{# 0.5mm slack for the border, or the table drops below the panel #}
+{# prefix and first name are short: they get their full width; the last name gets whatever is left,
+   so only an unusually long last name wraps #}
+{% set size = namespace(
+  code=1.75,
+  mark=0.42,
+  prefix=students | map(attribute="prefix") | list | fit_width(10.5),
+  first=students | map(attribute="firstName") | list | fit_width(10.5)
+) %}
+{% set size.last = students_width - size.code - size.mark * last_period - size.prefix - size.first %}
+
+{# a teacher's name on two lines, first name then surname, so it never breaks inside either #}
+{% macro teacher_name(name) %}{% if name %}{% set parts = name.split(" ", 1) %}{{ parts[0] }}{% if parts | length > 1 %}<br>{{ parts[1] }}{% endif %}{% endif %}{% endmacro %}
+
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <title>แบบสำรวจการเรียนการสอน {{ classroom.name }}</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 1cm 0.6cm 1cm 0.6cm;
+        @top-center {
+          content: "- " counter(page, thai) " -";
+          font-family: "Laksaman";
+          font-size: 12pt;
+        }
+      }
+      @page :first {
+        @top-center {
+          content: none;
+        }
+      }
+      body {
+        /* Laksaman has no ✓; DejaVu Sans draws it */
+        font-family: "Laksaman", "DejaVu Sans";
+        font-size: 11pt;
+        line-height: 1.3;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 15pt;
+        text-align: center;
+        margin: 0;
+      }
+      .date-line {
+        font-size: 14pt;
+        text-align: center;
+        margin: 2pt 0 8pt;
+      }
+      table {
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        border: 0.5pt solid black;
+        padding: 1pt 2pt;
+        text-align: center;
+        vertical-align: middle;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr {
+        break-inside: avoid;
+      }
+      .text-left {
+        text-align: left;
+      }
+      /* prefix, first and last name read as one "ชื่อ-สกุล" cell, like the paper form */
+      .name-prefix {
+        border-right-style: hidden;
+      }
+      .name-first {
+        border-left-style: hidden;
+        border-right-style: hidden;
+      }
+      .name-last {
+        border-left-style: hidden;
+      }
+      /* both tables' headers the same height so their tops line up */
+      .students {
+        font-size: 10.5pt;
+      }
+      .students thead tr {
+        height: 0.8cm;
+      }
+      .panel thead tr {
+        height: 1.6cm;
+      }
+      /* the panel touches the student table: drop its left edge so the line isn't doubled */
+      .panel th:first-child,
+      .panel td:first-child {
+        border-left-style: hidden;
+      }
+      .panel {
+        float: right;
+        width: {{ panel_width }}cm;
+      }
+      .panel table {
+        width: 100%;
+      }
+      .panel tbody tr {
+        height: 1.5cm;
+      }
+      .panel tbody tr.lunch {
+        height: 0.6cm;
+      }
+      .panel .lunch td {
+        font-weight: bold;
+      }
+      .panel .subject-code {
+        font-size: 10pt;
+      }
+      .panel .teacher {
+        font-size: 9.5pt;
+        line-height: 1.2;
+      }
+      .note {
+        border: 0.5pt solid black;
+        margin-top: 0.6cm;
+      }
+      .note-title {
+        font-weight: bold;
+        text-align: center;
+        border-bottom: 0.5pt solid black;
+        padding: 1pt 0;
+      }
+      .note-legend {
+        padding: 3pt 5pt;
+        font-size: 10pt;
+      }
+      /* room above the signatures for handwritten notes, then the homeroom teachers sign one under the other */
+      .note-signatures {
+        margin-top: 1.6cm;
+        padding-bottom: 6pt;
+      }
+      .note-signature {
+        text-align: center;
+        break-inside: avoid;
+      }
+      .note-signature + .note-signature {
+        margin-top: 0.8cm;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>แบบสำรวจการเรียนการสอน ชั้น{{ classroom.name | replace("ม.", "มัธยมศึกษาปีที่ ") | thai_digits }}</h1>
+    <p class="date-line">วัน{{ date | thai_weekday }}ที่ {{ day }} เดือน{{ month }} พ.ศ. {{ year }}</p>
+
+    <div class="panel">
+      <table>
+        <colgroup>
+          {% for width in panel.values() %}<col style="width: {{ width }}cm">{% endfor %}
+        </colgroup>
+        <thead>
+          <tr>
+            <th>ชั่วโมง<br>ที่</th>
+            <th>รหัสวิชา</th>
+            <th>เรื่องที่สอน<br>โดยสรุป</th>
+            <th>ชื่อผู้สอน</th>
+            <th>ลายมือชื่อ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for period in range(1, last_period + 1) %}
+            {% set session = by_period.get(period) %}
+            <tr>
+              <td>{{ period | thai_digits }}</td>
+              <td class="subject-code">{{ session.subjectCode | thai_digits if session else "" }}</td>
+              {# the system doesn't keep the topic; the teacher writes it and signs by hand #}
+              <td></td>
+              <td class="teacher">{{ teacher_name(session.recordedBy if session else none) }}</td>
+              <td></td>
+            </tr>
+            {% if period == lunch_after and period < last_period %}
+              <tr class="lunch">
+                <td colspan="5">พักกลางวัน</td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="note">
+        <p class="note-title">หมายเหตุ</p>
+        <p class="note-legend">✓ มา &nbsp; ส สาย &nbsp; ข ขาด &nbsp; ล ลา &nbsp; – ไม่ได้เช็คชื่อ</p>
+        {# always two places to sign; a room with fewer homeroom teachers in the system gets a blank one to fill by hand #}
+        {% set teachers = classroom.homeroomTeachers | default([]) %}
+        <div class="note-signatures">
+          {% for name in teachers + [none] * ([2 - teachers | length, 0] | max) %}
+            <div class="note-signature">
+              <p>ลงชื่อ ..........................................</p>
+              <p>( {{ name or ".........................................." }} )</p>
+              <p>ครูประจำชั้น</p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <table class="students" style="width: {{ '%.2f' | format(students_width) }}cm">
+      <colgroup>
+        <col style="width: {{ size.code }}cm">
+        <col style="width: {{ '%.2f' | format(size.prefix) }}cm">
+        <col style="width: {{ '%.2f' | format(size.first) }}cm">
+        <col style="width: {{ '%.2f' | format(size.last) }}cm">
+        {% for period in range(1, last_period + 1) %}<col style="width: {{ size.mark }}cm">{% endfor %}
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="2">เลข<br>ประจำตัว<br>นักเรียน</th>
+          <th rowspan="2" colspan="3">ชื่อ-สกุล</th>
+          <th colspan="{{ last_period }}">ชั่วโมงที่</th>
+        </tr>
+        <tr>
+          {% for period in range(1, last_period + 1) %}<th>{{ period | thai_digits }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td>{{ student.code | thai_digits }}</td>
+            <td class="text-left name-prefix">{{ student.prefix }}</td>
+            <td class="text-left name-first">{{ student.firstName }}</td>
+            <td class="text-left name-last">{{ student.lastName }}</td>
+            {% for period in range(1, last_period + 1) %}
+              {% set session = by_period.get(period) %}
+              {# blank: the period wasn't checked; "–": it was, but this student has no mark #}
+              <td>{% if session %}{{ MARK.get(session.records.get(student.id), "–") }}{% endif %}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </body>
+</html>

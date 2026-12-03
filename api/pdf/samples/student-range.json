@@ -1,0 +1,93 @@
+{
+	"school": {
+		"name": "โรงเรียนชัยนาคำวิทยา อบจ.อด.3",
+		"logo": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMTgiIGZpbGw9IiNlNjdkOGQiIHN0cm9rZT0iIzE0MTQxNCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+"
+	},
+	"subjects": {
+		"ค21101": "คณิตศาสตร์พื้นฐาน 1",
+		"ท21101": "ภาษาไทย 1",
+		"ว21101": "วิทยาศาสตร์ 1",
+		"อ21101": "ภาษาอังกฤษ 1",
+		"ส21101": "สังคมศึกษา ศาสนาและวัฒนธรรม 1"
+	},
+	"fromDate": "2026-11-24",
+	"toDate": "2026-12-03",
+	"student": {
+		"code": "66001",
+		"number": 1,
+		"prefix": "เด็กชาย",
+		"firstName": "สมชาย",
+		"lastName": "ใจดี",
+		"classroom": {
+			"name": "ม.1/1"
+		}
+	},
+	"records": [
+		{
+			"date": "2026-12-03",
+			"period": 0,
+			"subjectCode": "HOMEROOM",
+			"status": "present"
+		},
+		{
+			"date": "2026-12-03",
+			"period": 1,
+			"subjectCode": "ค21101",
+			"status": "present"
+		},
+		{
+			"date": "2026-12-03",
+			"period": 2,
+			"subjectCode": "ท21101",
+			"status": "late"
+		},
+		{
+			"date": "2026-12-02",
+			"period": 1,
+			"subjectCode": "ค21101",
+			"status": "present"
+		},
+		{
+			"date": "2026-12-02",
+			"period": 3,
+			"subjectCode": "ว21101",
+			"status": "absent"
+		},
+		{
+			"date": "2026-12-01",
+			"period": 1,
+			"subjectCode": "อ21101",
+			"status": "leave"
+		},
+		{
+			"date": "2026-11-28",
+			"period": 2,
+			"subjectCode": "ท21101",
+			"status": "present"
+		},
+		{
+			"date": "2026-11-27",
+			"period": 1,
+			"subjectCode": "ค21101",
+			"status": "present"
+		},
+		{
+			"date": "2026-11-26",
+			"period": 4,
+			"subjectCode": "ส21101",
+			"status": "present"
+		},
+		{
+			"date": "2026-11-25",
+			"period": 1,
+			"subjectCode": "ค21101",
+			"status": "late"
+		},
+		{
+			"date": "2026-11-24",
+			"period": 2,
+			"subjectCode": "ว21101",
+			"status": "present"
+		}
+	]
+}

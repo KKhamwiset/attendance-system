@@ -1,0 +1,50 @@
+{% extends "official-letter.html.j2" %}
+{% set full_name = student.prefix ~ student.firstName ~ " " ~ student.lastName %}
+
+{% block title %}รายงานการมาเรียน {{ full_name }}{% endblock %}
+{% block subject %}รายงานการมาเรียนของ{{ full_name }}{% endblock %}
+
+{% block content %}
+  {% set LABEL = {"present": "มา", "late": "สาย", "absent": "ขาด", "leave": "ลา"} %}
+  <p class="indent">
+    ด้วย{{ school.name }} ได้บันทึกการมาเรียนของนักเรียนเป็นรายคาบ จึงขอรายงานการมาเรียนของ{{ full_name }}
+    รหัสประจำตัว {{ student.code | thai_digits }} ชั้น {{ student.classroom.name | thai_digits }} เลขที่ {{ student.number | thai_digits }}
+    ระหว่างวันที่ {{ fromDate | thai_date_full | thai_digits }} ถึงวันที่ {{ toDate | thai_date_full | thai_digits }}
+    {% if records %}รายละเอียดดังนี้{% else %}ในช่วงเวลาดังกล่าวยังไม่มีการบันทึกการมาเรียน{% endif %}
+  </p>
+
+  {% if records %}
+    <table>
+      <thead>
+        <tr>
+          <th>ที่</th>
+          <th>วันที่</th>
+          <th>คาบที่</th>
+          <th>รหัสวิชา</th>
+          <th>การมาเรียน</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+          <tr>
+            <td>{{ loop.index | thai_digits }}</td>
+            <td>{{ record.date | thai_date | thai_digits }}</td>
+            {# homeroom is period 0 with subject code HOMEROOM #}
+            {% if record.period == 0 %}
+              <td>โฮมรูม</td>
+              <td>–</td>
+            {% else %}
+              <td>{{ record.period | thai_digits }}</td>
+              <td>{{ record.subjectCode | thai_digits }}</td>
+            {% endif %}
+            <td>{{ LABEL[record.status] }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% with codes = records | rejectattr("period", "equalto", 0) | map(attribute="subjectCode") | unique | sort %}
+      {% include "_subject-legend.html.j2" %}
+    {% endwith %}
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "official-letter.html.j2" %}
+
+{% block title %}รายงานการเช็คชื่อ {{ classroom.name }}{% endblock %}
+{% block subject %}รายงานการเช็คชื่อนักเรียนชั้น {{ classroom.name | thai_digits }} ประจำวันที่ {{ date | thai_date_full | thai_digits }}{% endblock %}
+
+{% block style %}
+  table {
+    font-size: 12pt;
+  }
+  th,
+  td {
+    padding: 2pt 3pt;
+  }
+{% endblock %}
+
+{% block content %}
+  {% set LABEL = {"present": "มา", "late": "สาย", "absent": "ขาด", "leave": "ลา"} %}
+  {# Homeroom is period 0 (subject code HOMEROOM): its own column before the periods, not one of them #}
+  {% set homeroom = sessions | selectattr("period", "equalto", 0) | first %}
+  {% set periods = sessions | rejectattr("period", "equalto", 0) | list %}
+  {% set columns = ([homeroom] if homeroom else []) + periods %}
+  {% set header_rows = 2 if periods else 1 %}
+
+  <p class="indent">
+    ขอรายงานการเช็คชื่อนักเรียนชั้น {{ classroom.name | thai_digits }} จำนวน {{ students | length | thai_digits }} คน
+    ประจำวันที่ {{ date | thai_date_full | thai_digits }}
+    {% if columns %}
+      ซึ่งมีการเช็คชื่อ{% if homeroom %}โฮมรูม{% endif %}{% if homeroom and periods %}และ {% endif %}{% if periods %}{{ periods | length | thai_digits }} คาบ{% endif %}
+      รายละเอียดดังนี้
+    {% else %}
+      ซึ่งวันดังกล่าวยังไม่มีการเช็คชื่อ
+    {% endif %}
+  </p>
+
+  {% if columns %}
+    {# Columns fit the longest name. 18cm is the width inside the margins: when that runs out the periods
+       narrow first (down to 0.85cm), then the first name stops at 2.5cm and long last names wrap. #}
+    {% set fixed_width = 1.3 + 2.1 + (1.4 if homeroom else 0) %}
+    {% set size = namespace(
+      first=(["ชื่อ"] + students | map(attribute="firstName") | list) | fit_width,
+      last=(["นามสกุล"] + students | map(attribute="lastName") | list) | fit_width,
+      period=1.1
+    ) %}
+    {% if periods %}
+      {% set size.period = [1.1, (18 - fixed_width - size.first - size.last) / (periods | length)] | min %}
+    {% endif %}
+    {% if size.period < 0.85 %}
+      {% set size.period = 0.85 %}
+      {% set size.first = [size.first, 2.5] | min %}
+      {% set size.last = 18 - fixed_width - size.first - 0.85 * (periods | length) %}
+    {% endif %}
+    {% set table_width = fixed_width + size.first + size.last + size.period * (periods | length) %}
+    <table class="fit" style="width: {{ '%.2f' | format(table_width) }}cm">
+      <colgroup>
+        <col class="col-number">
+        <col class="col-prefix">
+        <col style="width: {{ '%.2f' | format(size.first) }}cm">
+        <col style="width: {{ '%.2f' | format(size.last) }}cm">
+        {% if homeroom %}<col style="width: 1.4cm">{% endif %}
+        {% for session in periods %}<col style="width: {{ '%.2f' | format(size.period) }}cm">{% endfor %}
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="{{ header_rows }}">เลขที่</th>
+          <th rowspan="{{ header_rows }}">คำนำหน้า</th>
+          <th rowspan="{{ header_rows }}">ชื่อ</th>
+          <th rowspan="{{ header_rows }}">นามสกุล</th>
+          {% if homeroom %}<th rowspan="{{ header_rows }}">โฮมรูม</th>{% endif %}
+          {% if periods %}<th colspan="{{ periods | length }}">คาบที่</th>{% endif %}
+        </tr>
+        {% if periods %}
+          <tr>
+            {% for session in periods %}<th>{{ session.period | thai_digits }}</th>{% endfor %}
+          </tr>
+        {% endif %}
+      </thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td>{{ student.number | thai_digits }}</td>
+            <td class="text-left">{{ student.prefix }}</td>
+            <td class="text-left">{{ student.firstName }}</td>
+            <td class="text-left">{{ student.lastName }}</td>
+            {% for session in columns %}
+              {# a student added to the room after this period was checked has no status #}
+              {% set status = session.records.get(student.id) %}
+              <td>{{ LABEL[status] if status else "–" }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {# which subject each period was and who took the roll; a code missing from the subject list shows "–" #}
+    <div class="legend">
+      <p><b>หมายเหตุ</b></p>
+      <table>
+        {% if homeroom %}
+          <tr>
+            <td colspan="3">โฮมรูม</td>
+            <td>ครูประจำชั้น {{ homeroom.recordedBy or "–" }}</td>
+          </tr>
+        {% endif %}
+        {% for session in periods %}
+          <tr>
+            <td>คาบที่ {{ session.period | thai_digits }}</td>
+            <td>{{ session.subjectCode | thai_digits }}</td>
+            <td>{{ ((subjects | default({})).get(session.subjectCode) or "–") | thai_digits }}</td>
+            <td>ครูผู้สอน {{ session.recordedBy or "–" }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

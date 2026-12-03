@@ -1,0 +1,15 @@
+{# Subject names for the codes in the table. Needs `codes` (the codes used) and `subjects` ({ code: name }).
+   Teachers may type a code that is not in the subject list, so a missing name shows as "–". #}
+{% if codes %}
+  <div class="legend">
+    <p><b>รหัสวิชา</b></p>
+    <table>
+      {% for code in codes %}
+        <tr>
+          <td>{{ code | thai_digits }}</td>
+          <td>{{ ((subjects | default({})).get(code) or "–") | thai_digits }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+{% endif %}

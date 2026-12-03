@@ -22,6 +22,9 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .env.production.local
 .env.local
 
+# PDF sandbox: test renders and Python bytecode
+pdf/out/
+__pycache__/
 # caches
 .eslintcache
 .cache

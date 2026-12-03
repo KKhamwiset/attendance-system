@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{% block title %}{% endblock %}</title>
+    <style>
+      /* Thai official-letter layout (หนังสือภายนอก) on A4, with narrower margins than the rule (top 1.2, sides and
+         bottom 1.5 cm: 18cm of width inside) and a 14pt body instead of 16pt, both by request. Laksaman is TLWG's build of TH Sarabun PSK, so it sets like the official font. */
+      @page {
+        size: A4;
+        margin: 1.2cm 1.5cm 1.5cm 1.5cm;
+        @top-center {
+          content: "- " counter(page, thai) " -";
+          font-family: "Laksaman", sans-serif;
+          font-size: 14pt;
+        }
+      }
+      /* page numbers start on the second page */
+      @page :first {
+        @top-center {
+          content: none;
+        }
+      }
+
+      body {
+        font-family: "Laksaman", sans-serif;
+        font-size: 14pt;
+        line-height: 1.55;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      b,
+      .field-label {
+        font-weight: bold;
+      }
+
+      .emblem {
+        display: block;
+        height: 2.6cm;
+        width: auto;
+        margin: 0 auto 14pt;
+      }
+      .letterhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .owner {
+        width: 55%;
+        font-weight: bold;
+      }
+      .issued {
+        margin: 8pt 0 18pt 45%;
+      }
+      .field {
+        display: flex;
+        gap: 0.6em;
+        margin-bottom: 8pt;
+      }
+      .field-label {
+        flex: none;
+      }
+      .indent {
+        text-indent: 2.5cm;
+      }
+      .body {
+        margin-top: 16pt;
+      }
+      .body > * + * {
+        margin-top: 12pt;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5pt;
+        line-height: 1.35;
+      }
+      th,
+      td {
+        border: 0.5pt solid #000;
+        padding: 3pt 5pt;
+        text-align: center;
+        vertical-align: middle;
+      }
+      th {
+        font-weight: bold;
+      }
+      th small {
+        display: block;
+        font-size: 10pt;
+        font-weight: normal;
+      }
+      .text-left {
+        text-align: left;
+      }
+      /* prefix, first name and last name each get a column in the room tables */
+      .col-number {
+        width: 1.3cm;
+      }
+      .col-prefix {
+        width: 2.1cm;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr {
+        break-inside: avoid;
+      }
+
+      /* which subject each code in the table is */
+      /* a roster table only as wide as its columns (like Word's AutoFit), centred; the template sets the widths */
+      table.fit {
+        table-layout: fixed;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .legend {
+        break-inside: avoid;
+        font-size: 12.5pt;
+      }
+      .legend table {
+        width: auto;
+        margin-top: 2pt;
+      }
+      .legend td {
+        border: none;
+        padding: 0 14pt 0 0;
+        text-align: left;
+      }
+
+      {% block style %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    {% if school.logo %}<img class="emblem" src="{{ school.logo }}" alt="">{% endif %}
+
+    <div class="letterhead">
+      <p>ที่ ...........................</p>
+      <p class="owner">{{ school.name }}</p>
+    </div>
+    <p class="issued">{{ today | thai_date_full | thai_digits }}</p>
+
+    <div class="field">
+      <span class="field-label">เรื่อง</span>
+      <span>{% block subject %}{% endblock %}</span>
+    </div>
+
+    <div class="body">
+      {% block content %}{% endblock %}
+    </div>
+
+  </body>
+</html>

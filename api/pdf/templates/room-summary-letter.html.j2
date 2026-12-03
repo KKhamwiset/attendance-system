@@ -1,0 +1,97 @@
+{% extends "official-letter.html.j2" %}
+{# A whole room over a date range (e.g. 90 days): one row per student, counts per status.
+   The API sends the counts already added up, so the web page and this PDF show the same numbers. #}
+
+{% block title %}สรุปการมาเรียน {{ classroom.name }}{% endblock %}
+{% block subject %}รายงานสรุปการมาเรียนของนักเรียนชั้น {{ classroom.name | thai_digits }}{% endblock %}
+
+{% block style %}
+  /* same size and padding as the daily room report so the narrow columns don't wrap */
+  table {
+    font-size: 12pt;
+  }
+  th,
+  td {
+    padding: 2pt 3pt;
+  }
+  /* the room total only once, after the last student (a footer group would repeat on every page) */
+  tfoot {
+    display: table-row-group;
+  }
+  tfoot td {
+    font-weight: bold;
+  }
+{% endblock %}
+
+{% block content %}
+  {% set STATUSES = [("present", "มา"), ("late", "สาย"), ("absent", "ขาด"), ("leave", "ลา")] %}
+  {% set ns = namespace(total=0) %}
+  {% for student in students %}
+    {% for status, label in STATUSES %}
+      {% set ns.total = ns.total + student.counts[status] %}
+    {% endfor %}
+  {% endfor %}
+
+  <p class="indent">
+    ขอรายงานสรุปการมาเรียนของนักเรียนชั้น {{ classroom.name | thai_digits }} จำนวน {{ students | length | thai_digits }} คน
+    ระหว่างวันที่ {{ fromDate | thai_date_full | thai_digits }} ถึงวันที่ {{ toDate | thai_date_full | thai_digits }}
+    {% if ns.total %}นับเป็นรายคาบ รายละเอียดดังนี้{% else %}ซึ่งในช่วงเวลาดังกล่าวยังไม่มีการเช็คชื่อ{% endif %}
+  </p>
+
+  {% if ns.total %}
+    {# Columns fit the longest name; past the 18cm inside the margins the first name stops at 2.5cm and long last names wrap.
+       The count columns fit the room total, the biggest number (a Thai digit is 0.29cm wide in bold 12pt, 0.3cm is padding). #}
+    {% set count_width = [1.4, (ns.total | string | length) * 0.29 + 0.3] | max %}
+    {% set fixed_width = 1.3 + 2.1 + count_width * 5 %}
+    {% set size = namespace(
+      first=(["ชื่อ"] + students | map(attribute="firstName") | list) | fit_width,
+      last=(["นามสกุล"] + students | map(attribute="lastName") | list) | fit_width
+    ) %}
+    {% if fixed_width + size.first + size.last > 18 %}
+      {% set size.first = [size.first, 2.5] | min %}
+      {% set size.last = 18 - fixed_width - size.first %}
+    {% endif %}
+    <table class="fit" style="width: {{ '%.2f' | format(fixed_width + size.first + size.last) }}cm">
+      <colgroup>
+        <col class="col-number">
+        <col class="col-prefix">
+        <col style="width: {{ '%.2f' | format(size.first) }}cm">
+        <col style="width: {{ '%.2f' | format(size.last) }}cm">
+        {% for column in range(5) %}<col style="width: {{ '%.2f' | format(count_width) }}cm">{% endfor %}
+      </colgroup>
+      <thead>
+        <tr>
+          <th>เลขที่</th>
+          <th>คำนำหน้า</th>
+          <th>ชื่อ</th>
+          <th>นามสกุล</th>
+          {% for status, label in STATUSES %}<th>{{ label }}</th>{% endfor %}
+          <th>รวม</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td>{{ student.number | thai_digits }}</td>
+            <td class="text-left">{{ student.prefix }}</td>
+            <td class="text-left">{{ student.firstName }}</td>
+            <td class="text-left">{{ student.lastName }}</td>
+            {% for status, label in STATUSES %}
+              <td>{{ student.counts[status] | thai_digits }}</td>
+            {% endfor %}
+            <td>{{ student.counts.values() | sum | thai_digits }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">รวมทั้งห้อง</td>
+          {% for status, label in STATUSES %}
+            <td>{{ students | map(attribute="counts." ~ status) | sum | thai_digits }}</td>
+          {% endfor %}
+          <td>{{ ns.total | thai_digits }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  {% endif %}
+{% endblock %}

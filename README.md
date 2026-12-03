@@ -4,6 +4,7 @@
 |---|---|---|
 | `api/` | Bun + Elysia + Prisma 7 + PostgreSQL | 3000 (`/api/*`) |
 | `web/` | SvelteKit + Tailwind | 5173 (proxy `/api` → 3000) |
+| `api/pdf/` | Python + WeasyPrint + Jinja (รายงาน PDF) | - (รันใน Docker เท่านั้น) |
 
 ## ติดตั้งครั้งแรก
 
@@ -58,6 +59,46 @@ cd api; bun test
 
 หน้าเว็บส่ง header `Content-Security-Policy` (สคริปต์เฉพาะจากเว็บนี้ + สคริปต์ inline ของ build ที่ยืนยันด้วย hash ซึ่งคำนวณจาก `index.html` ตอน start)
 service `web` ผูกกับ GitHub branch `main` — push แล้ว deploy อัตโนมัติ
+
+## รายงาน PDF (กำลังทำ)
+
+`api/pdf/render.py` รับชื่อ template ทาง argv และข้อมูลรายงานเป็น JSON ทาง stdin แล้วเขียน PDF ออกทาง stdout — API จะเป็นคนเรียก (ยังไม่ได้ต่อ ดู "ยังไม่มี")
+
+```
+api/pdf/
+  render.py                           # JSON (stdin) → Jinja → HTML → WeasyPrint → PDF (stdout)
+  templates/
+    official-letter.html.j2           # แม่แบบหนังสือราชการ: ตรา, ที่/ส่วนราชการ, วันที่, เรื่อง (ไม่มีบรรทัดเรียน), เลขหน้า, CSS ตาราง
+    student-attendance-letter.html.j2 # หนังสือแจ้งการมาเรียนของนักเรียนรายคน ตามช่วงวันที่ (extends official-letter)
+    room-daily-letter.html.j2         # หนังสือรายงานการเช็คชื่อของห้อง วันเดียว (extends official-letter)
+    room-summary-letter.html.j2       # หนังสือสรุปการมาเรียนของห้องตามช่วงวันที่ (เช่น 90 วัน) แถวละนักเรียน (extends official-letter)
+    room-teaching-survey.html.j2      # แบบสำรวจการเรียนการสอน (ฟอร์มกระดาษของโรงเรียน) วันเดียวของห้อง: ตารางนักเรียน × ชั่วโมงที่ + แผงรายคาบ (รหัสวิชา, ผู้สอน, ช่องเรื่องที่สอน/ลายมือชื่อให้เขียนมือ) + หมายเหตุ/ลงชื่อครูประจำชั้น — ไม่ใช่หนังสือราชการ จึงไม่ extends official-letter
+    _subject-legend.html.j2           # ตารางรหัสวิชา → ชื่อวิชา ท้ายรายงานนักเรียน (include) · รายงานห้องใช้หมายเหตุรายคาบแทน
+  samples/                            # ข้อมูลตัวอย่างไว้ลอง render ตั้งชื่อตามรูปข้อมูล: student-range, room-day (ใช้กับทั้ง room-daily-letter และ room-teaching-survey), room-range
+```
+
+- ข้อมูลนักเรียน (`student-range.json`): `{ school: { name, logo }, subjects, fromDate, toDate, student, records }` (ไม่ใช้ชื่อ `from` เพราะเป็นคำสงวนของ Jinja)
+- ข้อมูลห้องวันเดียว (`room-day.json`): `{ school, subjects, date, classroom, students, sessions }` — `sessions[].records` เป็น `{ studentId: status }` คนที่ไม่มีสถานะแสดง `–`, `sessions[].recordedBy` = ครูผู้สอน (ขึ้นในหมายเหตุใต้ตารางคู่กับรหัสและชื่อวิชาของแต่ละคาบ) · โฮมรูม = คาบ `0` รหัสวิชา `HOMEROOM`: รายงานห้องแยกเป็นคอลัมน์ "โฮมรูม" หน้า "คาบที่" และหมายเหตุขึ้นครูประจำชั้น, รายงานนักเรียนแสดงคาบเป็น "โฮมรูม" ไม่มีรหัสวิชา
+- แบบสำรวจ (`room-teaching-survey`): ข้อมูลชุดเดียวกับรายงานห้อง ใช้ `students[].code` เป็นเลขประจำตัว, `classroom.homeroomTeachers` (รายชื่อ) ลงชื่อครูประจำชั้นในกล่องหมายเหตุขวาล่าง (มีช่องลงชื่ออย่างน้อย 2 ช่อง ขาดชื่อเว้นเป็นเส้นจุด), เพิ่ม `lunchAfterPeriod` ได้ (ค่าเริ่มต้น 4) · ไม่มีโฮมรูมเหมือนฟอร์มกระดาษ (คาบ `0` ในข้อมูลถูกข้าม) · แสดงชั่วโมงที่ ๑–๗ เสมอ (มากกว่านั้นถ้ามีคาบเกิน) · เครื่องหมาย `✓` มา (ฟอนต์ DejaVu Sans เพราะฟอนต์ไทยไม่มี ✓) `ส` สาย `ข` ขาด `ล` ลา, ช่องว่าง = คาบนั้นไม่ได้เช็คชื่อ, `–` = เช็คแล้วแต่นักเรียนคนนั้นไม่มีสถานะ
+- ข้อมูลสรุปห้อง (`room-range.json`): `{ school, fromDate, toDate, classroom, students: [{ number, prefix, firstName, lastName, counts: { present, late, absent, leave } }] }` — API นับมาให้แล้ว (template แค่บวกคอลัมน์ "รวม" กับแถว "รวมทั้งห้อง") · ทุกคนเป็น 0 = เขียนว่ายังไม่มีการเช็คชื่อ
+- `subjects` = `{ รหัสวิชา: ชื่อวิชา }` ใช้ทำตารางรหัสวิชาท้ายรายงาน (เฉพาะรหัสที่อยู่ในรายงาน) · รหัสที่ไม่มีชื่อ หรือไม่ส่ง `subjects` มาเลย แสดง `–`
+- `school.logo` เป็น `data:` URI หรือ `null` — WeasyPrint ถูกล็อกให้โหลดได้แค่ `data:` (ไม่ไปเปิด URL/ไฟล์บนเซิร์ฟเวอร์) และ Jinja เปิด `autoescape`
+- รูปแบบหนังสือราชการ (หนังสือภายนอก): A4 ขอบแคบกว่าระเบียบ (บน 1.2 / ขวา-ล่าง-ซ้าย 1.5 ซม. เหลือกว้าง 18 ซม.), ตัวอักษร 14pt (ตาราง 12–12.5pt), หัวข้อตัวหนา, เลขไทยทั้งฉบับ, เลขหน้า `- ๒ -` เริ่มหน้าสอง · ไม่มีส่วนลงนามท้ายหนังสือ · เลขที่หนังสือเว้นเป็นเส้นจุดให้เขียนมือ · วันที่ของหนังสือ = วันที่พิมพ์ (เวลาไทย) · ตารางรายห้องแยกคอลัมน์ คำนำหน้า / ชื่อ / นามสกุล กว้างพอดีชื่อที่ยาวที่สุดแล้วจัดกึ่งกลาง (แบบ AutoFit ของ Word) · เกิน 18 ซม. เมื่อไหร่ คาบหดก่อน (ต่ำสุด 0.85 ซม.) แล้วชื่อหยุดที่ 2.5 ซม. นามสกุลยาวเกินจึงขึ้นบรรทัดใหม่ ไม่ล้นกระดาษ
+- ตอนนี้ใช้ตราโรงเรียน (`school.logo`) ตรงตำแหน่งครุฑ — ถ้าจะใช้ครุฑต้องใส่ไฟล์ครุฑมาตรฐานของหน่วยงานเอง
+- filter ใน `render.py`: `thai_date` (`3 ธ.ค. 2569`), `thai_date_full` (`3 ธันวาคม 2569`), `thai_digits` (`2569` → `๒๕๖๙`), `thai_weekday` (`2026-12-03` → `พฤหัสบดี`), `fit_width(pt=12)` (ความกว้างคอลัมน์ ซม. ที่พอดีข้อความยาวสุด ประมาณจากจำนวนตัวอักษรที่ไม่ใช่สระบน/ล่าง × 0.27 ซม.)
+- ฟอนต์ Laksaman จาก `fonts-thai-tlwg` ใน Docker image (TLWG ทำมาจาก TH Sarabun PSK)
+
+WeasyPrint ต้องใช้ Pango ซึ่งไม่มีบน Windows — ลองใน Docker stage `pdf` (Python อยู่ที่ `/opt/pdf/bin/python`):
+
+```powershell
+docker build --target pdf -t attendance-pdf .
+```
+
+```powershell
+docker run --rm -v "${PWD}/api/pdf:/pdf" attendance-pdf sh -c "/opt/pdf/bin/python /pdf/render.py student-attendance-letter < /pdf/samples/student-range.json > /pdf/out/student-attendance-letter.pdf"
+```
+
+ใช้ `sh -c "..."` เพราะ PowerShell 5.1 ไม่รองรับ `<` และ `>` ของมันแปลงไบต์ PDF เป็นข้อความจนไฟล์เสีย · ไฟล์ทดลองอยู่ใน `api/pdf/out/` (ไม่ commit)
 
 ## สิทธิ์
 
@@ -119,3 +160,5 @@ API ตอบ error เป็น `{ message }` ภาษาไทยเสมอ
 - หน้าตารางเรียน/ตารางสอน (เอาออกจากเว็บไปก่อน — ข้อมูล `ScheduleSlot` และ `GET /api/schedule` ยังอยู่)
 - เช็คชื่อย้อนหลังจากหน้าเว็บ (API รองรับ `date` แล้ว แต่ UI ใช้วันนี้อย่างเดียว)
 - ตัวนับ IP ที่ใส่ผิดเก็บในหน่วยความจำ (รีเซ็ตเมื่อ restart, ใช้ได้กับ 1 instance)
+- รายงาน PDF: route ใน API ที่เรียก `render.py` และปุ่มดาวน์โหลดในหน้ารายงาน
+- API สรุปการมาเรียน (จำนวน มา/สาย/ขาด/ลา + %) ให้หน้าเว็บกับ PDF ใช้ตัวเลขชุดเดียวกัน — ตอนนี้หน้าเว็บนับเองใน `web/src/lib/utils/attendance.ts`
