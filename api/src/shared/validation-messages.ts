@@ -54,10 +54,12 @@ export function describeValidationError(error: ValidationError) {
 		return 'ข้อมูลที่ส่งมาไม่ถูกต้อง';
 	}
 	const label = describePath(failure.path);
-	if (label === 'ไฟล์') {
-		return 'ไฟล์ต้องเป็นรูปภาพขนาดไม่เกิน 2 MB';
-	}
 	const schema = failure.schema as SchemaHints;
+	if (label === 'ไฟล์') {
+		// the same field takes images (2m) and the timetable PDF (20m): name the limit of this route's schema
+		const maxSize = (failure.schema as { maxSize?: string }).maxSize?.replace(/m$/i, ' MB');
+		return maxSize ? `กรุณาเลือกไฟล์ ขนาดไม่เกิน ${maxSize}` : 'กรุณาเลือกไฟล์';
+	}
 	const value = failure.value;
 	if (value === undefined || value === null) {
 		return `กรุณากรอก${label}`;
