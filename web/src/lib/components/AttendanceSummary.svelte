@@ -13,7 +13,7 @@
 	import StatusDonut from "#lib/components/StatusDonut.svelte";
 	import PageSkeleton from "#lib/components/PageSkeleton.svelte";
 	import RoomAttendanceReport from "#lib/components/RoomAttendanceReport.svelte";
-	import { LoaderCircle } from "@lucide/svelte";
+	import { ChevronRight, LoaderCircle } from "@lucide/svelte";
 
 	const STATUS_ORDER: Status[] = ["present", "late", "absent", "leave"];
 	const RANGE_OPTIONS = [
@@ -498,7 +498,9 @@
 					<h3 class="mb-4 text-[17px] font-semibold">
 						{scope === "all" ? "แยกตามระดับชั้น" : "แยกตามห้อง"}
 						<span class="text-[14px] font-normal text-ink-faint">
-							· กดเพื่อดูละเอียด
+							· {scope === "all"
+								? "กดการ์ดเพื่อดูแต่ละห้องในระดับชั้นนั้น"
+								: "กดการ์ดเพื่อดูรายชื่อนักเรียนและตารางเรียนของห้อง"}
 						</span>
 					</h3>
 					<div
@@ -507,10 +509,11 @@
 						{#each breakdownRows as row (row.key)}
 							{@const isLowest =
 								lowestRate !== null && row.rate === lowestRate}
+							<!-- reads as a button even without hover (phones): a raised edge, and a footer that says where it goes -->
 							<button
-								class="flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2.5 hover:bg-page {isLowest
+								class="group flex flex-col items-center gap-2 rounded-xl border px-3 pt-3 pb-2 shadow-[0_2px_0_var(--color-line-strong)] transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_3px_0_var(--color-ink)] active:translate-y-0 active:shadow-none {isLowest
 									? 'border-absent/40 bg-absent-50/60'
-									: 'border-line'}"
+									: 'border-line bg-white'}"
 								onclick={() => (scope = row.scopeValue!)}
 								title="ดู{scope === 'all'
 									? 'ระดับ'
@@ -532,6 +535,15 @@
 										: 'text-ink-faint'}"
 								>
 									ขาด {row.counts.absent} ครั้ง
+								</span>
+								<span
+									class="flex w-full items-center justify-center gap-0.5 border-t border-line pt-2 text-[14px] font-medium text-ink"
+								>
+									{scope === "all" ? "ดูรายห้อง" : "ดูรายชื่อ"}
+									<ChevronRight
+										size={16}
+										class="transition-transform group-hover:translate-x-0.5"
+									/>
 								</span>
 							</button>
 						{/each}

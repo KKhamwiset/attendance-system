@@ -151,7 +151,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 		<div>
 			<h2 id="board-title" class="text-[20px] font-semibold">สถานะการเช็คชื่อรายห้อง</h2>
-			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค</p>
+			<p class="mt-0.5 text-[15px] text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · กดชื่อห้องเพื่อดูรายงานห้อง</p>
 		</div>
 		<div class="flex items-center gap-1">
 			<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
@@ -194,7 +194,12 @@
 							{#each classrooms as classroom (classroom.id)}
 								<tr class="border-t border-line">
 									<td class="px-4 py-2">
-										<a href="/report/room/{classroom.id}?date={boardDate}" class="font-display text-[17px] font-semibold text-ink hover:text-brand-700">{classroom.name}</a>
+										<a
+											href="/report/room/{classroom.id}?date={boardDate}"
+											class="group inline-flex items-center gap-0.5 font-display text-[17px] font-semibold text-ink underline decoration-mark-400 decoration-2 underline-offset-4 hover:decoration-ink"
+											title="ดูรายงานห้อง {classroom.name}"
+											>{classroom.name}<ChevronRight size={15} class="text-ink-faint transition-transform group-hover:translate-x-0.5" /></a
+										>
 									</td>
 									{#each buildPeriodCells(classroom.id) as cell (cell.startPeriod.number)}
 										{@const isHomeroomCell = isHomeroomPeriod(cell.startPeriod.number)}
