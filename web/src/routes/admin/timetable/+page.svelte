@@ -103,12 +103,13 @@
 
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
+		<!-- on a phone the 7 grades sit in a 4-column grid instead of a strip to scroll sideways -->
+		<div class="tab-strip max-sm:grid max-sm:w-full max-sm:grid-cols-4 max-sm:rounded-3xl" role="group" aria-label="ระดับชั้น">
 			{#each [0, ...GRADES] as grade}
 				{@const isSelected = gradeFilter === grade}
 				{@const roomCount = grade ? classroomStore.classrooms.filter((classroom) => classroom.grade === grade).length : classroomStore.classrooms.length}
-				<button aria-pressed={isSelected} onclick={() => (gradeFilter = grade)} class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}">
-					{grade ? `ม.${grade}` : 'ทั้งหมด'}<span class="count {isSelected ? 'count-active' : ''}">{roomCount}</span>
+				<button aria-pressed={isSelected} onclick={() => (gradeFilter = grade)} class="tab justify-center px-2.5 max-sm:px-1 lg:px-3 {isSelected ? 'tab-active' : ''}">
+					{grade ? `ม.${grade}` : 'ทั้งหมด'}<span class="count max-sm:hidden {isSelected ? 'count-active' : ''}">{roomCount}</span>
 				</button>
 			{/each}
 		</div>
@@ -120,7 +121,7 @@
 			ยังไม่มีห้องเรียน — เพิ่มห้องในหน้า<a href="/admin/rooms" class="text-brand-600 hover:underline">ห้องเรียน</a>ก่อน
 		</p>
 	{:else}
-		<ul class="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+		<ul class="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3">
 			{#each shownClassrooms as classroom (classroom.id)}
 				<li class="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
 					<div class="flex min-h-16 items-center justify-between gap-2 border-b border-line px-3.5 py-2.5">
@@ -143,7 +144,7 @@
 						{/if}
 					</div>
 					{#if classroom.timetableUpdatedAt}
-						<a href={imageUrl(classroom)} target="_blank" rel="noopener" class="block bg-page p-2" title="เปิดรูปเต็ม">
+						<a href={imageUrl(classroom)} target="_blank" rel="noopener" class="block bg-page p-1.5 sm:p-2" title="เปิดรูปเต็ม">
 							<img src={imageUrl(classroom)} alt="ตารางเรียนห้อง {classroom.name}" loading="lazy" class="aspect-[3/2] w-full rounded bg-white object-contain" />
 						</a>
 					{:else}

@@ -190,6 +190,10 @@
 		radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--color-ink) 22%, transparent), transparent) left / 12px 100% no-repeat scroll,
 		radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--color-ink) 22%, transparent), transparent) right / 12px 100% no-repeat scroll,
 		#fff;
+	/* older WebViews (LINE's in-app browser) ignore scrollbar-width and draw a bar inside the pill */
+	&::-webkit-scrollbar {
+		display: none;
+	}
 }
 @utility tab {
 	@apply inline-flex h-9 max-lg:h-11 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 text-body font-medium text-ink-soft transition-colors hover:text-ink;
