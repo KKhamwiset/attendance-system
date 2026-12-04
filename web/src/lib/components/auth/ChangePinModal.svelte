@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -49,7 +51,7 @@
 <Modal bind:open title="เปลี่ยน PIN">
 	<div class="grid gap-4">
 		<div>
-			<label class="label" for="current-pin">PIN เดิม</label>
+			<Label  for="current-pin">PIN เดิม</Label>
 			<Input
 				id="current-pin"
 				class="mono tracking-[0.3em]"
@@ -62,7 +64,7 @@
 			/>
 		</div>
 		<div>
-			<label class="label" for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
+			<Label  for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</Label>
 			<Input
 				id="new-pin"
 				class="mono tracking-[0.3em]"
@@ -75,7 +77,7 @@
 			/>
 		</div>
 		<div>
-			<label class="label" for="confirmed-pin">ยืนยัน PIN ใหม่</label>
+			<Label  for="confirmed-pin">ยืนยัน PIN ใหม่</Label>
 			<Input
 				id="confirmed-pin"
 				class="mono tracking-[0.3em]"
@@ -88,7 +90,7 @@
 			/>
 		</div>
 		<p class="text-small text-ink-faint">เครื่องอื่นที่เคยเข้าสู่ระบบไว้จะต้องใส่ PIN ใหม่ เครื่องนี้ใช้งานต่อได้เลย</p>
-		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
+		{#if errorMessage}<Alert>{errorMessage}</Alert>{/if}
 	</div>
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (open = false)}>ยกเลิก</Button>

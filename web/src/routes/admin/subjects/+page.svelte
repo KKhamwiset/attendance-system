@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -61,23 +64,23 @@
 			{#each GRADES as grade}
 				{@const isSelected = selectedGrade === grade}
 				<ToggleGroup.Item value={String(grade)}>
-					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{academicStore.getSubjectsForGrade(grade).length}</span>
+					ม.{grade}<Badge variant="count" class={isSelected ? 'count-active' : ''}>{academicStore.getSubjectsForGrade(grade).length}</Badge>
 				</ToggleGroup.Item>
 			{/each}
 		</ToggleGroup.Root>
 		<p class="px-1 text-small text-ink-faint">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
 	</div>
 	<div class="overflow-x-auto">
-		<table class="w-full">
-			<thead>
-				<tr><th class="th w-40">รหัสวิชา</th><th class="th">ชื่อวิชา</th><th class="th text-right">จัดการ</th></tr>
-			</thead>
-			<tbody class="divide-y divide-line">
+		<Table.Root class="w-full">
+			<Table.Header>
+				<Table.Row><Table.Head class="w-40">รหัสวิชา</Table.Head><Table.Head>ชื่อวิชา</Table.Head><Table.Head class="text-right">จัดการ</Table.Head></Table.Row>
+			</Table.Header>
+			<Table.Body class="divide-y divide-line">
 				{#each gradeSubjects as subject (subject.id)}
-					<tr class="hover:bg-page/70">
-						<td class="td mono font-medium text-ink">{subject.code}</td>
-						<td class="td text-ink-soft">{subject.name}</td>
-						<td class="td">
+					<Table.Row class="hover:bg-page/70">
+						<Table.Cell class="mono font-medium text-ink">{subject.code}</Table.Cell>
+						<Table.Cell class="text-ink-soft">{subject.name}</Table.Cell>
+						<Table.Cell>
 							<div class="flex justify-end gap-1.5">
 								<Button
 									variant="row"
@@ -91,20 +94,20 @@
 										isDeleteModalOpen = true;
 									}}><Trash2 size={15} /><span class="row-label">ลบ</span></Button>
 							</div>
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{:else}
-					<tr><td colspan="3" class="px-4 py-10 text-center text-body text-ink-faint">ยังไม่มีรายวิชาของ ม.{selectedGrade}</td></tr>
+					<Table.Row><Table.Cell variant="plain" colspan={3} class="px-4 py-10 text-center text-body text-ink-faint">ยังไม่มีรายวิชาของ ม.{selectedGrade}</Table.Cell></Table.Row>
 				{/each}
-			</tbody>
-		</table>
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>
 
 <Modal bind:open={isSubjectModalOpen} title={subjectForm.id ? 'แก้ไขรายวิชา' : `เพิ่มวิชาใน ม.${selectedGrade}`}>
 	<div class="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
 		<div>
-			<label class="label" for="subject-code">รหัสวิชา</label><Input
+			<Label  for="subject-code">รหัสวิชา</Label><Input
 				id="subject-code"
 				class="mono uppercase"
 				placeholder="เช่น ค21101"
@@ -113,7 +116,7 @@
 			/>
 		</div>
 		<div>
-			<label class="label" for="subject-name">ชื่อวิชา</label><Input
+			<Label  for="subject-name">ชื่อวิชา</Label><Input
 				id="subject-name"
 				placeholder="เช่น คณิตศาสตร์พื้นฐาน 1"
 				bind:value={subjectForm.name}

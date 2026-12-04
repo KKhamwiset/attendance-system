@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -147,19 +149,18 @@
 			</div>
 		</div>
 		<div class="overflow-x-auto">
-			<table class="w-full">
-				<thead>
-					<tr>
-						<th class="th w-1 whitespace-nowrap max-sm:hidden">เลขที่</th><th class="th max-sm:hidden">รหัส</th><th class="th">ชื่อ - สกุล</th
-						><th class="th text-right">จัดการ</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line">
+			<Table.Root class="w-full">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head class="w-1 whitespace-nowrap max-sm:hidden">เลขที่</Table.Head><Table.Head class="max-sm:hidden">รหัส</Table.Head><Table.Head>ชื่อ - สกุล</Table.Head><Table.Head class="text-right">จัดการ</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body class="divide-y divide-line">
 					{#each filteredRoster as student (student.id)}
-						<tr class="group hover:bg-page/70">
-							<td class="td mono text-ink-faint max-sm:hidden">{student.number}</td>
-							<td class="td mono text-ink-faint max-sm:hidden">{student.code}</td>
-							<td class="td">
+						<Table.Row class="group hover:bg-page/70">
+							<Table.Cell class="mono text-ink-faint max-sm:hidden">{student.number}</Table.Cell>
+							<Table.Cell class="mono text-ink-faint max-sm:hidden">{student.code}</Table.Cell>
+							<Table.Cell>
 								<div class="flex items-center gap-3">
 									<UserAvatar src={avatarStore.getUrl('STUDENT', student.id, student.hasAvatar)} name={student.firstName} size="sm" />
 									<span class="min-w-0">
@@ -168,8 +169,8 @@
 										<span class="mono block text-caption text-ink-faint sm:hidden">เลขที่ {student.number} · {student.code}</span>
 									</span>
 								</div>
-							</td>
-							<td class="td">
+							</Table.Cell>
+							<Table.Cell>
 								<div class="flex justify-end gap-1.5">
 									<Button
 										variant="row"
@@ -189,13 +190,13 @@
 										<Trash2 size={15} /><span class="row-label">ลบ</span>
 									</Button>
 								</div>
-							</td>
-						</tr>
+							</Table.Cell>
+						</Table.Row>
 					{:else}
-						<tr><td colspan="4" class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบนักเรียน</td></tr>
+						<Table.Row><Table.Cell variant="plain" colspan={4} class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบนักเรียน</Table.Cell></Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 	</div>
 
@@ -240,13 +241,13 @@
 		{/if}
 		<div class="grid grid-cols-6 gap-4">
 			<div class="col-span-3">
-				<label class="label" for="student-code">รหัสนักเรียน</label><Input id="student-code" bind:value={studentForm.code} placeholder="66xxx" />
+				<Label  for="student-code">รหัสนักเรียน</Label><Input id="student-code" bind:value={studentForm.code} placeholder="66xxx" />
 			</div>
 			<div class="col-span-3">
-				<label class="label" for="student-number">เลขที่</label><Input id="student-number" type="number" bind:value={studentForm.number} />
+				<Label  for="student-number">เลขที่</Label><Input id="student-number" type="number" bind:value={studentForm.number} />
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="student-prefix">คำนำหน้า</label>
+				<Label  for="student-prefix">คำนำหน้า</Label>
 				<Select.Root type="single" bind:value={studentForm.prefix}>
 					<Select.Trigger id="student-prefix">{studentForm.prefix}</Select.Trigger>
 					<Select.Content>
@@ -255,10 +256,10 @@
 				</Select.Root>
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="student-first-name">ชื่อ</label><Input id="student-first-name" bind:value={studentForm.firstName} />
+				<Label  for="student-first-name">ชื่อ</Label><Input id="student-first-name" bind:value={studentForm.firstName} />
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="student-last-name">นามสกุล</label><Input id="student-last-name" bind:value={studentForm.lastName} />
+				<Label  for="student-last-name">นามสกุล</Label><Input id="student-last-name" bind:value={studentForm.lastName} />
 			</div>
 		</div>
 		{#snippet footer()}
@@ -284,9 +285,9 @@
 
 	<Modal bind:open={isClassroomModalOpen} title="แก้ไขข้อมูลห้องเรียน">
 		<div class="grid grid-cols-2 gap-4">
-			<div><label class="label" for="classroom-name">ชื่อห้อง</label><Input id="classroom-name" bind:value={classroomForm.name} /></div>
+			<div><Label  for="classroom-name">ชื่อห้อง</Label><Input id="classroom-name" bind:value={classroomForm.name} /></div>
 			<div>
-				<label class="label" for="classroom-grade">ระดับชั้น</label>
+				<Label  for="classroom-grade">ระดับชั้น</Label>
 				<Select.Root type="single" value={String(classroomForm.grade)} onValueChange={(grade) => (classroomForm.grade = Number(grade))}>
 					<Select.Trigger id="classroom-grade">มัธยมศึกษาปีที่ {classroomForm.grade}</Select.Trigger>
 					<Select.Content>
@@ -295,7 +296,7 @@
 				</Select.Root>
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="classroom-room">สถานที่ / ห้อง</label><Input id="classroom-room" bind:value={classroomForm.room} />
+				<Label  for="classroom-room">สถานที่ / ห้อง</Label><Input id="classroom-room" bind:value={classroomForm.room} />
 			</div>
 		</div>
 		{#snippet footer()}

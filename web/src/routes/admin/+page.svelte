@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -97,7 +98,7 @@
 							<span class="ml-1 text-small text-ink-faint">({teachersNeedingPin.slice(0, 3).map((t) => t.name).join(', ')}{teachersNeedingPin.length > 3 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip-danger"><CircleAlert size={13} class="shrink-0 text-absent" />{teachersNeedingPin.length} คน</span>
+							<Badge variant="destructive"><CircleAlert size={13} class="shrink-0 text-absent" />{teachersNeedingPin.length} คน</Badge>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -111,7 +112,7 @@
 							<span class="ml-1 text-small text-ink-faint">({roomsWithoutHomeroom.slice(0, 4).map((r) => r.name).join(', ')}{roomsWithoutHomeroom.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{roomsWithoutHomeroom.length} ห้อง</span>
+							<Badge><CircleAlert size={13} class="shrink-0 text-late" />{roomsWithoutHomeroom.length} ห้อง</Badge>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -125,7 +126,7 @@
 							<span class="ml-1 text-small text-ink-faint">({emptyRooms.slice(0, 4).map((r) => r.name).join(', ')}{emptyRooms.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
-							<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{emptyRooms.length} ห้อง</span>
+							<Badge><CircleAlert size={13} class="shrink-0 text-late" />{emptyRooms.length} ห้อง</Badge>
 							<ChevronRight size={17} class="text-ink-faint" />
 						</span>
 					</a>
@@ -200,9 +201,9 @@
 									<Camera size={13} class="shrink-0 text-brand-700" />รูปแนบ
 								</Button>
 							{/if}
-							<span class="chip tabular-nums"><Check size={13} class="shrink-0 text-present" />มา {item.presentOrLate}/{item.total}</span>
+							<Badge class="tabular-nums"><Check size={13} class="shrink-0 text-present" />มา {item.presentOrLate}/{item.total}</Badge>
 							{#if item.absentCount > 0}
-								<span class="chip-danger tabular-nums"><CircleAlert size={13} class="shrink-0 text-absent" />ขาด {item.absentCount}</span>
+								<Badge variant="destructive" class="tabular-nums"><CircleAlert size={13} class="shrink-0 text-absent" />ขาด {item.absentCount}</Badge>
 							{/if}
 							<ChevronRight size={16} class="text-ink-faint" />
 						</div>

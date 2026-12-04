@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -202,13 +205,12 @@
 					</p>
 				</div>
 				{#if savedSession && !hasUnsavedChanges}
-					<span class="chip text-ink-soft"
-						><CircleCheck size={13} class="shrink-0 text-present" />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</span
-					>
+					<Badge class="text-ink-soft"
+						><CircleCheck size={13} class="shrink-0 text-present" />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</Badge>
 				{:else if hasUnsavedChanges}
-					<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />มีการแก้ไขที่ยังไม่บันทึก</span>
+					<Badge><CircleAlert size={13} class="shrink-0 text-late" />มีการแก้ไขที่ยังไม่บันทึก</Badge>
 				{:else}
-					<span class="chip text-ink-faint"><Clock size={13} class="shrink-0 text-ink-faint" />ยังไม่เช็คคาบนี้</span>
+					<Badge class="text-ink-faint"><Clock size={13} class="shrink-0 text-ink-faint" />ยังไม่เช็คคาบนี้</Badge>
 				{/if}
 			</div>
 
@@ -263,9 +265,9 @@
 								<span>เช็คควบคาบถัดไปด้วย (คาบ {selectedPeriodNumber}–{nextPeriod.number})</span>
 							</label>
 							{#if isDoublePeriod && nextSavedSession}
-								<span class="chip text-ink-soft">
+								<Badge class="text-ink-soft">
 									<CircleAlert size={13} class="shrink-0 text-late" />คาบ {nextPeriod.number} เช็คไว้แล้ว ({nextSavedSession.subjectCode}) · จะบันทึกทับ
-								</span>
+								</Badge>
 							{/if}
 						</div>
 					{/if}
@@ -276,7 +278,7 @@
 					</div>
 				{:else}
 					<div>
-						<label class="label" for="subject-code">รหัสวิชา</label>
+						<Label  for="subject-code">รหัสวิชา</Label>
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 							<Input
 								id="subject-code"
@@ -366,22 +368,21 @@
 
 		<!-- Roster (sm+ table) -->
 		<div class="hidden overflow-x-auto sm:block">
-			<table class="w-full">
-				<thead>
-					<tr>
-						<th class="th w-1 pl-5 whitespace-nowrap">เลขที่</th><th class="th hidden w-24 md:table-cell">รหัส</th><th class="th">ชื่อ - สกุล</th><th
-							class="th pr-5 text-right">สถานะ</th
-						>
-					</tr>
-				</thead>
-				<tbody>
+			<Table.Root class="w-full">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head class="w-1 pl-5 whitespace-nowrap">เลขที่</Table.Head><Table.Head class="hidden w-24 md:table-cell">รหัส</Table.Head><Table.Head>ชื่อ - สกุล</Table.Head><Table.Head
+							class="pr-5 text-right">สถานะ</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each roster as student (student.id)}
 						{@const studentStatus = statusByStudentId[student.id]}
-						<tr class="border-b border-line transition-colors last:border-b-0 {ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-page/70'}">
-							<td class="td mono pl-5 text-ink-faint">{student.number}</td>
-							<td class="td mono hidden text-ink-faint md:table-cell">{student.code}</td>
-							<td class="td px-4 font-medium text-ink">{getFullName(student)}</td>
-							<td class="td pr-5 pl-0">
+						<Table.Row class={`border-b border-line transition-colors last:border-b-0 ${ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-page/70'}`}>
+							<Table.Cell class="mono pl-5 text-ink-faint">{student.number}</Table.Cell>
+							<Table.Cell class="mono hidden text-ink-faint md:table-cell">{student.code}</Table.Cell>
+							<Table.Cell class="px-4 font-medium text-ink">{getFullName(student)}</Table.Cell>
+							<Table.Cell class="pr-5 pl-0">
 								<div
 									class="ml-auto flex w-fit overflow-hidden rounded-lg border border-line-strong bg-white"
 									role="radiogroup"
@@ -399,13 +400,13 @@
 										>
 									{/each}
 								</div>
-							</td>
-						</tr>
+							</Table.Cell>
+						</Table.Row>
 					{:else}
-						<tr><td colspan="4" class="px-5 py-10 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+						<Table.Row><Table.Cell variant="plain" colspan={4} class="px-5 py-10 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</Table.Cell></Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 
 		<div class="sticky bottom-0 flex flex-col gap-2.5 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5">

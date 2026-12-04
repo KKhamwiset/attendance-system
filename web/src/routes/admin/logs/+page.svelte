@@ -1,4 +1,8 @@
 <script lang="ts">
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import type { AuditLogEntry, Status } from '#lib/types.js';
@@ -94,7 +98,7 @@
 
 <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
 	<div>
-		<label class="label" for="log-category">ประเภท</label>
+		<Label  for="log-category">ประเภท</Label>
 		<Select.Root type="single" value={category || 'all'} onValueChange={(next) => (category = next === 'all' ? '' : next)}>
 			<Select.Trigger id="log-category">{CATEGORIES.find((option) => option.value === category)?.label}</Select.Trigger>
 			<Select.Content>
@@ -103,7 +107,7 @@
 		</Select.Root>
 	</div>
 	<div>
-		<label class="label" for="log-classroom">ห้องเรียน</label>
+		<Label  for="log-classroom">ห้องเรียน</Label>
 		<Select.Root type="single" value={classroomId || 'all'} onValueChange={(next) => (classroomId = next === 'all' ? '' : next)}>
 			<Select.Trigger id="log-classroom">{sortedClassrooms.find((classroom) => classroom.id === classroomId)?.name ?? 'ทุกห้อง'}</Select.Trigger>
 			<Select.Content>
@@ -118,7 +122,7 @@
 	{#if isLoading}
 		<div class="flex items-center justify-center gap-2 px-4 py-14 text-ink-faint"><LoaderCircle size={18} class="animate-spin" />กำลังโหลด…</div>
 	{:else if errorMessage}
-		<p class="m-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
+		<Alert class="m-4">{errorMessage}</Alert>
 	{:else}
 		<ul>
 			{#each entries as entry (entry.id)}
@@ -130,36 +134,38 @@
 						<span class="text-small font-medium text-ink">
 							{entry.actorRole === 'ADMIN' ? entry.actorName : `ครู${entry.actorName}`}
 						</span>
-						{#if entry.actorRole === 'ADMIN'}<span class="chip"><ShieldCheck size={13} class="shrink-0 text-mark-700" />ผู้ดูแล</span>{/if}
+						{#if entry.actorRole === 'ADMIN'}<Badge><ShieldCheck size={13} class="shrink-0 text-mark-700" />ผู้ดูแล</Badge>{/if}
 					</div>
 					<p class="mt-1 text-body break-words text-ink-soft">{entry.summary}</p>
 
 					{#if studentLines.length || changeLines.length}
-						<details class="group mt-2">
-							<summary class="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-small font-medium text-ink-soft hover:text-ink">
-								<ChevronDown size={15} class="transition-transform group-open:rotate-180" />
+						<Collapsible.Root class="group mt-2">
+							<Collapsible.Trigger class="inline-flex min-h-10 cursor-pointer items-center gap-1 text-small font-medium text-ink-soft hover:text-ink">
+								<ChevronDown size={15} class="transition-transform group-data-[state=open]:rotate-180" />
 								{#if entry.action === 'attendance.create'}นักเรียนที่ไม่ได้ "มา" ({studentLines.length} คน)
 								{:else if studentLines.length}ดูรายคน ({studentLines.length} คน)
 								{:else}ดูรายละเอียด{/if}
-							</summary>
-							<ul class="mt-2 space-y-1 rounded-lg bg-page/70 px-3 py-2 text-small">
-								{#each studentLines as line}
-									<li class="flex flex-wrap items-center gap-x-2">
-										<span class="text-ink">{line.name}</span>
-										{#if line.from}
-											<span class="inline-flex items-center gap-1 text-ink-faint"
-												><span class="size-2 rounded-full {STATUS[line.from].dotClass}"></span>{STATUS[line.from].label}</span
+							</Collapsible.Trigger>
+							<Collapsible.Content>
+								<ul class="mt-2 space-y-1 rounded-lg bg-page/70 px-3 py-2 text-small">
+									{#each studentLines as line}
+										<li class="flex flex-wrap items-center gap-x-2">
+											<span class="text-ink">{line.name}</span>
+											{#if line.from}
+												<span class="inline-flex items-center gap-1 text-ink-faint"
+													><span class="size-2 rounded-full {STATUS[line.from].dotClass}"></span>{STATUS[line.from].label}</span
+												>
+												<span class="text-ink-faint" aria-label="เปลี่ยนเป็น">→</span>
+											{/if}
+											<span class="inline-flex items-center gap-1 font-medium text-ink"
+												><span class="size-2 rounded-full {STATUS[line.to].dotClass}"></span>{STATUS[line.to].label}</span
 											>
-											<span class="text-ink-faint" aria-label="เปลี่ยนเป็น">→</span>
-										{/if}
-										<span class="inline-flex items-center gap-1 font-medium text-ink"
-											><span class="size-2 rounded-full {STATUS[line.to].dotClass}"></span>{STATUS[line.to].label}</span
-										>
-									</li>
-								{/each}
-								{#each changeLines as line}<li class="text-ink-soft">{line}</li>{/each}
-							</ul>
-						</details>
+										</li>
+									{/each}
+									{#each changeLines as line}<li class="text-ink-soft">{line}</li>{/each}
+								</ul>
+							</Collapsible.Content>
+						</Collapsible.Root>
 					{/if}
 				</li>
 			{:else}

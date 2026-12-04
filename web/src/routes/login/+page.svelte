@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
@@ -132,7 +134,7 @@
 
 				{#if selectedTeacher}
 					<div>
-						<label class="label" for="pin">PIN</label>
+						<Label  for="pin">PIN</Label>
 						<Input
 							id="pin"
 							bind:ref={pinInput}
@@ -148,7 +150,7 @@
 					</div>
 				{/if}
 
-				{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
+				{#if errorMessage}<Alert>{errorMessage}</Alert>{/if}
 
 				{#if selectedTeacher}
 					<Button type="submit" class="w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}

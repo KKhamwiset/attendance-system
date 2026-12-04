@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -123,26 +126,26 @@
 				{#if authStore.role === 'teacher'}
 					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
 					<div class="mt-5">
-						<label class="label" for="profile-name-locked">ชื่อ - สกุล</label>
+						<Label  for="profile-name-locked">ชื่อ - สกุล</Label>
 						<Input id="profile-name-locked" class="bg-page text-ink-soft" type="text" value={activeName} disabled />
 						<p class="mt-2 text-small text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
 					</div>
 				{:else}
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
 					<div>
-						<label class="label" for="profile-name">ชื่อ - สกุล</label>
+						<Label  for="profile-name">ชื่อ - สกุล</Label>
 						<Input id="profile-name" type="text" maxlength={100} required bind:value={displayName} />
 					</div>
 
 					{#if authStore.role === 'admin' && authStore.user.email}
 						<div>
-							<label class="label" for="profile-email">อีเมลสำหรับเข้าสู่ระบบ</label>
+							<Label  for="profile-email">อีเมลสำหรับเข้าสู่ระบบ</Label>
 							<Input id="profile-email" class="bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
 						</div>
 					{/if}
 
 					{#if nameError}
-						<p class="rounded-lg bg-absent-50 px-3 py-2 text-small text-absent-ink" role="alert">{nameError}</p>
+						<Alert class="text-small">{nameError}</Alert>
 					{/if}
 
 					<div class="flex items-center gap-3">
@@ -232,7 +235,7 @@
 					<UserAvatar src={authStore.currentAvatarUrl} name={activeName} size="lg" />
 					<div class="min-w-0">
 						<p class="truncate font-display text-title font-semibold text-ink">{activeName}</p>
-						<span class="chip mt-1"><ShieldCheck size={13} class="shrink-0 text-mark-700" />{activeRoleLabel}</span>
+						<Badge class="mt-1"><ShieldCheck size={13} class="shrink-0 text-mark-700" />{activeRoleLabel}</Badge>
 					</div>
 				</div>
 
@@ -241,7 +244,7 @@
 						<p class="field-label mb-2">ครูประจำชั้น</p>
 						<div class="flex flex-wrap gap-1.5">
 							{#each activeHomerooms as classroom (classroom.id)}
-								<span class="chip">{classroom.name}</span>
+								<Badge>{classroom.name}</Badge>
 							{/each}
 						</div>
 					</div>

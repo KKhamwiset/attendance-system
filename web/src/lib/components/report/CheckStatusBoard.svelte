@@ -1,5 +1,8 @@
 <script lang="ts">
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { PublicOverview } from '#lib/types.js';
@@ -211,40 +214,40 @@
 	</div>
 
 	{#if loadError}
-		<p class="m-5 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{loadError}</p>
+		<Alert class="m-5">{loadError}</Alert>
 	{:else}
 		<div class="relative overflow-x-auto">
-			<table class="w-full min-w-[700px] border-collapse">
-				<thead>
-					<tr>
-						<th class="th w-36">ห้อง</th>
+			<Table.Root class="w-full min-w-[700px] border-collapse">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head class="w-36">ห้อง</Table.Head>
 						{#each sortedPeriods as period (period.number)}
-							<th class="th px-1 text-center {period.number === currentPeriodNumber ? 'text-mark-700' : ''}">
+							<Table.Head class={`px-1 text-center ${period.number === currentPeriodNumber ? 'text-mark-700' : ''}`}>
 								<span class="block whitespace-nowrap">{formatPeriodLabel(period.number)}</span>
 								<span class="mono block text-micro font-normal text-ink-faint">{period.start}</span>
-							</th>
+							</Table.Head>
 						{/each}
-						<th class="th w-28 text-right">ค้างเช็ค</th>
-						<th class="th w-24 text-right">ขาด (ครั้ง)</th>
-					</tr>
-				</thead>
-				<tbody>
+						<Table.Head class="w-28 text-right">ค้างเช็ค</Table.Head>
+						<Table.Head class="w-24 text-right">ขาด (ครั้ง)</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each GRADES as grade}
 						{@const classrooms = getClassroomsInGrade(grade)}
 						{#if classrooms.length}
 							{#if scope === 'all'}
-								<tr><td colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-small font-semibold text-ink-soft">ม.{grade}</td></tr>
+								<Table.Row><Table.Cell variant="plain" colspan={sortedPeriods.length + 3} class="bg-page/70 px-4 py-1.5 text-small font-semibold text-ink-soft">ม.{grade}</Table.Cell></Table.Row>
 							{/if}
 							{#each classrooms as classroom (classroom.id)}
-								<tr class="border-t border-line">
-									<td class="px-4 py-2">
+								<Table.Row class="border-t border-line">
+									<Table.Cell variant="plain" class="px-4 py-2">
 										<a
 											href="/report/room/{classroom.id}?date={boardDate}"
 											class="group inline-flex min-h-10 items-center gap-0.5 font-display text-lead font-semibold text-ink underline decoration-mark-400 decoration-2 underline-offset-4 hover:decoration-ink"
 											title="ดูรายงานห้อง {classroom.name}"
 											>{classroom.name}<ChevronRight size={15} class="text-ink-faint transition-transform group-hover:translate-x-0.5" /></a
 										>
-									</td>
+									</Table.Cell>
 									{#each buildPeriodCells(classroom.id) as cell (cell.startPeriod.number)}
 										{@const isHomeroomCell = isHomeroomPeriod(cell.startPeriod.number)}
 										{@const periodRangeLabel =
@@ -252,7 +255,7 @@
 												? `คาบ ${cell.startPeriod.number}–${cell.endPeriod.number} (${cell.startPeriod.start}–${cell.endPeriod.end})`
 												: formatPeriodLabel(cell.startPeriod.number)}
 										{@const sessionDisplay = cell.session ? formatSessionSubject(cell.startPeriod.number, cell.session.subjectCode) : ''}
-										<td colspan={cell.span} class="px-1.5 py-2 text-center">
+										<Table.Cell variant="plain" colspan={cell.span} class="px-1.5 py-2 text-center">
 											<HoverCard
 												class="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-caption font-medium transition-shadow hover:ring-2 hover:ring-ink/40
 												{cell.session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : cell.isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
@@ -283,24 +286,24 @@
 													isOverdue={cell.isOverdue}
 												/>
 											</HoverCard>
-										</td>
+										</Table.Cell>
 									{/each}
-									<td class="px-4 py-2 text-right">
+									<Table.Cell variant="plain" class="px-4 py-2 text-right">
 										{#if getOverdueCount(classroom.id)}
-											<span class="chip"><CircleAlert size={13} class="shrink-0 text-late" />{getOverdueCount(classroom.id)} คาบ</span>
+											<Badge><CircleAlert size={13} class="shrink-0 text-late" />{getOverdueCount(classroom.id)} คาบ</Badge>
 										{:else}<span class="text-ink-faint">–</span>{/if}
-									</td>
-									<td class="px-4 py-2 text-right">
+									</Table.Cell>
+									<Table.Cell variant="plain" class="px-4 py-2 text-right">
 										{#if absentByRoom.get(classroom.id)}
 											<span class="figure text-lead text-absent-ink">{absentByRoom.get(classroom.id)}</span>
 										{:else}<span class="text-ink-faint">–</span>{/if}
-									</td>
-								</tr>
+									</Table.Cell>
+								</Table.Row>
 							{/each}
 						{/if}
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 	{/if}
 </section>

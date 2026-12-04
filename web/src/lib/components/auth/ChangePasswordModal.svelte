@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -43,19 +45,19 @@
 <Modal bind:open title="เปลี่ยนรหัสผ่านผู้ดูแลระบบ">
 	<div class="grid gap-4">
 		<div>
-			<label class="label" for="current-password">รหัสผ่านเดิม</label>
+			<Label  for="current-password">รหัสผ่านเดิม</Label>
 			<Input id="current-password" type="password" autocomplete="current-password" bind:value={currentPassword} />
 		</div>
 		<div>
-			<label class="label" for="new-password">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
+			<Label  for="new-password">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</Label>
 			<Input id="new-password" type="password" autocomplete="new-password" bind:value={newPassword} />
 		</div>
 		<div>
-			<label class="label" for="confirmed-password">ยืนยันรหัสผ่านใหม่</label>
+			<Label  for="confirmed-password">ยืนยันรหัสผ่านใหม่</Label>
 			<Input id="confirmed-password" type="password" autocomplete="new-password" bind:value={confirmedPassword} />
 		</div>
 		<p class="text-small text-ink-faint">อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้จะถูกออกจากระบบ เครื่องนี้ใช้งานต่อได้</p>
-		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
+		{#if errorMessage}<Alert>{errorMessage}</Alert>{/if}
 	</div>
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (open = false)}>ยกเลิก</Button>

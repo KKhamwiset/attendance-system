@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Classroom } from '#lib/types.js';
@@ -117,7 +118,7 @@
 				{@const isSelected = gradeFilter === grade}
 				{@const roomCount = grade ? classroomStore.classrooms.filter((classroom) => classroom.grade === grade).length : classroomStore.classrooms.length}
 				<ToggleGroup.Item value={String(grade)} class="justify-center px-2.5 max-sm:px-1 lg:px-3">
-					{grade ? `ม.${grade}` : 'ทั้งหมด'}<span class="count max-sm:hidden {isSelected ? 'count-active' : ''}">{roomCount}</span>
+					{grade ? `ม.${grade}` : 'ทั้งหมด'}<Badge variant="count" class={`max-sm:hidden ${isSelected ? 'count-active' : ''}`}>{roomCount}</Badge>
 				</ToggleGroup.Item>
 			{/each}
 		</ToggleGroup.Root>

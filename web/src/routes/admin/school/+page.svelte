@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
@@ -106,7 +108,7 @@
 
 			<form class="mt-5 space-y-4" onsubmit={saveSchoolName}>
 				<div>
-					<label class="label" for="school-name">ชื่อโรงเรียน</label>
+					<Label  for="school-name">ชื่อโรงเรียน</Label>
 					<Input
 						id="school-name"
 						type="text"
@@ -117,7 +119,7 @@
 					/>
 				</div>
 				{#if nameError}
-					<p class="rounded-lg bg-absent-50 px-3 py-2 text-small text-absent-ink" role="alert">{nameError}</p>
+					<Alert class="text-small">{nameError}</Alert>
 				{/if}
 				<div class="flex items-center gap-3">
 					<Button type="submit" disabled={isSavingName || !isNameChanged || !schoolName.trim()}>

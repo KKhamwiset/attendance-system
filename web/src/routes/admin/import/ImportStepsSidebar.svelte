@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Download, FileSpreadsheet } from '@lucide/svelte';
@@ -93,9 +94,9 @@
 			/>
 		</label>
 		{#if importKind === 'subjects'}
-			<label class="label mt-4" for="fallback-grade">
+			<Label class="mt-4" for="fallback-grade">
 				ระดับชั้น (ใช้เมื่อไฟล์ไม่มีคอลัมน์ระดับชั้น)
-			</label>
+			</Label>
 			<Select.Root type="single" value={String(fallbackGrade)} onValueChange={(grade) => (fallbackGrade = Number(grade))}>
 				<Select.Trigger id="fallback-grade">ม.{fallbackGrade}</Select.Trigger>
 				<Select.Content>

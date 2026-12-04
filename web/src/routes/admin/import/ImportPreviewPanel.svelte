@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { ArrowRightLeft, Check, CircleAlert, LoaderCircle, Plus, Upload } from '@lucide/svelte';
@@ -108,22 +110,22 @@
 		<h2 class="text-lead font-semibold">3. ตรวจสอบแล้วนำเข้า</h2>
 		{#if previewRows.length}
 			<div class="flex flex-wrap items-center gap-1.5 text-small">
-				<span class="chip {STATUS_CHIP_CLASS.new}"><Plus size={13} class="shrink-0 text-present" />ใหม่ {statusCounts.new}</span>
-				<span class="chip {STATUS_CHIP_CLASS.update}"><Check size={13} class="shrink-0 text-ink-faint" />อัปเดต {statusCounts.update}</span>
+				<Badge class={STATUS_CHIP_CLASS.new}><Plus size={13} class="shrink-0 text-present" />ใหม่ {statusCounts.new}</Badge>
+				<Badge class={STATUS_CHIP_CLASS.update}><Check size={13} class="shrink-0 text-ink-faint" />อัปเดต {statusCounts.update}</Badge>
 				{#if statusCounts.move}
-					<span class="chip {STATUS_CHIP_CLASS.move}"><ArrowRightLeft size={13} class="shrink-0 text-late" />ย้ายห้อง {statusCounts.move}</span>
+					<Badge class={STATUS_CHIP_CLASS.move}><ArrowRightLeft size={13} class="shrink-0 text-late" />ย้ายห้อง {statusCounts.move}</Badge>
 				{/if}
 				{#if statusCounts.error}
-					<span class="chip {STATUS_CHIP_CLASS.error}"><CircleAlert size={13} class="shrink-0 text-absent" />ผิดพลาด {statusCounts.error}</span>
+					<Badge class={STATUS_CHIP_CLASS.error}><CircleAlert size={13} class="shrink-0 text-absent" />ผิดพลาด {statusCounts.error}</Badge>
 				{/if}
 			</div>
 		{/if}
 	</div>
 
 	{#if errorMessage}
-		<p class="m-5 flex items-start gap-2 rounded-lg bg-absent-50 px-3 py-2.5 text-body text-absent-ink" role="alert">
+		<Alert class="m-5 flex items-start gap-2 py-2.5">
 			<CircleAlert size={16} class="mt-0.5 shrink-0" />{errorMessage}
-		</p>
+		</Alert>
 	{:else if !previewRows.length}
 		{#if importResult?.skippedItems.length}
 			<ImportSkippedReport items={importResult.skippedItems} sourceFileName={importResult.sourceFileName} />
@@ -148,10 +150,10 @@
 						onValueChange={(nextTab) => (classroomPreviewTab = nextTab as 'students' | 'room')}
 					>
 						<ToggleGroup.Item value="students">
-							รายชื่อนักเรียน<span class="count {classroomPreviewTab === 'students' ? 'count-active' : ''}">{previewRows.length}</span>
+							รายชื่อนักเรียน<Badge variant="count" class={classroomPreviewTab === 'students' ? 'count-active' : ''}>{previewRows.length}</Badge>
 						</ToggleGroup.Item>
 						<ToggleGroup.Item value="room">
-							ห้องและครูที่ปรึกษา<span class="count {classroomPreviewTab === 'room' ? 'count-active' : ''}">{parsedClassroomSheets.length}</span>
+							ห้องและครูที่ปรึกษา<Badge variant="count" class={classroomPreviewTab === 'room' ? 'count-active' : ''}>{parsedClassroomSheets.length}</Badge>
 						</ToggleGroup.Item>
 					</ToggleGroup.Root>
 				</div>
@@ -165,7 +167,7 @@
 						onValueChange={(nextGrade) => (selectedGrade = nextGrade === 'all' || nextGrade === 'unknown' ? nextGrade : Number(nextGrade))}
 					>
 						<ToggleGroup.Item value="all" class="data-[state=off]:bg-page">
-							ทั้งหมด<span class="count {selectedGrade === 'all' ? 'count-active' : ''}">{countForGrade('all')}</span>
+							ทั้งหมด<Badge variant="count" class={selectedGrade === 'all' ? 'count-active' : ''}>{countForGrade('all')}</Badge>
 						</ToggleGroup.Item>
 						{#each availableGrades as grade}
 							{@const isSelected = selectedGrade === grade}
@@ -174,12 +176,12 @@
 								{#if hasErrors}
 									<span class="size-2 rounded-full bg-absent" title="มีแถวที่ผิดพลาด"></span>
 								{/if}
-								ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{countForGrade(grade)}</span>
+								ม.{grade}<Badge variant="count" class={isSelected ? 'count-active' : ''}>{countForGrade(grade)}</Badge>
 							</ToggleGroup.Item>
 						{/each}
 						{#if hasUnknownGrade}
 							<ToggleGroup.Item value="unknown" class="data-[state=off]:bg-absent-50 data-[state=off]:text-absent-ink">
-								ไม่ระบุชั้น<span class="count {selectedGrade === 'unknown' ? 'count-active' : ''}">{countForGrade('unknown')}</span>
+								ไม่ระบุชั้น<Badge variant="count" class={selectedGrade === 'unknown' ? 'count-active' : ''}>{countForGrade('unknown')}</Badge>
 							</ToggleGroup.Item>
 						{/if}
 					</ToggleGroup.Root>

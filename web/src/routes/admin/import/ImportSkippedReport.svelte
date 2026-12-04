@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { CircleAlert, Download, History } from '@lucide/svelte';
 	import { downloadSkippedReport, type SkippedImportItem } from './import-shared.js';
@@ -34,27 +35,27 @@
 	</div>
 
 	<div class="max-h-[420px] overflow-auto rounded-xl border border-line">
-		<table class="w-full">
-			<thead class="sticky top-0 bg-white">
-				<tr>
-					<th class="th whitespace-nowrap">ห้อง / กลุ่ม</th>
-					<th class="th w-16">แถว</th>
-					<th class="th whitespace-nowrap">รหัส</th>
-					<th class="th">ชื่อ - สกุล / รายการ</th>
-					<th class="th">สาเหตุที่ยังไม่ได้นำเข้า</th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-line">
+		<Table.Root class="w-full">
+			<Table.Header class="sticky top-0 bg-white">
+				<Table.Row>
+					<Table.Head class="whitespace-nowrap">ห้อง / กลุ่ม</Table.Head>
+					<Table.Head class="w-16">แถว</Table.Head>
+					<Table.Head class="whitespace-nowrap">รหัส</Table.Head>
+					<Table.Head>ชื่อ - สกุล / รายการ</Table.Head>
+					<Table.Head>สาเหตุที่ยังไม่ได้นำเข้า</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body class="divide-y divide-line">
 				{#each items as item, index (`${item.group}-${item.line}-${index}`)}
-					<tr class="bg-absent-50/30">
-						<td class="td whitespace-nowrap font-medium text-ink">{item.group}</td>
-						<td class="td mono text-ink-faint">{item.line}</td>
-						<td class="td mono">{item.code}</td>
-						<td class="td">{item.label}</td>
-						<td class="td text-absent-ink">{item.reasons.join(' · ')}</td>
-					</tr>
+					<Table.Row class="bg-absent-50/30">
+						<Table.Cell class="whitespace-nowrap font-medium text-ink">{item.group}</Table.Cell>
+						<Table.Cell class="mono text-ink-faint">{item.line}</Table.Cell>
+						<Table.Cell class="mono">{item.code}</Table.Cell>
+						<Table.Cell>{item.label}</Table.Cell>
+						<Table.Cell class="text-absent-ink">{item.reasons.join(' · ')}</Table.Cell>
+					</Table.Row>
 				{/each}
-			</tbody>
-		</table>
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>

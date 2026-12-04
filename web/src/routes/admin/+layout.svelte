@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
@@ -64,16 +66,16 @@
 
 				<form class="mt-6 space-y-4" onsubmit={submitAdminSignIn}>
 					<div>
-						<label class="label" for="admin-email">อีเมล</label>
+						<Label  for="admin-email">อีเมล</Label>
 						<!-- svelte-ignore a11y_autofocus -->
 						<Input id="admin-email" type="email" autocomplete="username" required autofocus bind:value={email} />
 					</div>
 					<div>
-						<label class="label" for="admin-password">รหัสผ่าน</label>
+						<Label  for="admin-password">รหัสผ่าน</Label>
 						<Input id="admin-password" type="password" autocomplete="current-password" required bind:value={password} />
 					</div>
 					{#if errorMessage}
-						<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
+						<Alert>{errorMessage}</Alert>
 					{/if}
 					<Button type="submit" class="w-full" disabled={isSubmitting}>
 						{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ

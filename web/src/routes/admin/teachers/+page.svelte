@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -229,23 +232,22 @@
 
 {#snippet pinStatus(teacher: Teacher)}
 	{#if !teacher.hasPin}
-		<span class="chip">
+		<Badge>
 			<CircleAlert size={13} class="shrink-0 text-late" />ยังไม่มี PIN
-		</span>
+		</Badge>
 	{:else if teacher.locked}
-		<span class="chip-danger">
+		<Badge variant="destructive">
 			<Lock size={13} class="shrink-0 text-absent" />ถูกล็อก (ใส่ PIN ผิด)
-		</span>
+		</Badge>
 	{:else}
-		<span class="chip text-ink-soft">
+		<Badge class="text-ink-soft">
 			<Check size={13} class="shrink-0 text-present" />ตั้งแล้ว
-		</span>
+		</Badge>
 	{/if}
 {/snippet}
 {#snippet homerooms(teacherId: string)}
 	<div class="flex flex-wrap gap-1.5">
-		{#each getHomeroomsOf(teacherId) as classroom}<span class="chip">{classroom.name}</span
-			>{:else}<span class="text-small text-ink-faint max-sm:hidden">—</span>{/each}
+		{#each getHomeroomsOf(teacherId) as classroom}<Badge>{classroom.name}</Badge>{:else}<span class="text-small text-ink-faint max-sm:hidden">—</span>{/each}
 	</div>
 {/snippet}
 
@@ -259,16 +261,16 @@
 			onValueChange={(nextFilter) => (gradeFilter = nextFilter === 'all' || nextFilter === 'none' ? nextFilter : Number(nextFilter))}
 		>
 			<ToggleGroup.Item value="all" class="px-2.5 lg:px-3">
-				ทั้งหมด<span class="count {gradeFilter === 'all' ? 'count-active' : ''}">{sortedTeachers.length}</span>
+				ทั้งหมด<Badge variant="count" class={gradeFilter === 'all' ? 'count-active' : ''}>{sortedTeachers.length}</Badge>
 			</ToggleGroup.Item>
 			{#each GRADES as grade (grade)}
 				<ToggleGroup.Item value={String(grade)} class="px-2.5 lg:px-3">
-					ม.{grade}<span class="count {gradeFilter === grade ? 'count-active' : ''}">{countForFilter(grade)}</span>
+					ม.{grade}<Badge variant="count" class={gradeFilter === grade ? 'count-active' : ''}>{countForFilter(grade)}</Badge>
 				</ToggleGroup.Item>
 			{/each}
 			{#if hasUnassignedTeachers}
 				<ToggleGroup.Item value="none" class="px-2.5 lg:px-3">
-					ไม่ประจำชั้น<span class="count {gradeFilter === 'none' ? 'count-active' : ''}">{countForFilter('none')}</span>
+					ไม่ประจำชั้น<Badge variant="count" class={gradeFilter === 'none' ? 'count-active' : ''}>{countForFilter('none')}</Badge>
 				</ToggleGroup.Item>
 			{/if}
 		</ToggleGroup.Root>
@@ -278,20 +280,20 @@
 		</div>
 	</div>
 	<div class="overflow-x-auto">
-		<table class="w-full">
-			<thead>
-				<tr><th class="th">ครู</th><th class="th max-sm:hidden">PIN</th><th class="th max-sm:hidden">ครูประจำชั้น</th><th class="th text-right">จัดการ</th></tr>
-			</thead>
-			<tbody class="divide-y divide-line">
+		<Table.Root class="w-full">
+			<Table.Header>
+				<Table.Row><Table.Head>ครู</Table.Head><Table.Head class="max-sm:hidden">PIN</Table.Head><Table.Head class="max-sm:hidden">ครูประจำชั้น</Table.Head><Table.Head class="text-right">จัดการ</Table.Head></Table.Row>
+			</Table.Header>
+			<Table.Body class="divide-y divide-line">
 				{#each teacherGroups as group (group.key)}
-					<tr class="bg-page/70">
-						<td colspan="4" class="px-4 py-1.5 text-small font-semibold text-ink-soft">
+					<Table.Row class="bg-page/70">
+						<Table.Cell variant="plain" colspan={4} class="px-4 py-1.5 text-small font-semibold text-ink-soft">
 							{group.label}<span class="ml-1.5 font-normal text-ink-faint">· {group.teachers.length} คน</span>
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 					{#each group.teachers as teacher (teacher.id)}
-						<tr class="hover:bg-page/70">
-							<td class="td">
+						<Table.Row class="hover:bg-page/70">
+							<Table.Cell>
 								<div class="flex items-center gap-3">
 									<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
 									<div class="min-w-0">
@@ -308,10 +310,10 @@
 										<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
 									</div>
 								</div>
-							</td>
-							<td class="td max-sm:hidden">{@render pinStatus(teacher)}</td>
-							<td class="td max-sm:hidden">{@render homerooms(teacher.id)}</td>
-							<td class="td">
+							</Table.Cell>
+							<Table.Cell class="max-sm:hidden">{@render pinStatus(teacher)}</Table.Cell>
+							<Table.Cell class="max-sm:hidden">{@render homerooms(teacher.id)}</Table.Cell>
+							<Table.Cell>
 								<div class="flex justify-end gap-1.5">
 									<Button
 										variant="row"
@@ -338,14 +340,14 @@
 										<Trash2 size={15} /><span class="row-label">ลบ</span>
 									</Button>
 								</div>
-							</td>
-						</tr>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
 				{:else}
-					<tr><td colspan="4" class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบครู</td></tr>
+					<Table.Row><Table.Cell variant="plain" colspan={4} class="px-4 py-10 text-center text-body text-ink-faint">ไม่พบครู</Table.Cell></Table.Row>
 				{/each}
-			</tbody>
-		</table>
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>
 
@@ -382,15 +384,15 @@
 		<div>
 			<div class="grid gap-3 sm:grid-cols-[8.5rem_1fr_1fr]">
 				<div>
-					<label class="label" for="teacher-prefix">คำนำหน้า</label>
+					<Label  for="teacher-prefix">คำนำหน้า</Label>
 					<Input id="teacher-prefix" list="teacher-prefixes" autocomplete="off" placeholder="นาย" bind:value={teacherForm.prefix} />
 				</div>
 				<div>
-					<label class="label" for="teacher-first-name">ชื่อ</label>
+					<Label  for="teacher-first-name">ชื่อ</Label>
 					<Input id="teacher-first-name" autocomplete="off" bind:value={teacherForm.firstName} />
 				</div>
 				<div>
-					<label class="label" for="teacher-last-name">นามสกุล</label>
+					<Label  for="teacher-last-name">นามสกุล</Label>
 					<Input id="teacher-last-name" autocomplete="off" bind:value={teacherForm.lastName} />
 				</div>
 			</div>
@@ -403,7 +405,7 @@
 		</div>
 		{#if !teacherForm.id}
 			<div>
-				<label class="label" for="teacher-pin">PIN (ตัวเลข {PIN_LENGTH} หลัก)</label>
+				<Label  for="teacher-pin">PIN (ตัวเลข {PIN_LENGTH} หลัก)</Label>
 				<Input
 					id="teacher-pin"
 					class="mono w-32 text-center tracking-[0.3em]"
@@ -472,7 +474,7 @@
 <Modal bind:open={isPinModalOpen} title="ตั้ง PIN ของครู{teacherForPin?.name ?? ''}">
 	<div class="grid gap-4">
 		<div>
-			<label class="label" for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
+			<Label  for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</Label>
 			<Input
 				id="new-pin"
 				class="mono w-32 text-center tracking-[0.3em]"

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Label } from "#lib/components/ui/label/index.js";
+	import { Badge } from "#lib/components/ui/badge/index.js";
+	import * as Table from "#lib/components/ui/table/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import { Button } from "#lib/components/ui/button/index.js";
 	import * as Select from "#lib/components/ui/select/index.js";
@@ -145,11 +148,11 @@
 						).length
 					: classroomStore.classrooms.length}
 				<ToggleGroup.Item value={String(grade)} class="px-2.5 lg:px-3">
-					{grade ? `ม.${grade}` : "ทั้งหมด"}<span
-						class="count {isSelected ? 'count-active' : ''}"
+					{grade ? `ม.${grade}` : "ทั้งหมด"}<Badge variant="count"
+						class={isSelected ? 'count-active' : ''}
 					>
 						{roomCount}
-					</span>
+					</Badge>
 				</ToggleGroup.Item>
 			{/each}
 		</ToggleGroup.Root>
@@ -224,12 +227,12 @@
 									<TeacherCard {teacher} />
 								</HoverCard>{/if}
 						{:else}
-							<span class="chip text-ink-soft">
+							<Badge class="text-ink-soft">
 								<CircleAlert
 									size={13}
 									class="shrink-0 text-late"
 								/>ยังไม่กำหนด
-							</span>
+							</Badge>
 						{/each}
 					</div>
 					<a
@@ -248,30 +251,30 @@
 	</ul>
 	<!-- Desktop/tablet table -->
 	<div class="hidden overflow-x-auto sm:block">
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th class="th whitespace-nowrap">ห้อง</th><th
-						class="th whitespace-nowrap"
+		<Table.Root class="w-full">
+			<Table.Header>
+				<Table.Row>
+					<Table.Head class="whitespace-nowrap">ห้อง</Table.Head><Table.Head
+						class="whitespace-nowrap"
 					>
 						สถานที่
-					</th><th class="th">ครูประจำชั้น</th><th
-						class="th whitespace-nowrap"
+					</Table.Head><Table.Head>ครูประจำชั้น</Table.Head><Table.Head
+						class="whitespace-nowrap"
 					>
 						นักเรียน
-					</th><th class="th text-right">จัดการ</th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-line">
+					</Table.Head><Table.Head class="text-right">จัดการ</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body class="divide-y divide-line">
 				{#each filteredClassrooms as classroom (classroom.id)}
-					<tr class="hover:bg-page/70">
-						<td class="td whitespace-nowrap font-medium text-ink">
+					<Table.Row class="hover:bg-page/70">
+						<Table.Cell class="whitespace-nowrap font-medium text-ink">
 							{classroom.name}
-						</td>
-						<td class="td whitespace-nowrap text-ink-soft">
+						</Table.Cell>
+						<Table.Cell class="whitespace-nowrap text-ink-soft">
 							{classroom.room}
-						</td>
-						<td class="td">
+						</Table.Cell>
+						<Table.Cell>
 							<div class="flex flex-wrap gap-x-1.5 gap-y-4">
 								{#each classroom.homeroomTeacherIds as teacherId}
 									{@const teacher =
@@ -281,16 +284,16 @@
 											<TeacherCard {teacher} />
 										</HoverCard>{/if}
 								{:else}
-									<span class="chip text-ink-soft">
+									<Badge class="text-ink-soft">
 										<CircleAlert
 											size={13}
 											class="shrink-0 text-late"
 										/>ยังไม่กำหนด
-									</span>
+									</Badge>
 								{/each}
 							</div>
-						</td>
-						<td class="td whitespace-nowrap tabular-nums">
+						</Table.Cell>
+						<Table.Cell class="whitespace-nowrap tabular-nums">
 							<a
 								href="/admin/rooms/{classroom.id}"
 								class="text-brand-600 hover:underline"
@@ -298,8 +301,8 @@
 								{studentStore.getByClassroom(classroom.id)
 									.length} คน
 							</a>
-						</td>
-						<td class="td">
+						</Table.Cell>
+						<Table.Cell>
 							<div class="flex justify-end gap-1.5">
 								<Button
 									variant="row"
@@ -338,20 +341,20 @@
 									</span>
 								</Button>
 							</div>
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{:else}
-					<tr>
-						<td
-							colspan="5"
+					<Table.Row>
+						<Table.Cell variant="plain"
+							colspan={5}
 							class="px-4 py-10 text-center text-body text-ink-faint"
 						>
 							ไม่พบห้องเรียน
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{/each}
-			</tbody>
-		</table>
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>
 
@@ -362,14 +365,14 @@
 >
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
-			<label class="label" for="classroom-name">ชื่อห้อง</label><Input
+			<Label  for="classroom-name">ชื่อห้อง</Label><Input
 				id="classroom-name"
 				placeholder="เช่น ม.4/3"
 				bind:value={classroomForm.name}
 			/>
 		</div>
 		<div>
-			<label class="label" for="classroom-grade">ระดับชั้น</label>
+			<Label  for="classroom-grade">ระดับชั้น</Label>
 			<Select.Root
 				type="single"
 				value={String(classroomForm.grade)}
@@ -385,7 +388,7 @@
 			</Select.Root>
 		</div>
 		<div>
-			<label class="label" for="classroom-room">สถานที่</label><Input
+			<Label  for="classroom-room">สถานที่</Label><Input
 				id="classroom-room"
 				placeholder="อาคาร / ห้อง"
 				bind:value={classroomForm.room}

@@ -1,5 +1,8 @@
 <script lang="ts">
 	// Whole-school / per-grade / per-room attendance summary over a date range, with a daily chart (public).
+	import * as Collapsible from "#lib/components/ui/collapsible/index.js";
+	import { Alert } from "#lib/components/ui/alert/index.js";
+	import * as Table from "#lib/components/ui/table/index.js";
 	import * as Select from "#lib/components/ui/select/index.js";
 	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
 	import type { PublicOverview, Status } from "#lib/types.js";
@@ -303,12 +306,11 @@
 	</div>
 
 	{#if loadError}
-		<p
-			class="rounded-lg bg-absent-50 px-4 py-3 text-body text-absent-ink"
-			role="alert"
+		<Alert
+			class="px-4 py-3"
 		>
 			{loadError}
-		</p>
+		</Alert>
 	{:else if !overview}
 		<PageSkeleton variant="summary" />
 	{:else}
@@ -486,36 +488,38 @@
 							</div>
 						</div>
 						<!-- the bars' numbers as a table: for screen readers, and for phones where there is no hover card -->
-						<details class="group/numbers mt-3 border-t border-line pt-2">
-							<summary
-								class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-small font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden"
+						<Collapsible.Root class="group/numbers mt-3 border-t border-line pt-2">
+							<Collapsible.Trigger
+								class="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-2 text-small font-medium text-ink-soft hover:text-ink"
 							>
-								<ChevronRight size={16} class="transition-transform group-open/numbers:rotate-90" />ดูตัวเลข{isWeekly ? "รายสัปดาห์" : "รายวัน"}
-							</summary>
-							<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-line">
-								<table class="w-full text-small">
-									<caption class="sr-only">จำนวนการเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"} แยกตามสถานะ</caption>
-									<thead class="sticky top-0">
-										<tr>
-											<th scope="col" class="th bg-page py-2">{isWeekly ? "สัปดาห์" : "วันที่"}</th>
-											{#each STATUS_ORDER as status}<th scope="col" class="th bg-page py-2 text-right">{STATUS[status].label}</th>{/each}
-											<th scope="col" class="th bg-page py-2 text-right">อัตรามาเรียน</th>
-										</tr>
-									</thead>
-									<tbody class="divide-y divide-line">
-										{#each chartDays as day (day.date)}
-											<tr>
-												<th scope="row" class="px-4 py-2 text-left font-medium whitespace-nowrap text-ink max-sm:px-3">
-													{isWeekly ? `สัปดาห์ ${formatShortThaiDate(day.date)}` : formatShortThaiDate(day.date)}
-												</th>
-												{#each STATUS_ORDER as status}<td class="px-4 py-2 text-right text-ink-soft tabular-nums max-sm:px-3">{day.counts[status].toLocaleString("th-TH")}</td>{/each}
-												<td class="px-4 py-2 text-right font-medium text-ink tabular-nums max-sm:px-3">{day.total ? `${getAttendanceRate(day.counts)}%` : "–"}</td>
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						</details>
+								<ChevronRight size={16} class="transition-transform group-data-[state=open]/numbers:rotate-90" />ดูตัวเลข{isWeekly ? "รายสัปดาห์" : "รายวัน"}
+							</Collapsible.Trigger>
+							<Collapsible.Content>
+								<div class="mt-2 max-h-72 overflow-auto rounded-lg border border-line">
+									<Table.Root class="w-full text-small">
+										<caption class="sr-only">จำนวนการเช็คชื่อ{isWeekly ? "รายสัปดาห์" : "รายวัน"} แยกตามสถานะ</caption>
+										<Table.Header class="sticky top-0">
+											<Table.Row>
+												<Table.Head scope="col" class="bg-page py-2">{isWeekly ? "สัปดาห์" : "วันที่"}</Table.Head>
+												{#each STATUS_ORDER as status}<Table.Head scope="col" class="bg-page py-2 text-right">{STATUS[status].label}</Table.Head>{/each}
+												<Table.Head scope="col" class="bg-page py-2 text-right">อัตรามาเรียน</Table.Head>
+											</Table.Row>
+										</Table.Header>
+										<Table.Body class="divide-y divide-line">
+											{#each chartDays as day (day.date)}
+												<Table.Row>
+													<Table.Head variant="plain" scope="row" class="px-4 py-2 text-left font-medium whitespace-nowrap text-ink max-sm:px-3">
+														{isWeekly ? `สัปดาห์ ${formatShortThaiDate(day.date)}` : formatShortThaiDate(day.date)}
+													</Table.Head>
+													{#each STATUS_ORDER as status}<Table.Cell variant="plain" class="px-4 py-2 text-right text-ink-soft tabular-nums max-sm:px-3">{day.counts[status].toLocaleString("th-TH")}</Table.Cell>{/each}
+													<Table.Cell variant="plain" class="px-4 py-2 text-right font-medium text-ink tabular-nums max-sm:px-3">{day.total ? `${getAttendanceRate(day.counts)}%` : "–"}</Table.Cell>
+												</Table.Row>
+											{/each}
+										</Table.Body>
+									</Table.Root>
+								</div>
+							</Collapsible.Content>
+						</Collapsible.Root>
 					</div>
 				{/if}
 			</div>

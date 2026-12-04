@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { refreshDirectory } from '#lib/stores/app-data.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -193,7 +194,7 @@
 	{#each [['classrooms', 'ห้องเรียนและนักเรียน', classroomStore.classrooms.length], ['teachers', 'ครู', teacherStore.teachers.length], ['subjects', 'รายวิชา', academicStore.subjects.length], ['periods', 'คาบเรียน', academicStore.periods.length]] as [kindKey, label, existingCount]}
 		{@const isSelected = importKind === kindKey}
 		<ToggleGroup.Item value={String(kindKey)}>
-			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>
+			{label}<Badge variant="count" class={isSelected ? 'count-active' : ''}>{existingCount}</Badge>
 		</ToggleGroup.Item>
 	{/each}
 </ToggleGroup.Root>

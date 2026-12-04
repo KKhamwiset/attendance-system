@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
+	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
@@ -77,7 +78,7 @@
 </section>
 
 {#if searchError}
-	<p class="mx-auto mb-8 max-w-2xl rounded-lg bg-absent-50 px-4 py-3 text-body text-absent-ink" role="alert">{searchError}</p>
+	<Alert class="mx-auto mb-8 max-w-2xl px-4 py-3">{searchError}</Alert>
 {:else if searchResult}
 	<section class="mx-auto mb-12 max-w-2xl space-y-6" aria-live="polite">
 		{#if hasNoResults}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { LoaderCircle } from '@lucide/svelte';
@@ -85,7 +86,7 @@
 			<LoaderCircle size={18} class="animate-spin" />กำลังโหลดรูป...
 		</div>
 	{:else if errorMessage}
-		<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
+		<Alert>{errorMessage}</Alert>
 	{:else if displayUrl}
 		<div class="overflow-hidden rounded-xl border border-line bg-page/60">
 			<img src={displayUrl} alt={title} class="max-h-[70vh] w-full object-contain" />

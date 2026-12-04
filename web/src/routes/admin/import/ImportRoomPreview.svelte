@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Check, CircleAlert, GraduationCap, Plus, Users } from '@lucide/svelte';
 	import type { ParsedClassroomSheet } from './import-shared.js';
 
@@ -16,11 +18,11 @@
 					</span>
 					<span class="text-caption text-ink-faint">(ชีต: {roomSheet.sheetName})</span>
 					{#if !roomSheet.roomName || roomSheet.grade === null}
-						<span class="chip-danger"><CircleAlert size={13} class="shrink-0 text-absent" />ไม่พบชื่อห้อง/ระดับชั้น</span>
+						<Badge variant="destructive"><CircleAlert size={13} class="shrink-0 text-absent" />ไม่พบชื่อห้อง/ระดับชั้น</Badge>
 					{:else if roomSheet.classroomId}
-						<span class="chip text-ink-soft"><Check size={13} class="shrink-0 text-present" />มีห้องในระบบ</span>
+						<Badge class="text-ink-soft"><Check size={13} class="shrink-0 text-present" />มีห้องในระบบ</Badge>
 					{:else}
-						<span class="chip"><Plus size={13} class="shrink-0 text-present" />สร้างห้องใหม่</span>
+						<Badge><Plus size={13} class="shrink-0 text-present" />สร้างห้องใหม่</Badge>
 					{/if}
 				</div>
 				<span class="text-small text-ink-faint">
@@ -29,9 +31,9 @@
 			</div>
 
 			{#if roomSheet.error}
-				<p class="flex items-start gap-2 border-b border-line bg-absent-50 px-4 py-2.5 text-small text-absent-ink" role="alert">
+				<Alert class="flex items-start gap-2 border-b border-line px-4 py-2.5 text-small rounded-none">
 					<CircleAlert size={15} class="mt-0.5 shrink-0" />{roomSheet.error}
-				</p>
+				</Alert>
 			{/if}
 
 			<div class="px-4 py-3">
@@ -46,9 +48,9 @@
 								<span class="mono text-caption text-ink-faint">{teacherIndex + 1}.</span>
 								<span class="font-medium">{teacher.name}</span>
 								{#if teacher.isNew}
-									<span class="chip"><Plus size={13} class="shrink-0 text-present" />ครูใหม่</span>
+									<Badge><Plus size={13} class="shrink-0 text-present" />ครูใหม่</Badge>
 								{:else}
-									<span class="chip text-ink-soft"><Check size={13} class="shrink-0 text-present" />มีในระบบ</span>
+									<Badge class="text-ink-soft"><Check size={13} class="shrink-0 text-present" />มีในระบบ</Badge>
 								{/if}
 							</li>
 						{/each}

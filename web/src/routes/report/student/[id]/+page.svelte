@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public: one student's attendance over a date range, by day and period.
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { page } from '$app/state';
@@ -145,22 +146,21 @@
 
 	<section class="card overflow-hidden">
 		<div class="overflow-x-auto">
-			<table class="w-full min-w-[640px]">
-				<thead>
-					<tr>
-						<th class="th sticky left-0 z-[1] w-40 bg-page whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</th>
-						{#each academicStore.periods as period}<th class="th text-center whitespace-nowrap">{formatPeriodLabel(period.number)}</th>{/each}
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line">
+			<Table.Root class="w-full min-w-[640px]">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head class="sticky left-0 z-[1] w-40 bg-page whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">วันที่</Table.Head>
+						{#each academicStore.periods as period}<Table.Head class="text-center whitespace-nowrap">{formatPeriodLabel(period.number)}</Table.Head>{/each}
+					</Table.Row>
+				</Table.Header>
+				<Table.Body class="divide-y divide-line">
 					{#each days as day (day.date)}
-						<tr>
-							<td class="td sticky left-0 z-[1] bg-white text-body whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
-								>{formatShortThaiDate(day.date)}</td
-							>
+						<Table.Row>
+							<Table.Cell class="sticky left-0 z-[1] bg-white text-body whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none"
+								>{formatShortThaiDate(day.date)}</Table.Cell>
 							{#each academicStore.periods as period}
 								{@const record = day.byPeriod.get(period.number)}
-								<td class="px-1 py-1.5 text-center">
+								<Table.Cell variant="plain" class="px-1 py-1.5 text-center">
 									{#if record}
 										<span
 											class="inline-flex h-9 min-w-12 items-center justify-center rounded-md px-2 text-small font-medium {STATUS_CELL_CLASS[record.status]}"
@@ -169,14 +169,14 @@
 									{:else}
 										<span class="text-small text-ink-faint">–</span>
 									{/if}
-								</td>
+								</Table.Cell>
 							{/each}
-						</tr>
+						</Table.Row>
 					{:else}
-						<tr><td colspan={academicStore.periods.length + 1} class="px-5 py-12 text-center text-body text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</td></tr>
+						<Table.Row><Table.Cell variant="plain" colspan={academicStore.periods.length + 1} class="px-5 py-12 text-center text-body text-ink-faint">ไม่มีการเช็คชื่อในช่วงวันที่เลือก</Table.Cell></Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 	</section>
 	<p class="mt-2 text-small text-ink-faint">ชี้ที่ช่องเพื่อดูรหัสวิชาของคาบนั้น</p>

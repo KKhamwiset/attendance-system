@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Period } from '#lib/types.js';
@@ -91,23 +94,23 @@
 
 <div class="card overflow-hidden">
 	<div class="overflow-x-auto">
-		<table class="w-full">
-			<thead>
-				<tr><th class="th w-28 max-sm:w-auto">คาบ</th><th class="th">เวลา</th><th class="th whitespace-nowrap max-sm:hidden">ความยาว</th><th class="th text-right">จัดการ</th></tr>
-			</thead>
-			<tbody>
+		<Table.Root class="w-full">
+			<Table.Header>
+				<Table.Row><Table.Head class="w-28 max-sm:w-auto">คาบ</Table.Head><Table.Head>เวลา</Table.Head><Table.Head class="whitespace-nowrap max-sm:hidden">ความยาว</Table.Head><Table.Head class="text-right">จัดการ</Table.Head></Table.Row>
+			</Table.Header>
+			<Table.Body>
 				{#each sortedPeriods as period, index (period.number)}
 					{@const previous = sortedPeriods[index - 1]}
 					{@const breakMinutes = previous ? toMinutes(period.start) - toMinutes(previous.end) : 0}
 					{@const periodLabel = formatPeriodLabel(period.number)}
 					{#if breakMinutes > 0}
-						<tr class="bg-page/70">
-							<td></td>
-							<td colspan="3" class="px-4 py-2 max-sm:pl-0 text-small text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</td>
-						</tr>
+						<Table.Row class="bg-page/70">
+							<Table.Cell variant="plain"></Table.Cell>
+							<Table.Cell variant="plain" colspan={3} class="px-4 py-2 max-sm:pl-0 text-small text-ink-faint">พัก {breakMinutes} นาที · {previous!.end}–{period.start}</Table.Cell>
+						</Table.Row>
 					{/if}
-					<tr class="border-t border-line hover:bg-page/60">
-						<td class="td">
+					<Table.Row class="border-t border-line hover:bg-page/60">
+						<Table.Cell>
 							<div class="flex items-center gap-2.5">
 								<span
 									class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg font-display font-semibold {isHomeroomPeriod(period.number)
@@ -119,17 +122,17 @@
 									<span class="text-body font-medium whitespace-nowrap text-ink max-sm:hidden">โฮมรูม</span>
 								{/if}
 							</div>
-						</td>
-						<td class="td">
+						</Table.Cell>
+						<Table.Cell>
 							<span class="mono text-lead font-medium whitespace-nowrap text-ink max-sm:text-body"
 								>{period.start}<span class="max-sm:hidden">&nbsp;</span>–<span class="max-sm:hidden">&nbsp;</span>{period.end}</span
 							>
 							<span class="block text-caption text-ink-faint sm:hidden">
 								{#if isHomeroomPeriod(period.number)}โฮมรูม · {/if}{toMinutes(period.end) - toMinutes(period.start)} นาที
 							</span>
-						</td>
-						<td class="td whitespace-nowrap text-ink-soft max-sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
-						<td class="td">
+						</Table.Cell>
+						<Table.Cell class="whitespace-nowrap text-ink-soft max-sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</Table.Cell>
+						<Table.Cell>
 							<div class="flex justify-end gap-1.5">
 								<Button
 									variant="row"
@@ -149,40 +152,40 @@
 									<Trash2 size={15} /><span class="row-label">ลบ</span>
 								</Button>
 							</div>
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{:else}
-					<tr>
-						<td colspan="4" class="px-4 py-14 text-center">
+					<Table.Row>
+						<Table.Cell variant="plain" colspan={4} class="px-4 py-14 text-center">
 							<Clock size={28} class="mx-auto mb-2 text-ink-faint" />
 							<p class="text-lead text-ink-soft">ยังไม่มีคาบเรียน — ครูจะเช็คชื่อไม่ได้จนกว่าจะเพิ่มคาบ</p>
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{/each}
-			</tbody>
-		</table>
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>
 
 <Modal bind:open={isPeriodModalOpen} title={isEditing ? `แก้ไขเวลา${formatPeriodLabel(periodForm.number)}` : isHomeroomPeriod(periodForm.number) ? 'เพิ่มโฮมรูม' : 'เพิ่มคาบ'}>
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
-			<label class="label" for="period-number">คาบที่</label>
+			<Label  for="period-number">คาบที่</Label>
 			<Input id="period-number" type="number" min="0" max="20" disabled={isEditing} bind:value={periodForm.number} />
 			{#if !isEditing}
 				<p class="mt-1 text-micro text-ink-faint">0 = โฮมรูม · 1–20 = คาบเรียน</p>
 			{/if}
 		</div>
 		<div>
-			<label class="label" for="period-start">เวลาเริ่ม</label>
+			<Label  for="period-start">เวลาเริ่ม</Label>
 			<Input id="period-start" class="mono" type="time" bind:value={periodForm.start} />
 		</div>
 		<div>
-			<label class="label" for="period-end">เวลาสิ้นสุด</label>
+			<Label  for="period-end">เวลาสิ้นสุด</Label>
 			<Input id="period-end" class="mono" type="time" bind:value={periodForm.end} />
 		</div>
 	</div>
-	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{formError}</p>{/if}
+	{#if formError}<Alert class="mt-4">{formError}</Alert>{/if}
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (isPeriodModalOpen = false)}>ยกเลิก</Button>
 		<Button onclick={savePeriod}>บันทึก</Button>

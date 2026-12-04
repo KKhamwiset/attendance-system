@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { ArrowRightLeft, Check, CircleAlert, Plus } from '@lucide/svelte';
 	import { formatPeriodLabel } from '#lib/utils/attendance.js';
@@ -37,35 +39,35 @@
 </div>
 
 <div class="max-h-[520px] overflow-auto border-t border-line">
-	<table class="w-full">
-		<thead class="sticky top-0 bg-white">
-			<tr>
-				<th class="th w-14">แถว</th>
-				<th class="th w-24">สถานะ</th>
+	<Table.Root class="w-full">
+		<Table.Header class="sticky top-0 bg-white">
+			<Table.Row>
+				<Table.Head class="w-14">แถว</Table.Head>
+				<Table.Head class="w-24">สถานะ</Table.Head>
 				{#if importKind === 'classrooms'}
-					<th class="th">ห้อง</th>
-					<th class="th whitespace-nowrap">เลขที่</th>
-					<th class="th">รหัส</th>
-					<th class="th">ชื่อ - สกุล</th>
+					<Table.Head>ห้อง</Table.Head>
+					<Table.Head class="whitespace-nowrap">เลขที่</Table.Head>
+					<Table.Head>รหัส</Table.Head>
+					<Table.Head>ชื่อ - สกุล</Table.Head>
 				{:else if importKind === 'teachers'}
-					<th class="th">ชื่อ - สกุล · วิชาที่สอน</th>
+					<Table.Head>ชื่อ - สกุล · วิชาที่สอน</Table.Head>
 				{:else if importKind === 'periods'}
-					<th class="th">คาบ</th>
-					<th class="th">เวลาเริ่ม</th>
-					<th class="th">เวลาสิ้นสุด</th>
+					<Table.Head>คาบ</Table.Head>
+					<Table.Head>เวลาเริ่ม</Table.Head>
+					<Table.Head>เวลาสิ้นสุด</Table.Head>
 				{:else}
-					<th class="th">ชั้น</th>
-					<th class="th">รหัสวิชา</th>
-					<th class="th">ชื่อวิชา</th>
+					<Table.Head>ชั้น</Table.Head>
+					<Table.Head>รหัสวิชา</Table.Head>
+					<Table.Head>ชื่อวิชา</Table.Head>
 				{/if}
-			</tr>
-		</thead>
-		<tbody class="divide-y divide-line">
+			</Table.Row>
+		</Table.Header>
+		<Table.Body class="divide-y divide-line">
 			{#each visibleRows as row, rowIndex (`${row.line}-${rowIndex}`)}
-				<tr class={row.status === 'error' ? 'bg-absent-50/50' : ''}>
-					<td class="td mono text-ink-faint">{row.line}</td>
-					<td class="td">
-						<span class="chip {STATUS_CHIP_CLASS[row.status]}">
+				<Table.Row class={row.status === 'error' ? 'bg-absent-50/50' : ''}>
+					<Table.Cell class="mono text-ink-faint">{row.line}</Table.Cell>
+					<Table.Cell>
+						<Badge class={STATUS_CHIP_CLASS[row.status]}>
 							{#if row.status === 'new'}
 								<Plus size={13} class="shrink-0 text-present" />
 							{:else if row.status === 'update'}
@@ -76,38 +78,38 @@
 								<CircleAlert size={13} class="shrink-0 text-absent" />
 							{/if}
 							{STATUS_LABEL[row.status]}
-						</span>
-					</td>
+						</Badge>
+					</Table.Cell>
 					{#if 'subjectCodes' in row}
 						<!-- one stacked cell, so the subject codes stay in view on a phone -->
-						<td class="td">
+						<Table.Cell>
 							{row.name || '—'}
 							{#if row.subjectCodes.length}<span class="mono mt-0.5 block text-small text-ink-faint">{row.subjectCodes.join(' ')}</span>{/if}
-						</td>
+						</Table.Cell>
 					{:else if 'firstName' in row}
-						<td class="td whitespace-nowrap">{row.roomName || '—'}</td>
-						<td class="td mono">{row.number}</td>
-						<td class="td mono">{row.code || '—'}</td>
-						<td class="td min-w-48">{row.prefix}{row.firstName} {row.lastName}</td>
+						<Table.Cell class="whitespace-nowrap">{row.roomName || '—'}</Table.Cell>
+						<Table.Cell class="mono">{row.number}</Table.Cell>
+						<Table.Cell class="mono">{row.code || '—'}</Table.Cell>
+						<Table.Cell class="min-w-48">{row.prefix}{row.firstName} {row.lastName}</Table.Cell>
 					{:else if 'start' in row}
-						<td class="td mono">{Number.isNaN(row.number) ? '—' : formatPeriodLabel(row.number)}</td>
-						<td class="td mono">{row.start || '—'}</td>
-						<td class="td mono">{row.end || '—'}</td>
+						<Table.Cell class="mono">{Number.isNaN(row.number) ? '—' : formatPeriodLabel(row.number)}</Table.Cell>
+						<Table.Cell class="mono">{row.start || '—'}</Table.Cell>
+						<Table.Cell class="mono">{row.end || '—'}</Table.Cell>
 					{:else}
-						<td class="td">{row.grade ? `ม.${row.grade}` : '—'}</td>
-						<td class="td mono">{row.code || '—'}</td>
-						<td class="td">{row.name || '—'}</td>
+						<Table.Cell>{row.grade ? `ม.${row.grade}` : '—'}</Table.Cell>
+						<Table.Cell class="mono">{row.code || '—'}</Table.Cell>
+						<Table.Cell>{row.name || '—'}</Table.Cell>
 					{/if}
-				</tr>
+				</Table.Row>
 				{#if row.errors.length}
-					<tr class="bg-absent-50/50">
-						<td></td>
-						<td colspan={COLUMN_COUNT[importKind] - 1} class="px-4 pb-2.5 text-small text-absent-ink">
+					<Table.Row class="bg-absent-50/50">
+						<Table.Cell variant="plain"></Table.Cell>
+						<Table.Cell variant="plain" colspan={COLUMN_COUNT[importKind] - 1} class="px-4 pb-2.5 text-small text-absent-ink">
 							{row.errors.join(' · ')}
-						</td>
-					</tr>
+						</Table.Cell>
+					</Table.Row>
 				{/if}
 			{/each}
-		</tbody>
-	</table>
+		</Table.Body>
+	</Table.Root>
 </div>

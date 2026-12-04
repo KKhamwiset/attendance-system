@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import type { AttendanceSession, ClassroomReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
@@ -176,7 +177,7 @@
 					<Button variant="outline" href={link.href} target="_blank" rel="noopener" class="px-3 text-small"><FileDown size={15} />{link.label}</Button>
 				{/each}
 				<Popover.Root bind:open={isSummaryOpen}>
-					<Popover.Trigger class="{buttonVariants({ variant: 'outline' })} px-3 text-small"><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
+					<Popover.Trigger class={`${buttonVariants({ variant: 'outline' })} px-3 text-small`}><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
 					<Popover.Content align="end" class="w-[300px] border-ink">
 						<p class="text-lead font-semibold">สรุปการมาเรียนรายคน</p>
 						<p class="mt-0.5 text-small text-ink-faint">จำนวนครั้งที่มา สาย ขาด ลา ของนักเรียนแต่ละคนในช่วงที่เลือก</p>
@@ -198,14 +199,14 @@
 
 		<section class="card overflow-hidden">
 			<div class="overflow-x-auto">
-				<table class="w-full min-w-[760px]">
-					<thead>
-						<tr>
-							<th class="th w-1 align-top whitespace-nowrap">เลขที่</th>
-							<th class="th sticky left-0 z-[1] bg-page align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</th>
+				<Table.Root class="w-full min-w-[760px]">
+					<Table.Header>
+						<Table.Row>
+							<Table.Head class="w-1 align-top whitespace-nowrap">เลขที่</Table.Head>
+							<Table.Head class="sticky left-0 z-[1] bg-page align-top whitespace-nowrap shadow-[1px_0_0_var(--color-line)] md:static md:bg-page/70 md:shadow-none">ชื่อ - สกุล</Table.Head>
 							{#each academicStore.periods as period}
 								{@const session = sessionByPeriod.get(period.number)}
-								<th class="th text-center align-top whitespace-nowrap">
+								<Table.Head class="text-center align-top whitespace-nowrap">
 									<span class="block text-ink-soft">{formatPeriodLabel(period.number)}</span>
 									{#if session}
 										<span
@@ -217,20 +218,20 @@
 									{:else}
 										<span class="block font-normal text-ink-faint">ยังไม่เช็ค</span>
 									{/if}
-								</th>
+								</Table.Head>
 							{/each}
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-line">
+						</Table.Row>
+					</Table.Header>
+					<Table.Body class="divide-y divide-line">
 						{#each report.students as student (student.id)}
-							<tr class="group hover:bg-page/70">
-								<td class="td mono text-ink-faint">{student.number}</td>
-								<td class="td sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-page md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
+							<Table.Row class="group hover:bg-page/70">
+								<Table.Cell class="mono text-ink-faint">{student.number}</Table.Cell>
+								<Table.Cell class="sticky left-0 z-[1] bg-white whitespace-nowrap shadow-[1px_0_0_var(--color-line)] group-hover:bg-page md:static md:bg-transparent md:shadow-none md:group-hover:bg-transparent">
 									<a href="/report/student/{student.id}" class="font-medium text-ink hover:text-brand-700 hover:underline">{getFullName(student)}</a>
-								</td>
+								</Table.Cell>
 								{#each academicStore.periods as period}
 									{@const status = sessionByPeriod.get(period.number)?.records[student.id]}
-									<td class="px-1 py-1.5 text-center">
+									<Table.Cell variant="plain" class="px-1 py-1.5 text-center">
 										{#if status}
 											<span class="inline-flex h-9 min-w-11 items-center justify-center rounded-md px-2 text-small font-medium {STATUS_CELL_CLASS[status]}"
 												>{STATUS[status].shortLabel}</span
@@ -238,26 +239,26 @@
 										{:else}
 											<span class="text-small text-ink-faint">–</span>
 										{/if}
-									</td>
+									</Table.Cell>
 								{/each}
-							</tr>
+							</Table.Row>
 						{:else}
-							<tr><td colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</td></tr>
+							<Table.Row><Table.Cell variant="plain" colspan={academicStore.periods.length + 2} class="px-5 py-12 text-center text-body text-ink-faint">ห้องนี้ยังไม่มีนักเรียน</Table.Cell></Table.Row>
 						{/each}
-					</tbody>
+					</Table.Body>
 					{#if report.students.length}
-						<tfoot>
-							<tr class="border-t border-line-strong bg-page/60">
-								<td></td>
-								<td class="td sticky left-0 z-[1] bg-page text-small font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</td>
+						<Table.Footer>
+							<Table.Row class="border-t border-line-strong bg-page/60">
+								<Table.Cell variant="plain"></Table.Cell>
+								<Table.Cell class="sticky left-0 z-[1] bg-page text-small font-medium whitespace-nowrap text-ink-soft shadow-[1px_0_0_var(--color-line)] md:static md:bg-transparent md:shadow-none">มาเรียน (รวมมาสาย)</Table.Cell>
 								{#each academicStore.periods as period}
 									{@const presentCount = countPresent(period.number)}
-									<td class="td text-center text-small text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</td>
+									<Table.Cell class="text-center text-small text-ink-soft">{presentCount === null ? '–' : `${presentCount}/${report.students.length}`}</Table.Cell>
 								{/each}
-							</tr>
-						</tfoot>
+							</Table.Row>
+						</Table.Footer>
 					{/if}
-				</table>
+				</Table.Root>
 			</div>
 		</section>
 		{#if report.sessions.length}
