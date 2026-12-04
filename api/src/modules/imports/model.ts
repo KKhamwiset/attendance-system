@@ -31,6 +31,19 @@ export const ImportModel = {
 		skipped: SkippedLinesSchema
 	}),
 
+	teachersBody: t.Object({
+		rows: t.Array(
+			t.Object({
+				line: t.Optional(t.Integer()),
+				name: t.String({ minLength: 1, maxLength: 150 }),
+				// empty or missing keeps the teacher's current subjects
+				subjectCodes: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 20 }), { maxItems: 50 }))
+			}),
+			{ minItems: 1, maxItems: 1000 }
+		),
+		skipped: SkippedLinesSchema
+	}),
+
 	classroomsBody: t.Object({
 		classrooms: t.Array(
 			t.Composite([
@@ -55,4 +68,5 @@ export const ImportModel = {
 
 export type ImportPeriodsInput = (typeof ImportModel.periodsBody)['static'];
 export type ImportSubjectsInput = (typeof ImportModel.subjectsBody)['static'];
+export type ImportTeachersInput = (typeof ImportModel.teachersBody)['static'];
 export type ImportClassroomsInput = (typeof ImportModel.classroomsBody)['static'];

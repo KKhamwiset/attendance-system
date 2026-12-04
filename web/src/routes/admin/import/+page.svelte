@@ -7,7 +7,7 @@
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
-	import { parsePeriods, parseSubjects, type ExcelFile, type Sheet } from '#lib/utils/room-excel-import.js';
+	import { parsePeriods, parseSubjects, parseTeachers, type ExcelFile, type Sheet } from '#lib/utils/room-excel-import.js';
 	import ImportPreviewPanel from './ImportPreviewPanel.svelte';
 	import ImportStepsSidebar from './ImportStepsSidebar.svelte';
 	import {
@@ -22,7 +22,7 @@
 	} from './import-shared.js';
 
 	const requestedKind = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('type');
-	let importKind = $state<ImportKind>(requestedKind === 'subjects' || requestedKind === 'periods' ? requestedKind : 'classrooms');
+	let importKind = $state<ImportKind>(requestedKind === 'subjects' || requestedKind === 'periods' || requestedKind === 'teachers' ? requestedKind : 'classrooms');
 	let fileName = $state('');
 	let sheets = $state<ExcelFile>([]);
 	let readErrorMessage = $state('');
@@ -81,7 +81,16 @@
 
 	const parsedSubjects = $derived(activeSheet && importKind === 'subjects' ? parseSubjects(activeSheet, academicStore.subjects, fallbackGrade) : null);
 	const parsedPeriods = $derived(activeSheet && importKind === 'periods' ? parsePeriods(activeSheet, academicStore.periods) : null);
-	const parseResult = $derived(parsedStudents ?? parsedSubjects ?? parsedPeriods);
+	const parsedTeachers = $derived(
+		activeSheet && importKind === 'teachers'
+			? parseTeachers(
+					activeSheet,
+					teacherStore.teachers.map((teacher) => teacher.name),
+					academicStore.subjects.map((subject) => subject.code)
+				)
+			: null
+	);
+	const parseResult = $derived(parsedStudents ?? parsedSubjects ?? parsedPeriods ?? parsedTeachers);
 	const previewRows = $derived((parseResult?.rows ?? []) as PreviewRow[]);
 
 	async function runImport() {
@@ -131,6 +140,15 @@
 						`อัปเดต ${serverResult.updated}`
 					];
 					toastStore.show(`นำเข้าแล้ว: ${summaryParts.join(' · ')}`);
+				} else if (parsedTeachers) {
+					const validRows = parsedTeachers.rows.filter((row) => row.status !== 'error');
+					const serverResult = await teacherStore.importExcel(
+						validRows.map((row) => ({ line: row.line, name: row.name, subjectCodes: row.subjectCodes })),
+						skippedLines
+					);
+					await refreshDirectory(true);
+					importResult = { ...serverResult, skipped: skippedItems.length, sourceFileName, skippedItems };
+					toastStore.show(`นำเข้าแล้ว: ครูใหม่ ${serverResult.created} · อัปเดต ${serverResult.updated}`);
 				} else if (parsedPeriods) {
 					const validRows = parsedPeriods.rows.filter((row) => row.status !== 'error');
 					const serverResult = await academicStore.importPeriods(
@@ -171,7 +189,7 @@
 <PageHeader title="นำเข้าจาก Excel" subtitle="เพิ่มหรืออัปเดตข้อมูลทีละมากๆ จากไฟล์ .xlsx — ดูตัวอย่างก่อนนำเข้าทุกครั้ง ระบบไม่ลบข้อมูลเดิม" />
 
 <div class="tab-strip mb-6" role="group" aria-label="ประเภทข้อมูล">
-	{#each [['classrooms', 'ห้องเรียนและนักเรียน', classroomStore.classrooms.length], ['subjects', 'รายวิชา', academicStore.subjects.length], ['periods', 'คาบเรียน', academicStore.periods.length]] as [kindKey, label, existingCount]}
+	{#each [['classrooms', 'ห้องเรียนและนักเรียน', classroomStore.classrooms.length], ['teachers', 'ครู', teacherStore.teachers.length], ['subjects', 'รายวิชา', academicStore.subjects.length], ['periods', 'คาบเรียน', academicStore.periods.length]] as [kindKey, label, existingCount]}
 		{@const isSelected = importKind === kindKey}
 		<button aria-pressed={isSelected} onclick={() => switchImportKind(kindKey as ImportKind)} class="tab {isSelected ? 'tab-active' : ''}">
 			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>

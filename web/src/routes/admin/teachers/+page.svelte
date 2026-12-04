@@ -4,7 +4,9 @@
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
+	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
+	import { TEACHER_NAME_PREFIXES, joinTeacherName, splitTeacherName } from '#lib/utils/teacher-name.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
@@ -86,8 +88,23 @@
 
 	// ----- add / edit -----
 	let isTeacherModalOpen = $state(false);
-	let teacherForm = $state<{ id?: string; name: string; pin: string }>({ name: '', pin: '' });
+	let teacherForm = $state<{ id?: string; prefix: string; firstName: string; lastName: string; pin: string }>({
+		prefix: '',
+		firstName: '',
+		lastName: '',
+		pin: ''
+	});
+	const formName = $derived(joinTeacherName(teacherForm));
 	let selectedHomeroomIds = $state<string[]>([]);
+	let selectedSubjectIds = $state<string[]>([]);
+	// the subject picker shows one grade at a time
+	let subjectGrade = $state(1);
+	const subjectsOfGrade = $derived(
+		academicStore.subjects
+			.filter((subject) => subject.grade === subjectGrade)
+			.sort((first, second) => first.code.localeCompare(second.code, 'th', { numeric: true }))
+	);
+	const selectedSubjects = $derived(academicStore.subjects.filter((subject) => selectedSubjectIds.includes(subject.id)));
 	let avatarFileInput = $state<HTMLInputElement>();
 	let isUpdatingAvatar = $state(false);
 	const editingTeacherRecord = $derived(teacherForm.id ? teacherStore.getById(teacherForm.id) : undefined);
@@ -122,29 +139,44 @@
 	}
 
 	function openAddTeacher() {
-		teacherForm = { name: '', pin: '' };
+		teacherForm = { prefix: '', firstName: '', lastName: '', pin: '' };
 		selectedHomeroomIds = [];
+		selectedSubjectIds = [];
+		subjectGrade = 1;
 		isTeacherModalOpen = true;
 	}
 	function openEditTeacher(teacher: Teacher) {
-		teacherForm = { id: teacher.id, name: teacher.name, pin: '' };
-		selectedHomeroomIds = getHomeroomsOf(teacher.id).map((classroom) => classroom.id);
+		teacherForm = { id: teacher.id, ...splitTeacherName(teacher.name), pin: '' };
+		const homerooms = getHomeroomsOf(teacher.id);
+		selectedHomeroomIds = homerooms.map((classroom) => classroom.id);
+		selectedSubjectIds = teacher.subjectIds ?? [];
+		subjectGrade = academicStore.subjects.find((subject) => selectedSubjectIds.includes(subject.id))?.grade ?? homerooms[0]?.grade ?? 1;
 		isTeacherModalOpen = true;
+	}
+	function toggleSubject(subjectId: string, isSelected: boolean) {
+		selectedSubjectIds = isSelected ? selectedSubjectIds.filter((selectedId) => selectedId !== subjectId) : [...selectedSubjectIds, subjectId];
 	}
 	function toggleHomeroom(classroomId: string, isSelected: boolean) {
 		selectedHomeroomIds = isSelected ? selectedHomeroomIds.filter((selectedId) => selectedId !== classroomId) : [...selectedHomeroomIds, classroomId];
 	}
 	async function saveTeacher() {
-		if (!teacherForm.name.trim()) {
-			return toastStore.show('กรุณากรอกชื่อครู', 'error');
+		if (!teacherForm.prefix.trim()) {
+			return toastStore.show('กรุณากรอกคำนำหน้า เช่น นาย นาง นางสาว', 'error');
+		}
+		if (!teacherForm.firstName.trim()) {
+			return toastStore.show('กรุณากรอกชื่อ', 'error');
+		}
+		if (!teacherForm.lastName.trim()) {
+			return toastStore.show('กรุณากรอกนามสกุล', 'error');
 		}
 		if (!teacherForm.id && !isValidPin(teacherForm.pin)) {
 			return toastStore.show(`กรุณาตั้ง PIN เป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
 		}
-		const teacher = { ...teacherForm, name: teacherForm.name.trim() };
+		const teacher = { id: teacherForm.id, name: formName, pin: teacherForm.pin };
 		const homeroomIds = $state.snapshot(selectedHomeroomIds);
+		const subjectIds = $state.snapshot(selectedSubjectIds);
 		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
-		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds), successMessage)) {
+		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds), successMessage)) {
 			isTeacherModalOpen = false;
 		}
 	}
@@ -270,6 +302,14 @@
 									<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
 									<div class="min-w-0">
 										<span class="font-medium text-ink">{teacher.name}</span>
+										{#if teacher.subjectIds?.length}
+											<p class="mt-0.5 text-small text-ink-faint">
+												สอน {academicStore.subjects
+													.filter((subject) => teacher.subjectIds!.includes(subject.id))
+													.map((subject) => subject.code)
+													.join(', ')}
+											</p>
+										{/if}
 										<!-- on phones the PIN and homeroom columns fold in under the name -->
 										<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
 									</div>
@@ -349,11 +389,26 @@
 			</div>
 		{/if}
 		<div>
-			<label class="label" for="teacher-name">ชื่อ - สกุล (แสดงในหน้าเข้าสู่ระบบ)</label><input
-				id="teacher-name"
-				class="input"
-				bind:value={teacherForm.name}
-			/>
+			<div class="grid gap-3 sm:grid-cols-[8.5rem_1fr_1fr]">
+				<div>
+					<label class="label" for="teacher-prefix">คำนำหน้า</label>
+					<input id="teacher-prefix" class="input" list="teacher-prefixes" autocomplete="off" placeholder="นาย" bind:value={teacherForm.prefix} />
+				</div>
+				<div>
+					<label class="label" for="teacher-first-name">ชื่อ</label>
+					<input id="teacher-first-name" class="input" autocomplete="off" bind:value={teacherForm.firstName} />
+				</div>
+				<div>
+					<label class="label" for="teacher-last-name">นามสกุล</label>
+					<input id="teacher-last-name" class="input" autocomplete="off" bind:value={teacherForm.lastName} />
+				</div>
+			</div>
+			<datalist id="teacher-prefixes">
+				{#each TEACHER_NAME_PREFIXES as prefix}<option value={prefix}></option>{/each}
+			</datalist>
+			<p class="mt-1.5 text-small text-ink-faint">
+				แสดงในหน้าเข้าสู่ระบบว่า <span class="font-medium text-ink">{formName || '—'}</span>
+			</p>
 		</div>
 		{#if !teacherForm.id}
 			<div>
@@ -370,7 +425,7 @@
 			</div>
 		{/if}
 		<div>
-			<p class="label" id="homeroom-label">ครูประจำชั้นห้อง</p>
+			<p class="label" id="homeroom-label">ครูประจำชั้นห้อง <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
 			<div class="flex flex-wrap gap-2" role="group" aria-labelledby="homeroom-label">
 				{#each classroomStore.classrooms as classroom}
 					{@const isSelected = selectedHomeroomIds.includes(classroom.id)}
@@ -384,6 +439,38 @@
 					>
 				{/each}
 			</div>
+		</div>
+		<div>
+			<p class="label" id="subject-label">วิชาที่สอน <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
+			<div class="tab-strip mb-2.5 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:rounded-3xl" role="group" aria-label="ระดับชั้นของรายวิชา">
+				{#each GRADES as grade (grade)}
+					{@const isSelected = subjectGrade === grade}
+					{@const chosenCount = selectedSubjects.filter((subject) => subject.grade === grade).length}
+					<button type="button" aria-pressed={isSelected} onclick={() => (subjectGrade = grade)} class="tab justify-center px-2.5 max-sm:px-1 {isSelected ? 'tab-active' : ''}">
+						ม.{grade}{#if chosenCount}<span class="count {isSelected ? 'count-active' : ''}">{chosenCount}</span>{/if}
+					</button>
+				{/each}
+			</div>
+			<div class="flex max-h-56 flex-wrap gap-2 overflow-y-auto" role="group" aria-labelledby="subject-label">
+				{#each subjectsOfGrade as subject (subject.id)}
+					{@const isSelected = selectedSubjectIds.includes(subject.id)}
+					<button
+						type="button"
+						aria-pressed={isSelected}
+						onclick={() => toggleSubject(subject.id, isSelected)}
+						class="min-h-10 rounded-md border px-3 py-1.5 text-left text-body max-lg:min-h-11 {isSelected
+							? 'border-brand-600 bg-brand-600 text-white'
+							: 'border-line text-ink-soft hover:bg-page'}"><span class="mono font-medium">{subject.code}</span> {subject.name}</button
+					>
+				{:else}
+					<p class="text-small text-ink-faint">ยังไม่มีรายวิชาของ ม.{subjectGrade} — เพิ่มได้ที่หน้า<a href="/admin/subjects" class="text-brand-600 hover:underline">รายวิชา</a></p>
+				{/each}
+			</div>
+			{#if selectedSubjects.length}
+				<p class="mt-2 text-small text-ink-faint">
+					เลือกแล้ว {selectedSubjects.length} วิชา: {selectedSubjects.map((subject) => subject.code).join(', ')}
+				</p>
+			{/if}
 		</div>
 		{#if teacherForm.id}<p class="text-small text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
 	</div>

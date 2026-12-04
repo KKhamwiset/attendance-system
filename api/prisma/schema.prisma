@@ -42,19 +42,21 @@ model Teacher {
   pinFailedCount Int                 @default(0)
   pinLockedUntil DateTime?
   homerooms      Classroom[]         @relation("Homeroom")
+  /// The subjects this teacher teaches (optional, kept by the admin).
+  subjects       Subject[]           @relation("TeacherSubjects")
   slots          ScheduleSlot[]
   sessions       AttendanceSession[]
 }
 
 model Classroom {
-  id               String              @id @default(cuid())
-  name             String              @unique
-  grade            Int
-  room             String
-  homeroomTeachers Teacher[]           @relation("Homeroom")
-  students         Student[]
-  slots            ScheduleSlot[]
-  sessions         AttendanceSession[]
+  id                 String              @id @default(cuid())
+  name               String              @unique
+  grade              Int
+  room               String
+  homeroomTeachers   Teacher[]           @relation("Homeroom")
+  students           Student[]
+  slots              ScheduleSlot[]
+  sessions           AttendanceSession[]
   /// This room's page cut from the school's FET timetable PDF, as a PNG.
   timetable          Bytes?
   timetableUpdatedAt DateTime?
@@ -86,10 +88,11 @@ model Period {
 /// Subject list per grade level (ม.1–ม.6), kept by the admin. Teachers type a subject code when taking
 /// attendance; this list only suggests codes and shows names (AttendanceSession.subjectCode stays free text).
 model Subject {
-  id    String @id @default(cuid())
-  grade Int
-  code  String
-  name  String
+  id       String    @id @default(cuid())
+  grade    Int
+  code     String
+  name     String
+  teachers Teacher[] @relation("TeacherSubjects")
 
   @@unique([grade, code])
 }

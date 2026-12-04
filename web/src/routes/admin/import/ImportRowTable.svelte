@@ -43,6 +43,9 @@
 					<th class="th whitespace-nowrap">เลขที่</th>
 					<th class="th">รหัส</th>
 					<th class="th">ชื่อ - สกุล</th>
+				{:else if importKind === 'teachers'}
+					<th class="th">ชื่อ - สกุล</th>
+					<th class="th">วิชาที่สอน</th>
 				{:else if importKind === 'periods'}
 					<th class="th">คาบ</th>
 					<th class="th">เวลาเริ่ม</th>
@@ -72,7 +75,10 @@
 							{STATUS_LABEL[row.status]}
 						</span>
 					</td>
-					{#if 'firstName' in row}
+					{#if 'subjectCodes' in row}
+						<td class="td min-w-48">{row.name || '—'}</td>
+						<td class="td mono">{row.subjectCodes.join(' ') || '—'}</td>
+					{:else if 'firstName' in row}
 						<td class="td whitespace-nowrap">{row.roomName || '—'}</td>
 						<td class="td mono">{row.number}</td>
 						<td class="td mono">{row.code || '—'}</td>

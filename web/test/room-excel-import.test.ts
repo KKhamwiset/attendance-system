@@ -7,6 +7,7 @@ import {
 	parseRoomAndTeacher,
 	parseStudentData,
 	parseSubjects,
+	parseTeachers,
 	parseTime,
 	splitThaiName,
 	type Sheet
@@ -117,6 +118,33 @@ describe('parseSubjects', () => {
 			['ท31101', 'error'],
 			['ค31101', 'update']
 		]);
+	});
+});
+
+describe('parseTeachers', () => {
+	test('joins prefix and name, matches existing teachers without their prefix, checks subject codes', () => {
+		const sheet: Sheet = [
+			['รายชื่อครู'],
+			['คำนำหน้า', 'ชื่อ', 'นามสกุล', 'วิชาที่สอน'],
+			['นาย', 'สมชาย', 'ใจดี', 'ค21101, ค22101'],
+			['นางสาว', 'สมศรี', 'รักเรียน', null],
+			['', 'ไม่มี', 'คำนำหน้า', 'X1'],
+			['นาย', 'สมชาย', 'ใจดี', '']
+		];
+		const result = parseTeachers(sheet, ['สมศรี รักเรียน'], ['ค21101', 'ค22101']);
+		expect(result.rows.map((row) => [row.line, row.name, row.subjectCodes, row.status])).toEqual([
+			[3, 'นายสมชาย ใจดี', ['ค21101', 'ค22101'], 'new'],
+			[4, 'นางสาวสมศรี รักเรียน', [], 'update'],
+			[5, 'ไม่มี คำนำหน้า', ['X1'], 'error'],
+			[6, 'นายสมชาย ใจดี', [], 'error']
+		]);
+		expect(result.rows[2]!.errors).toEqual(['ไม่มีคำนำหน้า', 'ไม่พบรหัสวิชา X1 — นำเข้ารายวิชาก่อน']);
+		expect(result.rows[3]!.errors).toEqual(['ชื่อซ้ำกับแถว 3']);
+	});
+
+	test('needs prefix, first and last name as separate columns', () => {
+		expect(parseTeachers([['ชื่อ-สกุล', 'วิชาที่สอน'], ['นายสมชาย ใจดี', '']], [], []).error).toBeDefined();
+		expect(parseTeachers([['คำนำหน้า', 'ชื่อ', 'วิชาที่สอน'], ['นาย', 'สมชาย', '']], [], []).error).toContain('นามสกุล');
 	});
 });
 

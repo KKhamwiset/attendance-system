@@ -1,6 +1,8 @@
 // Turn spreadsheet rows (from read-excel-file) into student / subject rows for the import API.
 // Pure functions: no app state, so they can be tested on their own.
 
+import { joinTeacherName, normalizeTeacherKey } from './teacher-name';
+
 export type Cell = string | number | boolean | Date | null;
 export type Sheet = Cell[][];
 export type ExcelSheet = { sheet: string; data: Sheet };
@@ -348,6 +350,98 @@ export function parseSubjects(
 		rows.push({ line, grade, code, name, errors, status: errors.length ? 'error' : existingKeys.has(gradeAndCode) ? 'update' : 'new' });
 	}
 	return { rows, error: rows.length ? undefined : 'ไม่มีข้อมูลรายวิชาใต้หัวตาราง', usedFallbackGrade: columns.grade === undefined };
+}
+
+// ---------- teachers ----------
+
+const TEACHER_COLUMN_ALIASES = {
+	prefix: ['คำนำหน้า', 'คำนำหน้าชื่อ', 'prefix', 'title'],
+	firstName: ['ชื่อ', 'firstname', 'name'],
+	lastName: ['นามสกุล', 'สกุล', 'lastname', 'surname'],
+	subjects: ['วิชาที่สอน', 'รหัสวิชาที่สอน', 'วิชา', 'รหัสวิชา', 'subjects']
+} as const;
+
+export interface TeacherImportRow {
+	line: number;
+	prefix: string;
+	firstName: string;
+	lastName: string;
+	/** As stored: prefix joined to the first name. */
+	name: string;
+	subjectCodes: string[];
+	status: 'new' | 'update' | 'error';
+	errors: string[];
+}
+
+/** Prefix, first and last name are required; "วิชาที่สอน" is optional: subject codes split by spaces, commas or new lines. */
+export function parseTeachers(
+	sheet: Sheet,
+	existingTeacherNames: string[],
+	existingSubjectCodes: string[]
+): { rows: TeacherImportRow[]; error?: string } {
+	const header = findHeaderRow(sheet, TEACHER_COLUMN_ALIASES);
+	if (!header) {
+		return { rows: [], error: 'ไม่พบหัวตาราง — ต้องมีคอลัมน์ คำนำหน้า ชื่อ และ นามสกุล (ดูไฟล์ตัวอย่าง)' };
+	}
+	const columns = header.columnIndexes;
+	if (columns.prefix === undefined || columns.firstName === undefined || columns.lastName === undefined) {
+		return { rows: [], error: 'ต้องมีคอลัมน์ "คำนำหน้า" "ชื่อ" และ "นามสกุล" แยกกัน' };
+	}
+
+	const existingKeys = new Set(existingTeacherNames.map(normalizeTeacherKey));
+	const knownCodes = new Set(existingSubjectCodes);
+	const firstLineByKey = new Map<string, number>();
+	const rows: TeacherImportRow[] = [];
+	for (let rowIndex = header.rowIndex + 1; rowIndex < sheet.length; rowIndex++) {
+		const rowCells = sheet[rowIndex]!;
+		if (isBlankRow(rowCells)) {
+			continue;
+		}
+		const line = rowIndex + 1;
+		const errors: string[] = [];
+		const prefix = toText(rowCells[columns.prefix]);
+		const firstName = toText(rowCells[columns.firstName]);
+		const lastName = toText(rowCells[columns.lastName]);
+		if (!prefix) {
+			errors.push('ไม่มีคำนำหน้า');
+		}
+		if (!firstName) {
+			errors.push('ไม่มีชื่อ');
+		}
+		if (!lastName) {
+			errors.push('ไม่มีนามสกุล');
+		}
+		const subjectCodes = [
+			...new Set(
+				(columns.subjects === undefined ? '' : toCodeText(rowCells[columns.subjects]))
+					.split(/[\s,;、]+/)
+					.map(normalizeSubjectCode)
+					.filter(Boolean)
+			)
+		];
+		const unknownCodes = subjectCodes.filter((code) => !knownCodes.has(code));
+		if (unknownCodes.length) {
+			errors.push(`ไม่พบรหัสวิชา ${unknownCodes.join(', ')} — นำเข้ารายวิชาก่อน`);
+		}
+		const name = joinTeacherName({ prefix, firstName, lastName });
+		const key = normalizeTeacherKey(name);
+		if (firstName && firstLineByKey.has(key)) {
+			errors.push(`ชื่อซ้ำกับแถว ${firstLineByKey.get(key)}`);
+		} else {
+			firstLineByKey.set(key, line);
+		}
+		rows.push({
+			line,
+			prefix,
+			firstName,
+			lastName,
+			name,
+			subjectCodes,
+			errors,
+			status: errors.length ? 'error' : existingKeys.has(key) ? 'update' : 'new'
+		});
+	}
+	return { rows, error: rows.length ? undefined : 'ไม่มีรายชื่อครูใต้หัวตาราง' };
 }
 
 // ---------- periods ----------

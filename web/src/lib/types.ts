@@ -11,6 +11,8 @@ export interface Teacher {
 	/** Admin only: whether a PIN is set / the teacher is locked out after wrong PINs. */
 	hasPin?: boolean;
 	locked?: boolean;
+	/** Admin only: the subjects this teacher teaches. */
+	subjectIds?: string[];
 }
 
 export interface Classroom {

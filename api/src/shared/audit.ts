@@ -24,6 +24,7 @@ export const AUDIT_ACTIONS = [
 	'import.students',
 	'import.subjects',
 	'import.periods',
+	'import.teachers',
 	'import.classrooms',
 	'school.update'
 ] as const;

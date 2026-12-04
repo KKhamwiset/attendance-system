@@ -14,7 +14,14 @@ export const sessionSelect = {
 	recordedBy: { select: { name: true } },
 	records: { select: { studentId: true, status: true } }
 } as const;
-export const teacherSelect = { id: true, name: true, pinHash: true, pinLockedUntil: true, avatarMimeType: true } as const;
+export const teacherSelect = {
+	id: true,
+	name: true,
+	pinHash: true,
+	pinLockedUntil: true,
+	avatarMimeType: true,
+	subjects: { select: { id: true } }
+} as const;
 export const studentSelect = {
 	id: true,
 	code: true,
@@ -48,13 +55,24 @@ export const toStudentDto = (student: {
 
 /** Public: id + name + avatar flag (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */
 export const toTeacherDto = (
-	teacher: { id: string; name: string; pinHash: string | null; pinLockedUntil: Date | null; avatarMimeType: string | null },
+	teacher: {
+		id: string;
+		name: string;
+		pinHash: string | null;
+		pinLockedUntil: Date | null;
+		avatarMimeType: string | null;
+		subjects: { id: string }[];
+	},
 	isFull: boolean
 ) => ({
 	id: teacher.id,
 	name: teacher.name,
 	hasAvatar: Boolean(teacher.avatarMimeType),
-	...(isFull && { hasPin: !!teacher.pinHash, locked: !!teacher.pinLockedUntil && teacher.pinLockedUntil > new Date() })
+	...(isFull && {
+		hasPin: !!teacher.pinHash,
+		locked: !!teacher.pinLockedUntil && teacher.pinLockedUntil > new Date(),
+		subjectIds: teacher.subjects.map((subject) => subject.id)
+	})
 });
 
 export const toClassroomDto = (classroom: {

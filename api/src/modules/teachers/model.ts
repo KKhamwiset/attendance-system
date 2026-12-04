@@ -4,11 +4,13 @@ export const TeacherModel = {
 	createBody: t.Object({
 		name: t.String({ minLength: 1, maxLength: 100 }),
 		pin: t.String({ maxLength: 12 }),
-		homeroomClassroomIds: t.Array(t.String())
+		homeroomClassroomIds: t.Array(t.String()),
+		subjectIds: t.Optional(t.Array(t.String()))
 	}),
 	updateBody: t.Object({
 		name: t.Optional(t.String({ minLength: 1 })),
-		homeroomClassroomIds: t.Optional(t.Array(t.String()))
+		homeroomClassroomIds: t.Optional(t.Array(t.String())),
+		subjectIds: t.Optional(t.Array(t.String()))
 	}),
 	setPinBody: t.Object({
 		pin: t.String({ maxLength: 12 })

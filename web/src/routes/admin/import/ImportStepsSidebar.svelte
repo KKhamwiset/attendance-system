@@ -32,6 +32,16 @@
 				<li>คอลัมน์ในตาราง: ลำดับ/เลขที่, <b class="font-semibold">เลขประจำตัว</b>, คำนำหน้า, <b class="font-semibold">ชื่อ-สกุล</b></li>
 				<li>รหัสนักเรียนที่มีอยู่แล้ว = อัปเดตข้อมูล (ย้ายห้องได้)</li>
 			</ul>
+		{:else if importKind === 'teachers'}
+			<p class="mt-2 text-body leading-relaxed text-ink-soft">
+				คอลัมน์: <b class="font-semibold">คำนำหน้า</b>, <b class="font-semibold">ชื่อ</b>, <b class="font-semibold">นามสกุล</b> และวิชาที่สอน (ไม่บังคับ)
+			</p>
+			<ul class="mt-2 list-disc space-y-1 pl-5 text-small text-ink-faint">
+				<li>สำหรับครูที่ไม่ได้เป็นครูที่ปรึกษา (ครูที่ปรึกษานำเข้าพร้อมห้องเรียนได้เลย)</li>
+				<li>วิชาที่สอน: ใส่รหัสวิชา คั่นด้วยเว้นวรรคหรือจุลภาค เช่น ค21101 ค22101 — ต้องนำเข้ารายวิชาก่อน</li>
+				<li>ชื่อที่มีในระบบแล้ว = อัปเดต · ช่องวิชาที่สอนว่าง = คงวิชาเดิมไว้</li>
+				<li>ครูใหม่ยังไม่มี PIN — ตั้งได้ที่หน้าจัดการครู</li>
+			</ul>
 		{:else if importKind === 'periods'}
 			<p class="mt-2 text-body leading-relaxed text-ink-soft">
 				คอลัมน์: <b class="font-semibold">คาบ</b>, <b class="font-semibold">เวลาเริ่ม</b>, <b class="font-semibold">เวลาสิ้นสุด</b> (เช่น 08:30)

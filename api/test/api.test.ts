@@ -469,3 +469,60 @@ describe('attendance session photo', () => {
 		expect(await getObject(photoKey!)).toBeNull();
 	});
 });
+
+describe('teacher subjects', () => {
+	test('an admin adds a teacher who is no homeroom teacher, with or without the subjects they teach', async () => {
+		const [math, thai] = await Promise.all([
+			prisma.subject.create({ data: { grade: 2, code: 'ค22101', name: 'คณิตศาสตร์' } }),
+			prisma.subject.create({ data: { grade: 2, code: 'ท22101', name: 'ภาษาไทย' } })
+		]);
+		const plain = await call('POST', '/teachers', { token: adminToken, body: { name: 'นายไม่มีวิชา ทดสอบ', pin: '4321', homeroomClassroomIds: [] } });
+		expect(plain.status).toBe(200);
+		expect(plain.data.subjectIds).toEqual([]);
+
+		const created = await call('POST', '/teachers', {
+			token: adminToken,
+			body: { name: 'นางสาวสอนเลข ทดสอบ', pin: '4321', homeroomClassroomIds: [], subjectIds: [math.id] }
+		});
+		expect(created.status).toBe(200);
+		expect(created.data.subjectIds).toEqual([math.id]);
+		expect((await logsOf('teacher.create')).at(-1)?.summary).toContain('สอน ค22101 (ม.2)');
+
+		const updated = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { subjectIds: [thai.id] } });
+		expect(updated.data.subjectIds).toEqual([thai.id]);
+		expect((await logsOf('teacher.update')).at(-1)?.summary).toContain('วิชาที่สอน ค22101 (ม.2) → ท22101 (ม.2)');
+
+		// the login picker is public: it gets names, not who teaches what
+		const publicTeacher = (await call('GET', '/schedule')).data.teachers.find((teacher: { id: string }) => teacher.id === created.data.id);
+		expect(publicTeacher.subjectIds).toBeUndefined();
+		// deleting a subject just drops it from the teacher
+		await prisma.subject.delete({ where: { id: thai.id } });
+		expect((await prisma.teacher.findUniqueOrThrow({ where: { id: created.data.id }, select: { subjects: true } })).subjects).toEqual([]);
+	});
+
+	test('an admin imports teachers from Excel: new ones, existing ones by name without prefix, subjects by code', async () => {
+		const science = await prisma.subject.create({ data: { grade: 3, code: 'ว23101', name: 'วิทยาศาสตร์' } });
+		const existing = await prisma.teacher.create({ data: { name: 'สมศรี นำเข้าครู' } });
+		const importTeachers = (rows: { line?: number; name: string; subjectCodes?: string[] }[]) =>
+			call('POST', '/import/teachers', { token: adminToken, body: { rows } });
+
+		// an unknown code or a repeated name writes nothing
+		expect((await importTeachers([{ line: 2, name: 'นายใหม่ นำเข้าครู', subjectCodes: ['X99999'] }])).status).toBe(400);
+		const duplicated = await importTeachers([{ line: 2, name: 'นายซ้ำ นำเข้าครู' }, { line: 3, name: 'ซ้ำ นำเข้าครู' }]);
+		expect(duplicated.status).toBe(400);
+		expect(duplicated.data.message).toContain('แถว 3: ชื่อครูซ้ำกับแถว 2');
+		expect(await prisma.teacher.count({ where: { name: { contains: 'ซ้ำ' } } })).toBe(0);
+
+		const imported = await importTeachers([
+			{ line: 2, name: 'นายใหม่ นำเข้าครู', subjectCodes: ['ว 23101'] },
+			{ line: 3, name: 'นางสมศรี นำเข้าครู' }
+		]);
+		expect(imported.status).toBe(200);
+		expect(imported.data).toEqual({ created: 1, updated: 1 });
+		const created = await prisma.teacher.findFirstOrThrow({ where: { name: 'นายใหม่ นำเข้าครู' }, select: { pinHash: true, subjects: { select: { id: true } } } });
+		expect(created.pinHash).toBeNull();
+		expect(created.subjects).toEqual([{ id: science.id }]);
+		expect((await prisma.teacher.findUniqueOrThrow({ where: { id: existing.id } })).name).toBe('นางสมศรี นำเข้าครู');
+		expect((await logsOf('import.teachers')).at(-1)?.summary).toBe('นำเข้าครูจาก Excel: เพิ่ม 1 · อัปเดต 1');
+	});
+});

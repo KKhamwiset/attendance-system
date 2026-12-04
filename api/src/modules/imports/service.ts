@@ -4,7 +4,7 @@ import { HttpError } from '../../shared/errors';
 import { writeAuditLog, type AuditActor } from '../../shared/audit';
 import { normalizeSubjectCode } from '../../shared/schemas';
 import { PeriodService } from '../periods/service';
-import type { ImportClassroomsInput, ImportPeriodsInput, ImportSubjectsInput } from './model';
+import type { ImportClassroomsInput, ImportPeriodsInput, ImportSubjectsInput, ImportTeachersInput } from './model';
 
 type StudentRow = { code: string; classroomId: string; number: number; prefix: string; firstName: string; lastName: string };
 
@@ -26,7 +26,7 @@ async function writeStudents(transaction: Prisma.TransactionClient, students: St
 			"firstName" = EXCLUDED."firstName", "lastName" = EXCLUDED."lastName"`;
 }
 
-// Keep in sync with normalizeTeacherKey in web/src/routes/admin/import/import-shared.ts (the preview's "new teacher" badge).
+// Keep in sync with normalizeTeacherKey in web/src/lib/utils/teacher-name.ts (the import preview's new / update badge).
 const TEACHER_PREFIXES = ['ว่าที่ร้อยตรี', 'นางสาว', 'นาย', 'นาง', 'ดร.', 'ผศ.', 'ครู', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
 
 function cleanWhitespace(text: string) {
@@ -120,6 +120,88 @@ export abstract class ImportService {
 					{
 						action: 'import.subjects',
 						summary: `นำเข้ารายวิชาจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}${skippedLines.length ? ` · ข้าม ${skippedLines.length}` : ''}`,
+						...(skippedLines.length ? { details: { changes: skippedLines } } : {})
+					},
+					transaction
+				);
+			},
+			{ timeout: 60_000 }
+		);
+		return { created: rows.length - updatedCount, updated: updatedCount };
+	}
+
+	// Teachers by name, for those the room import never creates (not homeroom advisors). Matched like the room import:
+	// the name without its prefix, so "นายสมชาย ใจดี" updates an imported "สมชาย ใจดี". New teachers have no PIN yet.
+	static async importTeachers(actor: AuditActor, inputRows: ImportTeachersInput['rows'], skipped?: string[]) {
+		const errors: string[] = [];
+		const lineByKey = new Map<string, number>();
+		const rows = inputRows.map((row, index) => ({
+			line: row.line ?? index + 1,
+			name: cleanWhitespace(row.name),
+			subjectCodes: [...new Set((row.subjectCodes ?? []).map(normalizeSubjectCode).filter(Boolean))]
+		}));
+		for (const row of rows) {
+			const key = normalizeTeacherKey(row.name);
+			if (!key) {
+				errors.push(`แถว ${row.line}: ไม่มีชื่อครู`);
+				continue;
+			}
+			const firstLine = lineByKey.get(key);
+			if (firstLine !== undefined) {
+				errors.push(`แถว ${row.line}: ชื่อครูซ้ำกับแถว ${firstLine}`);
+			}
+			lineByKey.set(key, row.line);
+		}
+
+		// A code names the subject in every grade that has it (ว21101 is one subject, but a code may repeat per grade).
+		const allCodes = [...new Set(rows.flatMap((row) => row.subjectCodes))];
+		const subjects = allCodes.length
+			? await prisma.subject.findMany({ where: { code: { in: allCodes } }, select: { id: true, code: true } })
+			: [];
+		const subjectIdsByCode = new Map<string, string[]>();
+		for (const subject of subjects) {
+			subjectIdsByCode.set(subject.code, [...(subjectIdsByCode.get(subject.code) ?? []), subject.id]);
+		}
+		for (const row of rows) {
+			const unknownCodes = row.subjectCodes.filter((code) => !subjectIdsByCode.has(code));
+			if (unknownCodes.length) {
+				errors.push(`แถว ${row.line}: ไม่พบรหัสวิชา ${unknownCodes.join(', ')}`);
+			}
+		}
+		if (errors.length) {
+			throw new HttpError(400, errors.slice(0, 20).join('\n'));
+		}
+
+		const teacherIdByKey = new Map<string, string>();
+		for (const teacher of await prisma.teacher.findMany({ select: { id: true, name: true } })) {
+			const key = normalizeTeacherKey(teacher.name);
+			if (key && !teacherIdByKey.has(key)) {
+				teacherIdByKey.set(key, teacher.id);
+			}
+		}
+		const updatedCount = rows.filter((row) => teacherIdByKey.has(normalizeTeacherKey(row.name))).length;
+		const skippedLines = cleanSkippedLines(skipped);
+		await prisma.$transaction(
+			async (transaction) => {
+				for (const row of rows) {
+					const subjectIds = row.subjectCodes.flatMap((code) => subjectIdsByCode.get(code)!).map((id) => ({ id }));
+					const teacherId = teacherIdByKey.get(normalizeTeacherKey(row.name));
+					if (teacherId) {
+						await transaction.teacher.update({
+							where: { id: teacherId },
+							data: { name: row.name, ...(subjectIds.length ? { subjects: { set: subjectIds } } : {}) }
+						});
+					} else {
+						await transaction.teacher.create({
+							data: { name: row.name, ...(subjectIds.length ? { subjects: { connect: subjectIds } } : {}) }
+						});
+					}
+				}
+				await writeAuditLog(
+					actor,
+					{
+						action: 'import.teachers',
+						summary: `นำเข้าครูจาก Excel: เพิ่ม ${rows.length - updatedCount} · อัปเดต ${updatedCount}${skippedLines.length ? ` · ข้าม ${skippedLines.length}` : ''}`,
 						...(skippedLines.length ? { details: { changes: skippedLines } } : {})
 					},
 					transaction

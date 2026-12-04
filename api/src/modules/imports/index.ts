@@ -20,6 +20,13 @@ export const importController = new Elysia({ prefix: '/import' })
 		{ body: ImportModel.subjectsBody }
 	)
 	.post(
+		'/teachers',
+		({ user, body }) => {
+			return ImportService.importTeachers(requireAdmin(user), body.rows, body.skipped);
+		},
+		{ body: ImportModel.teachersBody }
+	)
+	.post(
 		'/classrooms',
 		({ user, body }) => {
 			return ImportService.importClassrooms(requireAdmin(user), body.classrooms, body.skipped);

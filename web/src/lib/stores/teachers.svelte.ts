@@ -31,10 +31,10 @@ class TeacherStore {
 	}
 
 	/** Create (with the admin-chosen 4-digit PIN) or edit a teacher. */
-	async upsert(teacher: { id?: string; name: string; pin?: string }, homeroomClassroomIds: string[]) {
+	async upsert(teacher: { id?: string; name: string; pin?: string }, homeroomClassroomIds: string[], subjectIds: string[]) {
 		const body = teacher.id
-			? { name: teacher.name, homeroomClassroomIds }
-			: { name: teacher.name, pin: teacher.pin, homeroomClassroomIds };
+			? { name: teacher.name, homeroomClassroomIds, subjectIds }
+			: { name: teacher.name, pin: teacher.pin, homeroomClassroomIds, subjectIds };
 		const savedTeacher = await apiClient.request<Teacher>(teacher.id ? `/teachers/${teacher.id}` : '/teachers', {
 			method: teacher.id ? 'PATCH' : 'POST',
 			body
@@ -58,6 +58,14 @@ class TeacherStore {
 		const savedTeacher = await apiClient.request<Teacher>(`/teachers/${teacherId}/avatar`, { method: 'DELETE' });
 		this.upsertLocal(savedTeacher);
 		avatarStore.bump('TEACHER', teacherId);
+	}
+
+	/** Excel import; the caller reloads the directory (refreshDirectory) to pick up the new teachers. */
+	importExcel(rows: { line: number; name: string; subjectCodes: string[] }[], skipped?: string[]) {
+		return apiClient.request<{ created: number; updated: number }>('/import/teachers', {
+			method: 'POST',
+			body: { rows, ...(skipped?.length ? { skipped } : {}) }
+		});
 	}
 
 	async delete(id: string) {

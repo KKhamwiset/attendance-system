@@ -10,6 +10,11 @@ const classroomNames = async (ids: string[]) =>
 	(await prisma.classroom.findMany({ where: { id: { in: ids } }, select: { name: true }, orderBy: { name: 'asc' } }))
 		.map((classroom) => classroom.name)
 		.join(', ') || '–';
+// "ค21101 (ม.1)": a code alone is not unique, the same code can exist in two grades
+const subjectNames = async (ids: string[]) =>
+	(await prisma.subject.findMany({ where: { id: { in: ids } }, select: { code: true, grade: true }, orderBy: [{ grade: 'asc' }, { code: 'asc' }] }))
+		.map((subject) => `${subject.code} (ม.${subject.grade})`)
+		.join(', ') || '–';
 
 export abstract class TeacherService {
 	static async create(actor: AuditActor, data: CreateTeacherInput) {
@@ -19,24 +24,35 @@ export abstract class TeacherService {
 		const pinHash = await Bun.password.hash(data.pin);
 		const createdTeacher = await prisma.$transaction(async (transaction) => {
 			const teacher = await transaction.teacher.create({
-				data: { name: data.name, pinHash, homerooms: { connect: data.homeroomClassroomIds.map((id) => ({ id })) } },
+				data: {
+					name: data.name,
+					pinHash,
+					homerooms: { connect: data.homeroomClassroomIds.map((id) => ({ id })) },
+					subjects: { connect: (data.subjectIds ?? []).map((id) => ({ id })) }
+				},
 				select: teacherSelect
 			});
 			const homerooms = data.homeroomClassroomIds.length ? ` · ครูประจำชั้น ${await classroomNames(data.homeroomClassroomIds)}` : '';
-			await writeAuditLog(actor, { action: 'teacher.create', summary: `เพิ่มครู ${teacher.name}${homerooms}`, details: { teacherId: teacher.id } }, transaction);
+			const subjects = data.subjectIds?.length ? ` · สอน ${await subjectNames(data.subjectIds)}` : '';
+			await writeAuditLog(
+				actor,
+				{ action: 'teacher.create', summary: `เพิ่มครู ${teacher.name}${homerooms}${subjects}`, details: { teacherId: teacher.id } },
+				transaction
+			);
 			return teacher;
 		});
 		return toTeacherDto(createdTeacher, true);
 	}
 
 	static async update(actor: AuditActor, id: string, data: UpdateTeacherInput) {
-		const before = await prisma.teacher.findUniqueOrThrow({ where: { id }, select: { name: true, homerooms: { select: { id: true } } } });
+		const before = await prisma.teacher.findUniqueOrThrow({ where: { id }, select: { name: true, homerooms: { select: { id: true } }, subjects: { select: { id: true } } } });
 		const updatedTeacher = await prisma.$transaction(async (transaction) => {
 			const teacher = await transaction.teacher.update({
 				where: { id },
 				data: {
 					...(data.name && { name: data.name }),
-					...(data.homeroomClassroomIds && { homerooms: { set: data.homeroomClassroomIds.map((classroomId) => ({ id: classroomId })) } })
+					...(data.homeroomClassroomIds && { homerooms: { set: data.homeroomClassroomIds.map((classroomId) => ({ id: classroomId })) } }),
+					...(data.subjectIds && { subjects: { set: data.subjectIds.map((subjectId) => ({ id: subjectId })) } })
 				},
 				select: { ...teacherSelect, homerooms: { select: { id: true } } }
 			});
@@ -48,6 +64,11 @@ export abstract class TeacherService {
 			const afterIds = teacher.homerooms.map((room) => room.id).sort();
 			if (beforeIds.join() !== afterIds.join()) {
 				changes.push(`ห้องประจำชั้น ${await classroomNames(beforeIds)} → ${await classroomNames(afterIds)}`);
+			}
+			const beforeSubjectIds = before.subjects.map((subject) => subject.id).sort();
+			const afterSubjectIds = teacher.subjects.map((subject) => subject.id).sort();
+			if (beforeSubjectIds.join() !== afterSubjectIds.join()) {
+				changes.push(`วิชาที่สอน ${await subjectNames(beforeSubjectIds)} → ${await subjectNames(afterSubjectIds)}`);
 			}
 			if (changes.length) {
 				await writeAuditLog(

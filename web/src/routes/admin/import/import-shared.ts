@@ -7,13 +7,15 @@ import {
 	type ExcelFile,
 	type PeriodImportRow,
 	type StudentImportRow,
-	type SubjectImportRow
+	type SubjectImportRow,
+	type TeacherImportRow
 } from '#lib/utils/room-excel-import.js';
 import { formatPeriodLabel } from '#lib/utils/attendance.js';
+import { normalizeTeacherKey } from '#lib/utils/teacher-name.js';
 
-export type ImportKind = 'classrooms' | 'subjects' | 'periods';
+export type ImportKind = 'classrooms' | 'teachers' | 'subjects' | 'periods';
 
-export type PreviewRow = StudentImportRow | SubjectImportRow | PeriodImportRow;
+export type PreviewRow = StudentImportRow | TeacherImportRow | SubjectImportRow | PeriodImportRow;
 
 export interface ParsedHomeroomTeacher {
 	name: string;
@@ -52,6 +54,16 @@ export function buildSkippedItems(rows: PreviewRow[]): SkippedImportItem[] {
 	return rows
 		.filter((row) => row.status === 'error')
 		.map((row) => {
+			// before the student check: teacher rows have a firstName too
+			if ('subjectCodes' in row) {
+				return {
+					line: row.line,
+					group: 'ครู',
+					code: row.subjectCodes.join(' ') || '—',
+					label: row.name || '—',
+					reasons: row.errors
+				};
+			}
 			if ('firstName' in row) {
 				const fullName = `${row.prefix}${row.firstName} ${row.lastName}`.trim();
 				return {
@@ -106,20 +118,6 @@ export async function downloadSkippedReport(items: SkippedImportItem[], sourceFi
 			columns: [{ width: 14 }, { width: 12 }, { width: 16 }, { width: 28 }, { width: 42 }]
 		}
 	).toFile(`รายการที่ยังไม่ได้นำเข้า-${baseName}.xlsx`);
-}
-
-// Keep in sync with normalizeTeacherKey in api/src/modules/imports/service.ts, which decides who is really new.
-const TEACHER_PREFIXES = ['ว่าที่ร้อยตรี', 'นางสาว', 'นาย', 'นาง', 'ดร.', 'ผศ.', 'ครู', 'Miss', 'Mrs.', 'Mr.', 'Ms.'];
-
-export function normalizeTeacherKey(rawName: string) {
-	let normalized = rawName.trim().replace(/\s+/g, ' ');
-	for (const prefix of TEACHER_PREFIXES) {
-		if (normalized.startsWith(prefix)) {
-			normalized = normalized.slice(prefix.length).trim();
-			break;
-		}
-	}
-	return normalized.toLowerCase();
 }
 
 /** Parse every sheet of a multi-room Excel workbook and validate cross-sheet duplicates. */
@@ -279,6 +277,16 @@ export async function downloadImportTemplate(
 				[2, '04602', 'เด็กหญิง', 'ณัฐธิดา', 'แสงทอง']
 			])
 		]).toFile('แม่แบบ-ห้องเรียนและนักเรียน.xlsx');
+	} else if (importKind === 'teachers') {
+		await writeXlsxFile(
+			[
+				['คำนำหน้า', 'ชื่อ', 'นามสกุล', 'วิชาที่สอน'].map(toHeaderCell),
+				['นาย', 'สมชาย', 'ใจดี', 'ค21101 ค22101'].map(toCell),
+				['นางสาว', 'สมศรี', 'รักเรียน', 'ท21101'].map(toCell),
+				['นาง', 'วันดี', 'มีสุข', ''].map(toCell)
+			],
+			{ columns: [{ width: 12 }, { width: 18 }, { width: 18 }, { width: 28 }] }
+		).toFile('แม่แบบ-ครู.xlsx');
 	} else if (importKind === 'periods') {
 		const examplePeriods = periods.length
 			? periods
