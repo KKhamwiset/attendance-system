@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
@@ -77,8 +78,8 @@
 	subtitle={currentPeriod ? `${formatThaiDate(TODAY)} · ${formatPeriodLabel(currentPeriod.number)} (${currentPeriod.start}–${currentPeriod.end})` : formatThaiDate(TODAY)}
 >
 	{#snippet actions()}
-		<a href="/search" class="btn-ghost"><ExternalLink size={16} />รายงานสาธารณะ</a>
-		<a href="/admin/import" class="btn-primary"><FileSpreadsheet size={16} />นำเข้าจาก Excel</a>
+		<Button variant="outline" href="/search"><ExternalLink size={16} />รายงานสาธารณะ</Button>
+		<Button href="/admin/import"><FileSpreadsheet size={16} />นำเข้าจาก Excel</Button>
 	{/snippet}
 </PageHeader>
 
@@ -191,14 +192,13 @@
 						</div>
 						<div class="flex items-center gap-2">
 							{#if item.session.hasPhoto}
-								<button
-									type="button"
-									class="btn-row"
+								<Button
+									variant="row"
 									onclick={(event) => openSessionPhoto(event, item)}
 									title="ดูรูปประกอบการเช็คชื่อ"
 								>
 									<Camera size={13} class="shrink-0 text-brand-700" />รูปแนบ
-								</button>
+								</Button>
 							{/if}
 							<span class="chip tabular-nums"><Check size={13} class="shrink-0 text-present" />มา {item.presentOrLate}/{item.total}</span>
 							{#if item.absentCount > 0}

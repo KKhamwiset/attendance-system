@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import type { Student } from '#lib/types.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -131,8 +132,8 @@
 			</div>
 		</div>
 		<div class="flex gap-2">
-			<button class="btn-ghost" onclick={openEditClassroom}><Settings2 size={16} />แก้ไขข้อมูลห้อง</button>
-			<button class="btn-primary" onclick={openAddStudent}><Plus size={16} />เพิ่มนักเรียน</button>
+			<Button variant="outline" onclick={openEditClassroom}><Settings2 size={16} />แก้ไขข้อมูลห้อง</Button>
+			<Button onclick={openAddStudent}><Plus size={16} />เพิ่มนักเรียน</Button>
 		</div>
 	</div>
 
@@ -169,17 +170,15 @@
 							</td>
 							<td class="td">
 								<div class="flex justify-end gap-1.5">
-									<button
-										type="button"
-										class="btn-row"
+									<Button
+										variant="row"
 										onclick={() => openEditStudent(student)}
 										aria-label="แก้ไขข้อมูล {getFullName(student)}"
 									>
 										<Pencil size={15} /><span class="row-label">แก้ไข</span>
-									</button>
-									<button
-										type="button"
-										class="btn-row-danger"
+									</Button>
+									<Button
+										variant="row-destructive"
 										onclick={() => {
 											studentToDelete = student;
 											isDeleteModalOpen = true;
@@ -187,7 +186,7 @@
 										aria-label="ลบ {getFullName(student)}"
 									>
 										<Trash2 size={15} /><span class="row-label">ลบ</span>
-									</button>
+									</Button>
 								</div>
 							</td>
 						</tr>
@@ -217,24 +216,22 @@
 						onchange={handleStudentAvatarChange}
 					/>
 					<div class="flex flex-wrap gap-2">
-						<button
-							type="button"
-							class="btn-row"
+						<Button
+							variant="row"
 							disabled={isUpdatingStudentAvatar}
 							onclick={() => studentAvatarInput?.click()}
 						>
 							{#if isUpdatingStudentAvatar}<LoaderCircle size={14} class="animate-spin" />{:else}<Upload size={14} />{/if}
 							{editingStudentRecord.hasAvatar ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
-						</button>
+						</Button>
 						{#if editingStudentRecord.hasAvatar}
-							<button
-								type="button"
-								class="btn-row-danger"
+							<Button
+								variant="row-destructive"
 								disabled={isUpdatingStudentAvatar}
 								onclick={removeEditingStudentAvatar}
 							>
 								ลบรูป
-							</button>
+							</Button>
 						{/if}
 					</div>
 				</div>
@@ -264,8 +261,8 @@
 			</div>
 		</div>
 		{#snippet footer()}
-			<button class="btn-ghost" onclick={() => (isStudentModalOpen = false)}>ยกเลิก</button>
-			<button class="btn-primary" onclick={saveStudent}>บันทึก</button>
+			<Button variant="outline" onclick={() => (isStudentModalOpen = false)}>ยกเลิก</Button>
+			<Button onclick={saveStudent}>บันทึก</Button>
 		{/snippet}
 	</Modal>
 
@@ -279,8 +276,8 @@
 				: 'ลบได้เฉพาะนักเรียนที่ยังไม่มีประวัติการเช็คชื่อ — ถ้ามีแล้ว ให้ย้ายห้อง หรือติดต่อผู้ดูแลระบบ'}
 		</p>
 		{#snippet footer()}
-			<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
-			<button class="btn-danger" onclick={confirmDeleteStudent}>ลบ</button>
+			<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>
+			<Button variant="destructive" onclick={confirmDeleteStudent}>ลบ</Button>
 		{/snippet}
 	</Modal>
 
@@ -301,8 +298,8 @@
 			</div>
 		</div>
 		{#snippet footer()}
-			<button class="btn-ghost" onclick={() => (isClassroomModalOpen = false)}>ยกเลิก</button>
-			<button class="btn-primary" onclick={saveClassroom}>บันทึก</button>
+			<Button variant="outline" onclick={() => (isClassroomModalOpen = false)}>ยกเลิก</Button>
+			<Button onclick={saveClassroom}>บันทึก</Button>
 		{/snippet}
 	</Modal>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import type { AuditLogEntry, Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -173,8 +174,8 @@
 
 {#if nextCursor && !isLoading}
 	<div class="mt-4 flex justify-center">
-		<button class="btn-ghost" onclick={loadMore} disabled={isLoadingMore}>
+		<Button variant="outline" onclick={loadMore} disabled={isLoadingMore}>
 			{#if isLoadingMore}<LoaderCircle size={15} class="animate-spin" />{/if}โหลดเพิ่ม
-		</button>
+		</Button>
 	</div>
 {/if}

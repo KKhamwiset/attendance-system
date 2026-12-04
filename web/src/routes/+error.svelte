@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Shown inside the app shell for a URL with no page (404) or an error thrown while a page loads.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { page } from '$app/state';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { ArrowLeft, House, RotateCw, SearchX, TriangleAlert } from '@lucide/svelte';
@@ -36,11 +37,11 @@
 
 	<div class="mt-6 flex flex-wrap justify-center gap-2">
 		{#if isNotFound}
-			<a href={homeHref} class="btn-primary"><House size={16} />กลับหน้าหลัก</a>
+			<Button href={homeHref}><House size={16} />กลับหน้าหลัก</Button>
 		{:else}
-			<button class="btn-primary" onclick={() => location.reload()}><RotateCw size={16} />โหลดใหม่</button>
-			<a href={homeHref} class="btn-ghost"><House size={16} />กลับหน้าหลัก</a>
+			<Button onclick={() => location.reload()}><RotateCw size={16} />โหลดใหม่</Button>
+			<Button variant="outline" href={homeHref}><House size={16} />กลับหน้าหลัก</Button>
 		{/if}
-		<button class="btn-ghost" onclick={() => history.back()}><ArrowLeft size={16} />ย้อนกลับ</button>
+		<Button variant="outline" onclick={() => history.back()}><ArrowLeft size={16} />ย้อนกลับ</Button>
 	</div>
 </div>

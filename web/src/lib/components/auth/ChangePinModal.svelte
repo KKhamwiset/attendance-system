@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
@@ -89,7 +90,7 @@
 		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={savePin} disabled={isSaving}>บันทึก PIN ใหม่</button>
+		<Button variant="outline" onclick={() => (open = false)}>ยกเลิก</Button>
+		<Button onclick={savePin} disabled={isSaving}>บันทึก PIN ใหม่</Button>
 	{/snippet}
 </Modal>

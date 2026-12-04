@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { X } from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { buttonVariants } from '#lib/components/ui/button/index.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 
 	// The app's dialog, drawn with shadcn's Dialog (bits-ui does the focus trap, Esc, scroll lock and focus return).
@@ -43,7 +44,7 @@
 		<Dialog.Header class="shrink-0 flex-row items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5">
 			<Dialog.Title class="text-title leading-normal font-semibold">{title}</Dialog.Title>
 			<Dialog.Close
-				class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-page hover:text-ink-soft disabled:opacity-40"
+				class={buttonVariants({ variant: 'ghost' })}
 				disabled={toastStore.isBusy}
 				aria-label="ปิด"
 				data-modal-close="true"

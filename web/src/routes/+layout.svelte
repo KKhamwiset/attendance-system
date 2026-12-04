@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Self-hosted fonts, only the weights the UI uses; each file covers Thai and Latin subsets, fetched by unicode-range on demand.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import '@fontsource/sarabun/400.css';
 	import '@fontsource/sarabun/500.css';
 	import '@fontsource/sarabun/600.css';
@@ -44,6 +45,7 @@
 	import ChangePasswordModal from '#lib/components/auth/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
 	import ToastStack from './ToastStack.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
@@ -207,7 +209,7 @@
 				<a href="/" class="flex min-w-0 items-center gap-3">
 					<SchoolBrand variant="light" />
 				</a>
-				<a href="/login" class="btn-ghost"><LogIn size={15} /><span class="hidden sm:inline">เข้าสู่ระบบสำหรับครู</span><span class="sm:hidden">ครู</span></a>
+				<Button variant="outline" href="/login"><LogIn size={15} /><span class="hidden sm:inline">เข้าสู่ระบบสำหรับครู</span><span class="sm:hidden">ครู</span></Button>
 			</div>
 		</header>
 		<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8">
@@ -225,15 +227,13 @@
 			<nav class="flex-1 space-y-2.5 overflow-y-auto px-4 pt-1 pb-1" aria-label="เมนูหลัก">
 				{#each navGroups as navGroup}
 					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
-					<div>
-						<button
+					<Collapsible.Root open={!isCollapsed} onOpenChange={() => toggleGroup(navGroup.title)}>
+						<Collapsible.Trigger
 							class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-small font-medium tracking-wide text-rail-muted hover:text-rail-text"
-							aria-expanded={!isCollapsed}
-							onclick={() => toggleGroup(navGroup.title)}
 						>
 							<ChevronDown size={16} class="transition-transform {isCollapsed ? '-rotate-90' : ''}" />{navGroup.title}
-						</button>
-						{#if !isCollapsed}
+						</Collapsible.Trigger>
+						<Collapsible.Content>
 							<ul class="space-y-1">
 								{#each navGroup.items as navItem}
 									{@const isCurrent = isActive(navItem.href)}
@@ -263,8 +263,8 @@
 									</li>
 								{/each}
 							</ul>
-						{/if}
-					</div>
+						</Collapsible.Content>
+					</Collapsible.Root>
 				{/each}
 			</nav>
 			<div class="border-t border-rail-line px-4 py-3">
@@ -325,8 +325,8 @@
 					: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
 			</p>
 			{#snippet footer()}
-				<button class="btn-ghost" onclick={() => (isLogoutModalOpen = false)} disabled={isLoggingOut}>ยกเลิก</button>
-				<button class="btn-danger" onclick={confirmLogout} disabled={isLoggingOut}>ออกจากระบบ</button>
+				<Button variant="outline" onclick={() => (isLogoutModalOpen = false)} disabled={isLoggingOut}>ยกเลิก</Button>
+				<Button variant="destructive" onclick={confirmLogout} disabled={isLoggingOut}>ออกจากระบบ</Button>
 			{/snippet}
 		</Modal>
 

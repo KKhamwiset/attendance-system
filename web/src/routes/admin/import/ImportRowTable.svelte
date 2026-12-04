@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { ArrowRightLeft, Check, CircleAlert, Plus } from '@lucide/svelte';
 	import { formatPeriodLabel } from '#lib/utils/attendance.js';
 	import { STATUS_CHIP_CLASS, STATUS_LABEL, type ImportKind, type PreviewRow } from './import-shared.js';
@@ -25,7 +26,7 @@
 
 <div class="flex items-center justify-between gap-3 px-5 py-3">
 	<label class="flex items-center gap-2 text-small text-ink-soft">
-		<input type="checkbox" bind:checked={isShowingProblemsOnly} class="size-4 accent-brand-600" />
+		<Checkbox bind:checked={isShowingProblemsOnly} />
 		แสดงเฉพาะแถวที่ต้องตรวจ ({importKind === 'classrooms' ? 'ผิดพลาด / ย้ายห้อง' : 'ผิดพลาด'})
 	</label>
 	<span class="text-small text-ink-faint">

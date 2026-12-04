@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { ShieldAlert } from '@lucide/svelte';
 	/** Who the page is for, e.g. "ผู้ดูแลระบบ" — shown in the message. */
 	let { requiredRole }: { requiredRole: string } = $props();
@@ -10,5 +11,5 @@
 	</div>
 	<h2 class="text-title font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
 	<p class="mt-1 text-body text-ink-faint">หน้านี้สำหรับ{requiredRole} กรุณาเข้าสู่ระบบด้วยบัญชีที่มีสิทธิ์</p>
-	<a href="/login" class="btn-primary mt-5">เข้าสู่ระบบ</a>
+	<Button href="/login" class="mt-5">เข้าสู่ระบบ</Button>
 </div>

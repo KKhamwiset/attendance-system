@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -119,12 +120,12 @@
 					<p class="rounded-lg bg-absent-50 px-3 py-2 text-small text-absent-ink" role="alert">{nameError}</p>
 				{/if}
 				<div class="flex items-center gap-3">
-					<button class="btn-primary" type="submit" disabled={isSavingName || !isNameChanged || !schoolName.trim()}>
+					<Button type="submit" disabled={isSavingName || !isNameChanged || !schoolName.trim()}>
 						{#if isSavingName}<LoaderCircle size={16} class="animate-spin" />{:else}<Save size={16} />{/if}
 						บันทึกชื่อโรงเรียน
-					</button>
+					</Button>
 					{#if isNameChanged}
-						<button type="button" class="btn-ghost" onclick={() => ((schoolName = schoolStore.info.name), (nameError = ''))}>คืนค่าเดิม</button>
+						<Button variant="outline" onclick={() => ((schoolName = schoolStore.info.name), (nameError = ''))}>คืนค่าเดิม</Button>
 					{/if}
 				</div>
 			</form>
@@ -186,18 +187,17 @@
 					</div>
 
 					<div class="flex flex-wrap items-center gap-2">
-						<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => fileInput?.click()}>
+						<Button variant="outline" disabled={!!uploading} onclick={() => fileInput?.click()}>
 							<Upload size={16} />{schoolStore.info.hasLogo ? 'เปลี่ยนโลโก้' : 'อัปโหลดโลโก้'}
-						</button>
+						</Button>
 						{#if schoolStore.info.hasLogo}
-							<button
-								type="button"
-								class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
+							<Button
+								variant="outline-destructive"
 								disabled={!!uploading}
 								onclick={() => askRemove('logo')}
 							>
 								<Trash2 size={16} />ลบโลโก้
-							</button>
+							</Button>
 						{/if}
 					</div>
 				</div>
@@ -233,19 +233,18 @@
 				onchange={(event) => processImage('background', event.currentTarget.files?.[0], event.currentTarget)}
 			/>
 			<div class="mt-4 flex flex-wrap items-center gap-2">
-				<button type="button" class="btn-ghost" disabled={!!uploading} onclick={() => backgroundInput?.click()}>
+				<Button variant="outline" disabled={!!uploading} onclick={() => backgroundInput?.click()}>
 					<Upload size={16} />{schoolStore.info.hasBackground ? 'เปลี่ยนพื้นหลัง' : 'อัปโหลดพื้นหลัง'}
-				</button>
+				</Button>
 				{#if schoolStore.info.hasBackground}
-					<a href="/" target="_blank" rel="noopener" class="btn-ghost"><ExternalLink size={16} />ดูหน้าแรก</a>
-					<button
-						type="button"
-						class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
+					<Button variant="outline" href="/" target="_blank" rel="noopener"><ExternalLink size={16} />ดูหน้าแรก</Button>
+					<Button
+						variant="outline-destructive"
 						disabled={!!uploading}
 						onclick={() => askRemove('background')}
 					>
 						<Trash2 size={16} />ลบพื้นหลัง
-					</button>
+					</Button>
 				{/if}
 			</div>
 		</section>
@@ -283,9 +282,9 @@
 			: 'ต้องการลบโลโก้โรงเรียนใช่หรือไม่? ระบบจะกลับไปแสดงไอคอนเริ่มต้นแทน'}
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingImage}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmRemoveImage} disabled={isRemovingImage}>
+		<Button variant="outline" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingImage}>ยกเลิก</Button>
+		<Button variant="destructive" onclick={confirmRemoveImage} disabled={isRemovingImage}>
 			{#if isRemovingImage}<LoaderCircle size={15} class="animate-spin" />{/if}ลบ{removing === 'background' ? 'พื้นหลัง' : 'โลโก้'}
-		</button>
+		</Button>
 	{/snippet}
 </Modal>

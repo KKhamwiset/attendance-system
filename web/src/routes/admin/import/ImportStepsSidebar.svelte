@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Download, FileSpreadsheet } from '@lucide/svelte';
 	import type { ImportKind, ImportResultSummary } from './import-shared.js';
@@ -61,9 +62,9 @@
 				<li>ไม่มีคอลัมน์ระดับชั้น = ใช้ชั้นที่เลือกด้านล่าง</li>
 			</ul>
 		{/if}
-		<button class="btn-ghost mt-4 w-full" onclick={onDownloadTemplate}>
+		<Button variant="outline" class="mt-4 w-full" onclick={onDownloadTemplate}>
 			<Download size={15} />ดาวน์โหลดไฟล์ตัวอย่าง
-		</button>
+		</Button>
 	</section>
 
 	<section class="card p-5">

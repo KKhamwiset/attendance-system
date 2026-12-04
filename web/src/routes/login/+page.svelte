@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import { goto } from '$app/navigation';
 	import type { Teacher } from '#lib/types.js';
@@ -149,9 +150,8 @@
 				{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
 
 				{#if selectedTeacher}
-					<button class="btn-primary w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}
-						>{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</button
-					>
+					<Button type="submit" class="w-full" disabled={isSubmitting || pin.length !== PIN_LENGTH}
+						>{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</Button>
 				{/if}
 			</form>
 			<p class="mt-4 text-center text-small text-ink-faint">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>

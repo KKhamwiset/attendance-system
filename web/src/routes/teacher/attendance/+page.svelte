@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -255,7 +257,7 @@
 									? 'border-ink bg-mark-50 font-medium text-ink'
 									: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
 							>
-								<input type="checkbox" bind:checked={isDoublePeriod} class="size-4 accent-brand-600" />
+								<Checkbox bind:checked={isDoublePeriod} />
 								<Link2 size={14} class="shrink-0" />
 								<span>เช็คควบคาบถัดไปด้วย (คาบ {selectedPeriodNumber}–{nextPeriod.number})</span>
 							</label>
@@ -325,7 +327,7 @@
 						</div>
 					{/each}
 				</dl>
-				<button class="btn-ghost" onclick={markAllPresent}><CheckCheck size={15} />มาเรียนทุกคน</button>
+				<Button variant="outline" onclick={markAllPresent}><CheckCheck size={15} />มาเรียนทุกคน</Button>
 			</div>
 			<div class="mt-3"><StatusBar counts={statusCounts} height="h-2" /></div>
 		</div>
@@ -415,13 +417,13 @@
 				· มาเรียน
 				<span class="figure text-lead sm:text-lead">{statusCounts.present + statusCounts.late}</span>/{roster.length} คน
 			</p>
-			<button
-				class="btn-primary w-full sm:w-auto"
+			<Button
+				class="w-full sm:w-auto"
 				onclick={saveAttendance}
 				disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges && !isDoublePeriod)}
 			>
 				<Save size={15} />{isDoublePeriod && nextPeriod ? `บันทึกการเช็คชื่อ (คาบ ${selectedPeriodNumber}–${nextPeriod.number})` : 'บันทึกการเช็คชื่อ'}
-			</button>
+			</Button>
 		</div>
 	</section>
 {/if}

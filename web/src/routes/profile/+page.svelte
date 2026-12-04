@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -144,12 +145,12 @@
 					{/if}
 
 					<div class="flex items-center gap-3">
-						<button class="btn-primary" type="submit" disabled={isSavingName || !isNameChanged || !displayName.trim()}>
+						<Button type="submit" disabled={isSavingName || !isNameChanged || !displayName.trim()}>
 							{#if isSavingName}<LoaderCircle size={16} class="animate-spin" />{:else}<Save size={16} />{/if}
 							บันทึกชื่อ
-						</button>
+						</Button>
 						{#if isNameChanged}
-							<button type="button" class="btn-ghost" onclick={() => ((displayName = activeName), (nameError = ''))}>คืนค่าเดิม</button>
+							<Button variant="outline" onclick={() => ((displayName = activeName), (nameError = ''))}>คืนค่าเดิม</Button>
 						{/if}
 					</div>
 				</form>
@@ -204,18 +205,17 @@
 						</div>
 
 						<div class="flex flex-wrap items-center gap-2">
-							<button type="button" class="btn-ghost" disabled={isUploadingAvatar} onclick={() => fileInput?.click()}>
+							<Button variant="outline" disabled={isUploadingAvatar} onclick={() => fileInput?.click()}>
 								<Upload size={16} />{activeHasAvatar ? 'เปลี่ยนรูปโปรไฟล์' : 'อัปโหลดรูปโปรไฟล์'}
-							</button>
+							</Button>
 							{#if activeHasAvatar}
-								<button
-									type="button"
-									class="btn border border-absent-200 bg-white text-absent-ink hover:bg-absent-50"
+								<Button
+									variant="outline-destructive"
 									disabled={isUploadingAvatar}
 									onclick={() => (isRemoveModalOpen = true)}
 								>
 									<Trash2 size={16} />ลบรูปโปรไฟล์
-								</button>
+								</Button>
 							{/if}
 						</div>
 					</div>
@@ -258,13 +258,13 @@
 				</p>
 				<div class="mt-4">
 					{#if authStore.role === 'teacher'}
-						<button type="button" class="btn-ghost w-full" onclick={() => (isChangePinOpen = true)}>
+						<Button variant="outline" class="w-full" onclick={() => (isChangePinOpen = true)}>
 							<KeyRound size={16} />เปลี่ยน PIN
-						</button>
+						</Button>
 					{:else}
-						<button type="button" class="btn-ghost w-full" onclick={() => (isChangePasswordOpen = true)}>
+						<Button variant="outline" class="w-full" onclick={() => (isChangePasswordOpen = true)}>
 							<KeyRound size={16} />เปลี่ยนรหัสผ่าน
-						</button>
+						</Button>
 					{/if}
 				</div>
 			</section>
@@ -276,10 +276,10 @@
 			ต้องการลบรูปโปรไฟล์ของ <span class="font-medium text-ink">{activeName}</span> ใช่หรือไม่? ระบบจะกลับไปแสดงตัวอักษรย่อแทน
 		</p>
 		{#snippet footer()}
-			<button class="btn-ghost" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingAvatar}>ยกเลิก</button>
-			<button class="btn-danger" onclick={confirmRemoveAvatar} disabled={isRemovingAvatar}>
+			<Button variant="outline" onclick={() => (isRemoveModalOpen = false)} disabled={isRemovingAvatar}>ยกเลิก</Button>
+			<Button variant="destructive" onclick={confirmRemoveAvatar} disabled={isRemovingAvatar}>
 				{#if isRemovingAvatar}<LoaderCircle size={15} class="animate-spin" />{/if}ลบรูปโปรไฟล์
-			</button>
+			</Button>
 		{/snippet}
 	</Modal>
 

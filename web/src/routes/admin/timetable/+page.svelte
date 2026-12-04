@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Classroom } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -71,9 +72,9 @@
 >
 	{#snippet actions()}
 		<input bind:this={fileInput} type="file" accept="application/pdf,.pdf" class="hidden" onchange={(event) => uploadPdf(event.currentTarget)} />
-		<button class="btn-primary" disabled={isUploading} onclick={() => fileInput?.click()}>
+		<Button disabled={isUploading} onclick={() => fileInput?.click()}>
 			{#if isUploading}<LoaderCircle size={16} class="animate-spin" />กำลังอ่านตารางเรียน...{:else}<FileUp size={16} />อัปโหลด PDF ตารางเรียน{/if}
-		</button>
+		</Button>
 	{/snippet}
 </PageHeader>
 
@@ -81,7 +82,7 @@
 	<section class="card mb-6 p-4" aria-live="polite">
 		<div class="flex items-start justify-between gap-3">
 			<p class="text-body font-semibold text-ink">ผลการอัปโหลด <span class="font-normal text-ink-faint">· {lastResult.fileName}</span></p>
-			<button class="btn-row -mt-1 -mr-1 shrink-0 px-2.5" aria-label="ปิดผลการอัปโหลด" onclick={() => (lastResult = null)}><X size={15} /></button>
+			<Button variant="row" class="-mt-1 -mr-1 shrink-0 px-2.5" aria-label="ปิดผลการอัปโหลด" onclick={() => (lastResult = null)}><X size={15} /></Button>
 		</div>
 		{#if lastResult.updated.length}
 			<p class="mt-2 flex items-start gap-2 text-small text-ink-soft">
@@ -139,15 +140,15 @@
 							</p>
 						</div>
 						{#if classroom.timetableUpdatedAt}
-							<button
-								class="btn-row-danger shrink-0"
+							<Button
+								variant="row-destructive"
+								class="shrink-0"
 								aria-label="ลบตารางเรียนห้อง {classroom.name}"
 								title="ลบตารางเรียน"
 								onclick={() => {
 									classroomToDelete = classroom;
 									isDeleteModalOpen = true;
-								}}><Trash2 size={15} /><span class="row-label">ลบ</span></button
-							>
+								}}><Trash2 size={15} /><span class="row-label">ลบ</span></Button>
 						{/if}
 					</div>
 					{#if classroom.timetableUpdatedAt}
@@ -170,7 +171,7 @@
 		ลบรูปตารางเรียนของห้อง {classroomToDelete?.name}? หน้ารายงานของห้องจะไม่แสดงตารางเรียนจนกว่าจะอัปโหลด PDF ใหม่ — การเช็คชื่อไม่ได้รับผลกระทบ
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmDeleteTimetable}>ลบตารางเรียน</button>
+		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>
+		<Button variant="destructive" onclick={confirmDeleteTimetable}>ลบตารางเรียน</Button>
 	{/snippet}
 </Modal>

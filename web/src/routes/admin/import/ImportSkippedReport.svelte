@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { CircleAlert, Download, History } from '@lucide/svelte';
 	import { downloadSkippedReport, type SkippedImportItem } from './import-shared.js';
 
@@ -23,12 +24,12 @@
 			</div>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<a href="/admin/logs" class="btn-ghost text-small">
+			<Button variant="outline" href="/admin/logs" class="text-small">
 				<History size={15} />ดูในประวัติการแก้ไข
-			</a>
-			<button class="btn-primary text-small" onclick={() => downloadSkippedReport(items, sourceFileName)}>
+			</Button>
+			<Button class="text-small" onclick={() => downloadSkippedReport(items, sourceFileName)}>
 				<Download size={15} />ดาวน์โหลดรายการที่ข้าม (.xlsx)
-			</button>
+			</Button>
 		</div>
 	</div>
 

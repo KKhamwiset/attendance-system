@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { AttendanceSession, ClassroomReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -147,20 +148,20 @@
 			</div>
 			<!-- Day picker -->
 			<div class="flex items-center gap-1.5">
-				<button
-					class="btn-ghost w-11 px-0"
+				<Button
+					variant="outline"
+					class="w-11 px-0"
 					aria-label="วันก่อนหน้า"
-					onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={18} /></button
-				>
+					onclick={() => (selectedDate = addDaysToDateKey(selectedDate, -1))}><ChevronLeft size={18} /></Button>
 				<DatePicker bind:value={selectedDate} label="เลือกวันที่" />
-				<button
-					class="btn-ghost w-11 px-0"
+				<Button
+					variant="outline"
+					class="w-11 px-0"
 					aria-label="วันถัดไป"
 					disabled={selectedDate >= TODAY_KEY}
-					onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={18} /></button
-				>
+					onclick={() => (selectedDate = addDaysToDateKey(selectedDate, 1))}><ChevronRight size={18} /></Button>
 				{#if selectedDate !== TODAY_KEY}
-					<button class="btn-ghost px-3.5 text-small" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</button>
+					<Button variant="outline" class="px-3.5 text-small" onclick={() => (selectedDate = TODAY_KEY)}>วันนี้</Button>
 				{/if}
 			</div>
 		</section>
@@ -172,7 +173,7 @@
 			</p>
 			<div class="flex flex-wrap gap-1.5" role="group" aria-label="ดาวน์โหลด PDF">
 				{#each pdfLinks as link (link.label)}
-					<a href={link.href} target="_blank" rel="noopener" class="btn-ghost px-3 text-small"><FileDown size={15} />{link.label}</a>
+					<Button variant="outline" href={link.href} target="_blank" rel="noopener" class="px-3 text-small"><FileDown size={15} />{link.label}</Button>
 				{/each}
 				<Popover.Root bind:open={isSummaryOpen}>
 					<Popover.Trigger class="btn-ghost px-3 text-small"><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
@@ -189,13 +190,12 @@
 								<DatePicker bind:value={summaryFrom} min={addDaysToDateKey(summaryTo, -365)} max={summaryTo} label="ตั้งแต่วันที่" align="left" />
 								<DatePicker bind:value={summaryTo} min={summaryFrom} max={summaryToMax} label="ถึงวันที่" align="left" />
 							</div>
-							<a
+							<Button
 								href="/api/public/classrooms/{classroomId}/summary?from={summaryFrom}&to={summaryTo}"
 								target="_blank"
 								rel="noopener"
-								class="btn-primary mt-4 w-full justify-center"
-								onclick={() => (isSummaryOpen = false)}><FileDown size={16} />เปิด PDF สรุป</a
-							>
+								class="mt-4 w-full justify-center"
+								onclick={() => (isSummaryOpen = false)}><FileDown size={16} />เปิด PDF สรุป</Button>
 						</Popover.Content>
 					</Popover.Portal>
 				</Popover.Root>
@@ -278,14 +278,13 @@
 					<Camera size={15} class="text-brand-700" />รูปประกอบการเช็คชื่อ:
 				</span>
 				{#each staffPhotoSessions as session (session.id)}
-					<button
-						type="button"
-						class="btn-row"
+					<Button
+						variant="row"
 						onclick={() => openPhotoModal(session)}
 					>
 						<Camera size={13} class="shrink-0 text-brand-700" />
 						{formatPeriodLabel(session.period)}{#if !isHomeroomPeriod(session.period)} ({session.subjectCode}){/if}
-					</button>
+					</Button>
 				{/each}
 			</div>
 		{/if}

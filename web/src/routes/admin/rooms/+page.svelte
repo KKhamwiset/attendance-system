@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from "#lib/components/ui/button/index.js";
 	import * as Select from "#lib/components/ui/select/index.js";
 	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
 	import type { Classroom } from "#lib/types.js";
@@ -117,10 +118,10 @@
 	subtitle="เพิ่ม/ลบห้องเรียน และกำหนดครูประจำชั้นของแต่ละห้อง"
 >
 	{#snippet actions()}
-		<a href="/admin/timetable" class="btn-ghost"><CalendarDays size={16} />ตารางเรียน</a>
-		<button class="btn-primary" onclick={openAddClassroom}>
+		<Button variant="outline" href="/admin/timetable"><CalendarDays size={16} />ตารางเรียน</Button>
+		<Button onclick={openAddClassroom}>
 			<Plus size={16} />เพิ่มห้องเรียน
-		</button>
+		</Button>
 	{/snippet}
 </PageHeader>
 
@@ -179,28 +180,26 @@
 					<div
 						class="flex shrink-0 flex-wrap items-center justify-end gap-1.5"
 					>
-						<a
+						<Button
+							variant="row"
 							href="/admin/rooms/{classroom.id}"
-							class="btn-row"
 							aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"
 						>
 							<Users size={15} /><span class="row-label">
 								นักเรียน
 							</span>
-						</a>
-						<button
-							type="button"
-							class="btn-row"
+						</Button>
+						<Button
+							variant="row"
 							onclick={() => openEditClassroom(classroom)}
 							aria-label="แก้ไขห้อง {classroom.name}"
 						>
 							<Pencil size={15} /><span class="row-label">
 								แก้ไข
 							</span>
-						</button>
-						<button
-							type="button"
-							class="btn-row-danger"
+						</Button>
+						<Button
+							variant="row-destructive"
 							aria-label="ลบห้อง {classroom.name}"
 							onclick={() => {
 								classroomToDelete = classroom;
@@ -210,7 +209,7 @@
 							<Trash2 size={15} /><span class="row-label">
 								ลบ
 							</span>
-						</button>
+						</Button>
 					</div>
 				</div>
 				<div
@@ -301,9 +300,9 @@
 						</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
-								<a
+								<Button
+									variant="row"
 									href="/admin/rooms/{classroom.id}"
-									class="btn-row"
 									aria-label="จัดการรายชื่อนักเรียนห้อง {classroom.name}"
 								>
 									<Users size={15} /><span
@@ -311,10 +310,9 @@
 									>
 										นักเรียน
 									</span>
-								</a>
-								<button
-									type="button"
-									class="btn-row"
+								</Button>
+								<Button
+									variant="row"
 									onclick={() => openEditClassroom(classroom)}
 									aria-label="แก้ไขห้อง {classroom.name}"
 								>
@@ -323,10 +321,9 @@
 									>
 										แก้ไข
 									</span>
-								</button>
-								<button
-									type="button"
-									class="btn-row-danger"
+								</Button>
+								<Button
+									variant="row-destructive"
 									aria-label="ลบห้อง {classroom.name}"
 									onclick={() => {
 										classroomToDelete = classroom;
@@ -338,7 +335,7 @@
 									>
 										ลบ
 									</span>
-								</button>
+								</Button>
 							</div>
 						</td>
 					</tr>
@@ -439,13 +436,13 @@
 		</ul>
 	</div>
 	{#snippet footer()}
-		<button
-			class="btn-ghost"
+		<Button
+			variant="outline"
 			onclick={() => (isClassroomModalOpen = false)}
 		>
 			ยกเลิก
-		</button>
-		<button class="btn-primary" onclick={saveClassroom}>บันทึก</button>
+		</Button>
+		<Button onclick={saveClassroom}>บันทึก</Button>
 	{/snippet}
 </Modal>
 
@@ -459,11 +456,11 @@
 			: 0} คน) และข้อมูลการเช็คชื่อของห้องนี้จะถูกลบด้วย
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>
+		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>
 			ยกเลิก
-		</button>
-		<button class="btn-danger" onclick={confirmDeleteClassroom}>
+		</Button>
+		<Button variant="destructive" onclick={confirmDeleteClassroom}>
 			ลบห้อง
-		</button>
+		</Button>
 	{/snippet}
 </Modal>

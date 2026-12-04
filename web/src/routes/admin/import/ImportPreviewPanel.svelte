@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { ArrowRightLeft, Check, CircleAlert, LoaderCircle, Plus, Upload } from '@lucide/svelte';
 	import ImportRoomPreview from './ImportRoomPreview.svelte';
@@ -206,15 +207,15 @@
 				{/if}
 			</p>
 			<div class="flex gap-2">
-				<button class="btn-ghost" onclick={onReset} disabled={isImporting}>ยกเลิก</button>
-				<button class="btn-primary" onclick={onImport} disabled={isImporting || validRowCount === 0}>
+				<Button variant="outline" onclick={onReset} disabled={isImporting}>ยกเลิก</Button>
+				<Button onclick={onImport} disabled={isImporting || validRowCount === 0}>
 					{#if isImporting}
 						<LoaderCircle size={15} class="animate-spin" />
 					{:else}
 						<Upload size={15} />
 					{/if}
 					{statusCounts.error ? `นำเข้า ${validRowCount} แถว (ข้าม ${statusCounts.error})` : `นำเข้า ${validRowCount} แถว`}
-				</button>
+				</Button>
 			</div>
 		</div>
 	{/if}

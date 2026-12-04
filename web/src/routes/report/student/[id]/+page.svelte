@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public: one student's attendance over a date range, by day and period.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { page } from '$app/state';
 	import type { Status, StudentReport } from '#lib/types.js';
@@ -133,12 +134,12 @@
 			{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 		</div>
 		<!-- the server renders the PDF; the browser's own viewer opens it in a new tab -->
-		<a
+		<Button
+			variant="outline"
 			href="/api/public/students/{page.params.id}/pdf?from={range.from}&to={range.to}"
 			target="_blank"
 			rel="noopener"
-			class="btn-ghost px-3.5 text-small"><FileDown size={16} />PDF</a
-		>
+			class="px-3.5 text-small"><FileDown size={16} />PDF</Button>
 		<p class="w-full text-caption text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>
 	</div>
 

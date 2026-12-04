@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Landing: two doors on a drawn school morning — attendance for teachers, search and reports for students and parents.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
@@ -26,9 +27,9 @@
 		<header class="relative z-10 flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8">
 			<a href="/" class="flex min-w-0 items-center gap-3"><SchoolBrand variant="light" /></a>
 			{#if authStore.role === 'guest'}
-				<a href="/admin" class="btn-ghost h-10 px-4 text-small"><ShieldCheck size={16} /><span class="hidden sm:inline">ผู้ดูแลระบบ</span></a>
+				<Button variant="outline" href="/admin" class="h-10 px-4 text-small"><ShieldCheck size={16} /><span class="hidden sm:inline">ผู้ดูแลระบบ</span></Button>
 			{:else}
-				<a href={teacherHref} class="btn-ghost h-10 px-4 text-small">{authStore.user?.name}<ArrowRight size={16} /></a>
+				<Button variant="outline" href={teacherHref} class="h-10 px-4 text-small">{authStore.user?.name}<ArrowRight size={16} /></Button>
 			{/if}
 		</header>
 
@@ -53,7 +54,7 @@
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>เข้าสู่ระบบด้วยชื่อ + PIN 4 หลัก เครื่องนี้จำไว้ให้</li>
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>เช็คได้ทุกห้อง ทุกคาบ ไม่ต้องตั้งตารางสอน</li>
 					</ul>
-					<div class="mt-auto pt-6"><a href={teacherHref} class="btn-primary">{teacherAction}<ArrowRight size={17} /></a></div>
+					<div class="mt-auto pt-6"><Button href={teacherHref}>{teacherAction}<ArrowRight size={17} /></Button></div>
 				</section>
 
 				<!-- students and parents -->
@@ -70,7 +71,7 @@
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>ค้นด้วยชื่อ รหัสนักเรียน หรือห้อง เช่น ม.4/1</li>
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>กราฟสรุปรายวัน รายห้อง และรายระดับชั้น</li>
 					</ul>
-					<div class="mt-auto pt-6"><a href="/search" class="btn-primary">ค้นหาและดูรายงาน<ArrowRight size={17} /></a></div>
+					<div class="mt-auto pt-6"><Button href="/search">ค้นหาและดูรายงาน<ArrowRight size={17} /></Button></div>
 				</section>
 			</div>
 		</main>

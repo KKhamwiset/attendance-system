@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Period } from '#lib/types.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -79,11 +80,11 @@
 
 <PageHeader title="คาบเรียน" subtitle="เวลาเริ่ม–สิ้นสุดของแต่ละคาบ (รวมคาบโฮมรูม) ใช้เหมือนกันทุกวัน · ครูจะเห็นคาบเหล่านี้ตอนเช็คชื่อ">
 	{#snippet actions()}
-		<a href="/admin/import?type=periods" class="btn-ghost"><FileSpreadsheet size={18} />นำเข้าจาก Excel</a>
+		<Button variant="outline" href="/admin/import?type=periods"><FileSpreadsheet size={18} />นำเข้าจาก Excel</Button>
 		{#if !hasHomeroom}
-			<button class="btn-ghost" onclick={openAddHomeroom}><Plus size={18} />เพิ่มโฮมรูม</button>
+			<Button variant="outline" onclick={openAddHomeroom}><Plus size={18} />เพิ่มโฮมรูม</Button>
 		{/if}
-		<button class="btn-primary" onclick={openAddPeriod}><Plus size={18} />เพิ่มคาบ</button>
+		<Button onclick={openAddPeriod}><Plus size={18} />เพิ่มคาบ</Button>
 	{/snippet}
 </PageHeader>
 
@@ -129,17 +130,15 @@
 						<td class="td whitespace-nowrap text-ink-soft max-sm:hidden">{toMinutes(period.end) - toMinutes(period.start)} นาที</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
-								<button
-									type="button"
-									class="btn-row"
+								<Button
+									variant="row"
 									onclick={() => openEditPeriod(period)}
 									aria-label="แก้ไข{periodLabel}"
 								>
 									<Pencil size={15} /><span class="row-label">แก้ไข</span>
-								</button>
-								<button
-									type="button"
-									class="btn-row-danger"
+								</Button>
+								<Button
+									variant="row-destructive"
 									aria-label="ลบ{periodLabel}"
 									onclick={() => {
 										periodToDelete = period;
@@ -147,7 +146,7 @@
 									}}
 								>
 									<Trash2 size={15} /><span class="row-label">ลบ</span>
-								</button>
+								</Button>
 							</div>
 						</td>
 					</tr>
@@ -184,8 +183,8 @@
 	</div>
 	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{formError}</p>{/if}
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isPeriodModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={savePeriod}>บันทึก</button>
+		<Button variant="outline" onclick={() => (isPeriodModalOpen = false)}>ยกเลิก</Button>
+		<Button onclick={savePeriod}>บันทึก</Button>
 	{/snippet}
 </Modal>
 
@@ -194,7 +193,7 @@
 		ลบ{periodToDelete ? formatPeriodLabel(periodToDelete.number) : ''} ({periodToDelete?.start}–{periodToDelete?.end}) ออกจากตารางเวลา? ครูจะเลือกคาบนี้ไม่ได้อีก แต่การเช็คชื่อที่บันทึกไว้แล้วยังอยู่ครบ
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmDeletePeriod}>ลบคาบ</button>
+		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>
+		<Button variant="destructive" onclick={confirmDeletePeriod}>ลบคาบ</Button>
 	{/snippet}
 </Modal>

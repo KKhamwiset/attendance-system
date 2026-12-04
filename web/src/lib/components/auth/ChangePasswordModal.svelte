@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import Modal from '#lib/components/ui/Modal.svelte';
@@ -56,7 +57,7 @@
 		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}
 	</div>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (open = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={savePassword} disabled={isSaving}>บันทึกรหัสผ่านใหม่</button>
+		<Button variant="outline" onclick={() => (open = false)}>ยกเลิก</Button>
+		<Button onclick={savePassword} disabled={isSaving}>บันทึกรหัสผ่านใหม่</Button>
 	{/snippet}
 </Modal>

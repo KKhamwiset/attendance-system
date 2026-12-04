@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Subject } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -49,7 +50,7 @@
 
 <PageHeader title="จัดการรายวิชา" subtitle="รายวิชาของแต่ละระดับชั้น — ครูจะเห็นเป็นตัวเลือกตอนกรอกรหัสวิชาในหน้าเช็คชื่อ">
 	{#snippet actions()}
-		<button class="btn-primary" onclick={openAddSubject}><Plus size={16} />เพิ่มวิชาใน ม.{selectedGrade}</button>
+		<Button onclick={openAddSubject}><Plus size={16} />เพิ่มวิชาใน ม.{selectedGrade}</Button>
 	{/snippet}
 </PageHeader>
 
@@ -77,21 +78,17 @@
 						<td class="td text-ink-soft">{subject.name}</td>
 						<td class="td">
 							<div class="flex justify-end gap-1.5">
-								<button
-									type="button"
-									class="btn-row"
+								<Button
+									variant="row"
 									onclick={() => openEditSubject(subject)}
-									aria-label="แก้ไขวิชา {subject.code}"><Pencil size={15} /><span class="row-label">แก้ไข</span></button
-								>
-								<button
-									type="button"
-									class="btn-row-danger"
+									aria-label="แก้ไขวิชา {subject.code}"><Pencil size={15} /><span class="row-label">แก้ไข</span></Button>
+								<Button
+									variant="row-destructive"
 									aria-label="ลบวิชา {subject.code}"
 									onclick={() => {
 										subjectToDelete = subject;
 										isDeleteModalOpen = true;
-									}}><Trash2 size={15} /><span class="row-label">ลบ</span></button
-								>
+									}}><Trash2 size={15} /><span class="row-label">ลบ</span></Button>
 							</div>
 						</td>
 					</tr>
@@ -124,8 +121,8 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isSubjectModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={saveSubject}>บันทึก</button>
+		<Button variant="outline" onclick={() => (isSubjectModalOpen = false)}>ยกเลิก</Button>
+		<Button onclick={saveSubject}>บันทึก</Button>
 	{/snippet}
 </Modal>
 
@@ -135,7 +132,7 @@
 		{subjectToDelete?.name} ออกจากรายวิชาของ ม.{selectedGrade}? การเช็คชื่อที่บันทึกด้วยรหัสนี้ไว้แล้วยังอยู่ครบ
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmDeleteSubject}>ลบ</button>
+		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>
+		<Button variant="destructive" onclick={confirmDeleteSubject}>ลบ</Button>
 	{/snippet}
 </Modal>

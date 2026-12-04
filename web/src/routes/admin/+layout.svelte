@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import type { LayoutProps } from './$types';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -73,9 +74,9 @@
 					{#if errorMessage}
 						<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>
 					{/if}
-					<button class="btn-primary w-full" disabled={isSubmitting}>
+					<Button type="submit" class="w-full" disabled={isSubmitting}>
 						{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ
-					</button>
+					</Button>
 				</form>
 			</div>
 

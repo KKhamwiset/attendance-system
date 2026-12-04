@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Teacher } from '#lib/types.js';
@@ -221,7 +222,7 @@
 
 <PageHeader title="จัดการครู" subtitle="ครูเข้าสู่ระบบด้วยการเลือกชื่อ + PIN {PIN_LENGTH} หลักที่แอดมินตั้งให้ · ตั้ง PIN ใหม่เมื่อครูลืม หรือทำเครื่องหาย">
 	{#snippet actions()}
-		<button class="btn-primary" onclick={openAddTeacher}><Plus size={16} />เพิ่มครู</button>
+		<Button onclick={openAddTeacher}><Plus size={16} />เพิ่มครู</Button>
 	{/snippet}
 </PageHeader>
 
@@ -311,25 +312,22 @@
 							<td class="td max-sm:hidden">{@render homerooms(teacher.id)}</td>
 							<td class="td">
 								<div class="flex justify-end gap-1.5">
-									<button
-										type="button"
-										class="btn-row"
+									<Button
+										variant="row"
 										onclick={() => openSetPin(teacher)}
 										aria-label="ตั้ง PIN ของครู {teacher.name}"
 									>
 										<KeyRound size={15} /><span class="row-label">ตั้ง PIN</span>
-									</button>
-									<button
-										type="button"
-										class="btn-row"
+									</Button>
+									<Button
+										variant="row"
 										onclick={() => openEditTeacher(teacher)}
 										aria-label="แก้ไขข้อมูลครู {teacher.name}"
 									>
 										<Pencil size={15} /><span class="row-label">แก้ไข</span>
-									</button>
-									<button
-										type="button"
-										class="btn-row-danger"
+									</Button>
+									<Button
+										variant="row-destructive"
 										aria-label="ลบครู {teacher.name}"
 										onclick={() => {
 											teacherToDelete = teacher;
@@ -337,7 +335,7 @@
 										}}
 									>
 										<Trash2 size={15} /><span class="row-label">ลบ</span>
-									</button>
+									</Button>
 								</div>
 							</td>
 						</tr>
@@ -369,12 +367,12 @@
 						onchange={handleTeacherAvatarChange}
 					/>
 					<div class="flex flex-wrap gap-2">
-						<button type="button" class="btn-row" disabled={isUpdatingAvatar} onclick={() => avatarFileInput?.click()}>
+						<Button variant="row" disabled={isUpdatingAvatar} onclick={() => avatarFileInput?.click()}>
 							{#if isUpdatingAvatar}<LoaderCircle size={14} class="animate-spin" />{:else}<Upload size={14} />{/if}
 							{editingTeacherRecord.hasAvatar ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
-						</button>
+						</Button>
 						{#if editingTeacherRecord.hasAvatar}
-							<button type="button" class="btn-row-danger" disabled={isUpdatingAvatar} onclick={removeEditingTeacherAvatar}>ลบรูป</button>
+							<Button variant="row-destructive" disabled={isUpdatingAvatar} onclick={removeEditingTeacherAvatar}>ลบรูป</Button>
 						{/if}
 					</div>
 				</div>
@@ -465,8 +463,8 @@
 		{#if teacherForm.id}<p class="text-small text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
 	</div>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isTeacherModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={saveTeacher}>บันทึก</button>
+		<Button variant="outline" onclick={() => (isTeacherModalOpen = false)}>ยกเลิก</Button>
+		<Button onclick={saveTeacher}>บันทึก</Button>
 	{/snippet}
 </Modal>
 
@@ -489,8 +487,8 @@
 		</p>
 	</div>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isPinModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-primary" onclick={saveNewPin}>บันทึก PIN</button>
+		<Button variant="outline" onclick={() => (isPinModalOpen = false)}>ยกเลิก</Button>
+		<Button onclick={saveNewPin}>บันทึก PIN</Button>
 	{/snippet}
 </Modal>
 
@@ -499,7 +497,7 @@
 		ต้องการลบ <span class="font-medium text-ink">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
 	</p>
 	{#snippet footer()}
-		<button class="btn-ghost" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</button>
-		<button class="btn-danger" onclick={confirmDeleteTeacher}>ลบ</button>
+		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>
+		<Button variant="destructive" onclick={confirmDeleteTeacher}>ลบ</Button>
 	{/snippet}
 </Modal>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { PublicOverview } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
@@ -194,9 +195,9 @@
 				</ToggleGroup.Root>
 			{/if}
 			<div class="flex items-center gap-1">
-				<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>
+				<Button variant="outline" class="px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></Button>
 				<DatePicker bind:value={boardDate} label="วันที่" />
-				<button class="btn-ghost px-3" onclick={() => moveSchoolDay(1)} disabled={boardDate >= TODAY_KEY} aria-label="วันถัดไป"><ChevronRight size={18} /></button>
+				<Button variant="outline" class="px-3" onclick={() => moveSchoolDay(1)} disabled={boardDate >= TODAY_KEY} aria-label="วันถัดไป"><ChevronRight size={18} /></Button>
 			</div>
 		</div>
 	</div>

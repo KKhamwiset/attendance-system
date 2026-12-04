@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The optional photo on the attendance form. Nothing is uploaded here: the page sends `file` / `removeSaved` when the teacher saves.
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { AttendanceSession } from '#lib/types.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
 	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
@@ -134,14 +135,14 @@
 					{/if}
 				</p>
 				<div class="flex flex-wrap gap-2">
-					<button type="button" class="btn-row" onclick={() => fileInput?.click()}><Camera size={14} />เปลี่ยนรูป</button>
-					<button type="button" class="btn-row-danger" onclick={removePhoto}><Trash2 size={14} />ลบรูป</button>
+					<Button variant="row" onclick={() => fileInput?.click()}><Camera size={14} />เปลี่ยนรูป</Button>
+					<Button variant="row-destructive" onclick={removePhoto}><Trash2 size={14} />ลบรูป</Button>
 				</div>
 			</div>
 		</div>
 	{:else}
 		<div class="flex flex-wrap items-center gap-3">
-			<button type="button" class="btn-ghost" onclick={() => fileInput?.click()}><Camera size={16} />ถ่ายรูป / แนบรูปห้องเรียน</button>
+			<Button variant="outline" onclick={() => fileInput?.click()}><Camera size={16} />ถ่ายรูป / แนบรูปห้องเรียน</Button>
 			{#if removeSaved}
 				<span class="text-small text-ink-faint">จะลบรูปเดิมตอนกดบันทึก</span>
 			{/if}
