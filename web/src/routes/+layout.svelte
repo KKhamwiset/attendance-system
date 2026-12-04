@@ -43,6 +43,7 @@
 	import ChangePinModal from '#lib/components/auth/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/auth/ChangePasswordModal.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
 	import ToastStack from './ToastStack.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
@@ -215,12 +216,9 @@
 	</div></div>
 {:else}
 	<div class="frame"><div class="sheet flex overflow-clip">
-		<!-- Rail: part of the white sheet, black rule on its edge, pink pill for the current place -->
-		<aside
-			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 lg:border-r lg:border-ink {isMobileNavOpen
-				? 'translate-x-0 shadow-2xl'
-				: '-translate-x-full'}"
-		>
+		<!-- Rail: part of the white sheet, black rule on its edge, pink pill for the current place.
+		     The same contents sit in the sticky column on a desktop and in a sheet from the left on a phone. -->
+		{#snippet rail()}
 			<a href="/" class="flex h-[72px] min-w-0 items-center gap-3 px-6">
 				<SchoolBrand variant="dark" />
 			</a>
@@ -304,7 +302,20 @@
 					</div>
 				{/if}
 			</div>
+		{/snippet}
+		<aside class="sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col border-r border-ink bg-rail text-rail-text lg:flex">
+			{@render rail()}
 		</aside>
+		<Sheet.Root bind:open={isMobileNavOpen}>
+			<Sheet.Content
+				side="left"
+				showCloseButton={false}
+				class="gap-0 border-ink bg-rail p-0 text-body text-rail-text shadow-2xl data-[side=left]:w-[272px] lg:hidden"
+			>
+				<Sheet.Title class="sr-only">เมนู</Sheet.Title>
+				{@render rail()}
+			</Sheet.Content>
+		</Sheet.Root>
 		{#if authStore.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
 		{#if authStore.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
 		<Modal bind:open={isLogoutModalOpen} title="ออกจากระบบ">
@@ -318,9 +329,6 @@
 				<button class="btn-danger" onclick={confirmLogout} disabled={isLoggingOut}>ออกจากระบบ</button>
 			{/snippet}
 		</Modal>
-		{#if isMobileNavOpen}
-			<button class="fixed inset-0 z-20 bg-ink/40 lg:hidden" aria-label="ปิดเมนู" onclick={() => (isMobileNavOpen = false)}></button>
-		{/if}
 
 		<!-- Main -->
 		<div class="flex min-w-0 flex-1 flex-col">

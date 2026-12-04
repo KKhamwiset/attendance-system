@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* enter/exit animations of the shadcn-svelte components (animate-in, fade-in-0, slide-in-from-left-10 …) */
+@import 'tw-animate-css';
 
 /*
   Design system — "blush editorial" (from the user's pinned reference)
@@ -76,6 +78,26 @@
 	--color-ink: #141414;
 	--color-ink-soft: #474747;
 	--color-ink-faint: #666666;
+
+	/* shadcn-svelte names (lib/components/ui/dialog, sheet, button) mapped onto the palette above */
+	--color-background: #ffffff;
+	--color-foreground: #141414;
+	--color-card: #ffffff;
+	--color-card-foreground: #141414;
+	--color-popover: #ffffff;
+	--color-popover-foreground: #141414;
+	--color-primary: #e47f96;
+	--color-primary-foreground: #141414;
+	--color-secondary: #fbf5f7;
+	--color-secondary-foreground: #141414;
+	--color-muted: #fbf5f7;
+	--color-muted-foreground: #474747;
+	--color-accent: #fdeef3;
+	--color-accent-foreground: #141414;
+	--color-destructive: #a12a1f;
+	--color-border: #eee2e6;
+	--color-input: #d8c7cd;
+	--color-ring: #e47f96;
 
 	/* depth: ink-tinted, offset and soft — popovers, toasts, the search field */
 	--shadow-field: 0 2px 8px rgb(20 20 20 / 0.06);
