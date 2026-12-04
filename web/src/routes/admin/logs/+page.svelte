@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Select from '#lib/components/ui/select/index.js';
 	import type { AuditLogEntry, Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
@@ -93,16 +94,22 @@
 <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
 	<div>
 		<label class="label" for="log-category">ประเภท</label>
-		<select id="log-category" class="input" bind:value={category}>
-			{#each CATEGORIES as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
-		</select>
+		<Select.Root type="single" value={category || 'all'} onValueChange={(next) => (category = next === 'all' ? '' : next)}>
+			<Select.Trigger id="log-category">{CATEGORIES.find((option) => option.value === category)?.label}</Select.Trigger>
+			<Select.Content>
+				{#each CATEGORIES as option (option.value)}<Select.Item value={option.value || 'all'} label={option.label} />{/each}
+			</Select.Content>
+		</Select.Root>
 	</div>
 	<div>
 		<label class="label" for="log-classroom">ห้องเรียน</label>
-		<select id="log-classroom" class="input" bind:value={classroomId}>
-			<option value="">ทุกห้อง</option>
-			{#each sortedClassrooms as classroom (classroom.id)}<option value={classroom.id}>{classroom.name}</option>{/each}
-		</select>
+		<Select.Root type="single" value={classroomId || 'all'} onValueChange={(next) => (classroomId = next === 'all' ? '' : next)}>
+			<Select.Trigger id="log-classroom">{sortedClassrooms.find((classroom) => classroom.id === classroomId)?.name ?? 'ทุกห้อง'}</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label="ทุกห้อง" />
+				{#each sortedClassrooms as classroom (classroom.id)}<Select.Item value={classroom.id} label={classroom.name} />{/each}
+			</Select.Content>
+		</Select.Root>
 	</div>
 </div>
 

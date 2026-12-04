@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public: one student's attendance over a date range, by day and period.
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { page } from '$app/state';
 	import type { Status, StudentReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
@@ -113,17 +114,17 @@
 	<!-- Date range -->
 	<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 		<div class="flex flex-wrap items-center gap-2">
-			<div class="tab-strip" role="group" aria-label="ช่วงวันที่ลัด">
+			<ToggleGroup.Root
+				type="single"
+				class="tab-strip"
+				aria-label="ช่วงวันที่ลัด"
+				value={activePresetDays ? String(activePresetDays) : ''}
+				onValueChange={(nextDays) => selectPreset(Number(nextDays))}
+			>
 				{#each RANGE_PRESETS as preset}
-					{@const isSelected = activePresetDays === preset.days}
-					<button
-						type="button"
-						aria-pressed={isSelected}
-						class="tab {isSelected ? 'tab-active' : ''}"
-						onclick={() => selectPreset(preset.days)}>{preset.label}</button
-					>
+					<ToggleGroup.Item value={String(preset.days)}>{preset.label}</ToggleGroup.Item>
 				{/each}
-			</div>
+			</ToggleGroup.Root>
 			<span class="flex flex-wrap items-center gap-2 text-body text-ink-faint sm:ml-1">
 				<DatePicker bind:value={fromDate} max={toDate} label="ตั้งแต่วันที่" align="left" />
 				ถึง

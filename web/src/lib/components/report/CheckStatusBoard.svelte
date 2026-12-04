@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Which rooms have checked attendance in which periods on one day (public, no sign-in).
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { PublicOverview } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -185,27 +186,12 @@
 		</div>
 		<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
 			{#if availableGrades.length > 1}
-				<div class="tab-strip" role="group" aria-label="กรองระดับชั้น">
-					<button
-						type="button"
-						aria-pressed={scope === 'all'}
-						class="tab {scope === 'all' ? 'tab-active' : ''}"
-						onclick={() => (scope = 'all')}
-					>
-						ทั้งหมด
-					</button>
+				<ToggleGroup.Root type="single" class="tab-strip" aria-label="กรองระดับชั้น" bind:value={scope}>
+					<ToggleGroup.Item value="all">ทั้งหมด</ToggleGroup.Item>
 					{#each availableGrades as grade (grade)}
-						{@const gradeScope = `grade:${grade}`}
-						<button
-							type="button"
-							aria-pressed={scope === gradeScope}
-							class="tab {scope === gradeScope ? 'tab-active' : ''}"
-							onclick={() => (scope = gradeScope)}
-						>
-							ม.{grade}
-						</button>
+						<ToggleGroup.Item value="grade:{grade}">ม.{grade}</ToggleGroup.Item>
 					{/each}
-				</div>
+				</ToggleGroup.Root>
 			{/if}
 			<div class="flex items-center gap-1">
 				<button class="btn-ghost px-3" onclick={() => moveSchoolDay(-1)} aria-label="วันก่อนหน้า"><ChevronLeft size={18} /></button>

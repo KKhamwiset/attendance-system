@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Download, FileSpreadsheet } from '@lucide/svelte';
 	import type { ImportKind, ImportResultSummary } from './import-shared.js';
 
@@ -94,11 +95,14 @@
 			<label class="label mt-4" for="fallback-grade">
 				ระดับชั้น (ใช้เมื่อไฟล์ไม่มีคอลัมน์ระดับชั้น)
 			</label>
-			<select id="fallback-grade" class="input" bind:value={fallbackGrade}>
-				{#each [1, 2, 3, 4, 5, 6] as grade}
-					<option value={grade}>ม.{grade}</option>
-				{/each}
-			</select>
+			<Select.Root type="single" value={String(fallbackGrade)} onValueChange={(grade) => (fallbackGrade = Number(grade))}>
+				<Select.Trigger id="fallback-grade">ม.{fallbackGrade}</Select.Trigger>
+				<Select.Content>
+					{#each [1, 2, 3, 4, 5, 6] as grade}
+						<Select.Item value={String(grade)} label="ม.{grade}" />
+					{/each}
+				</Select.Content>
+			</Select.Root>
 		{/if}
 	</section>
 

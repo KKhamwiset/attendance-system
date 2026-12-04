@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { refreshDirectory } from '#lib/stores/app-data.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
@@ -188,14 +189,14 @@
 
 <PageHeader title="นำเข้าจาก Excel" subtitle="เพิ่มหรืออัปเดตข้อมูลทีละมากๆ จากไฟล์ .xlsx — ดูตัวอย่างก่อนนำเข้าทุกครั้ง ระบบไม่ลบข้อมูลเดิม" />
 
-<div class="tab-strip mb-6" role="group" aria-label="ประเภทข้อมูล">
+<ToggleGroup.Root type="single" class="tab-strip mb-6" aria-label="ประเภทข้อมูล" value={importKind} onValueChange={(nextKind) => switchImportKind(nextKind as ImportKind)}>
 	{#each [['classrooms', 'ห้องเรียนและนักเรียน', classroomStore.classrooms.length], ['teachers', 'ครู', teacherStore.teachers.length], ['subjects', 'รายวิชา', academicStore.subjects.length], ['periods', 'คาบเรียน', academicStore.periods.length]] as [kindKey, label, existingCount]}
 		{@const isSelected = importKind === kindKey}
-		<button aria-pressed={isSelected} onclick={() => switchImportKind(kindKey as ImportKind)} class="tab {isSelected ? 'tab-active' : ''}">
+		<ToggleGroup.Item value={String(kindKey)}>
 			{label}<span class="count {isSelected ? 'count-active' : ''}">{existingCount}</span>
-		</button>
+		</ToggleGroup.Item>
 	{/each}
-</div>
+</ToggleGroup.Root>
 
 <div class="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
 	<ImportStepsSidebar

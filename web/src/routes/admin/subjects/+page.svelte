@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Subject } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -54,14 +55,14 @@
 
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
+		<ToggleGroup.Root type="single" class="tab-strip" aria-label="ระดับชั้น" value={String(selectedGrade)} onValueChange={(nextGrade) => (selectedGrade = Number(nextGrade))}>
 			{#each GRADES as grade}
 				{@const isSelected = selectedGrade === grade}
-				<button aria-pressed={isSelected} onclick={() => (selectedGrade = grade)} class="tab {isSelected ? 'tab-active' : ''}">
+				<ToggleGroup.Item value={String(grade)}>
 					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{academicStore.getSubjectsForGrade(grade).length}</span>
-				</button>
+				</ToggleGroup.Item>
 			{/each}
-		</div>
+		</ToggleGroup.Root>
 		<p class="px-1 text-small text-ink-faint">ห้องในระดับนี้: {getRoomNamesInGrade(selectedGrade).join(', ') || '—'}</p>
 	</div>
 	<div class="overflow-x-auto">

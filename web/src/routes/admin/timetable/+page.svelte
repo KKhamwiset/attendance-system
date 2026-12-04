@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Classroom } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -104,15 +105,21 @@
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
 		<!-- on a phone the 7 grades sit in a 4-column grid instead of a strip to scroll sideways -->
-		<div class="tab-strip max-sm:grid max-sm:w-full max-sm:grid-cols-4 max-sm:rounded-3xl" role="group" aria-label="ระดับชั้น">
+		<ToggleGroup.Root
+			type="single"
+			class="tab-strip max-sm:grid max-sm:w-full max-sm:grid-cols-4 max-sm:rounded-3xl"
+			aria-label="ระดับชั้น"
+			value={String(gradeFilter)}
+			onValueChange={(nextGrade) => (gradeFilter = Number(nextGrade))}
+		>
 			{#each [0, ...GRADES] as grade}
 				{@const isSelected = gradeFilter === grade}
 				{@const roomCount = grade ? classroomStore.classrooms.filter((classroom) => classroom.grade === grade).length : classroomStore.classrooms.length}
-				<button aria-pressed={isSelected} onclick={() => (gradeFilter = grade)} class="tab justify-center px-2.5 max-sm:px-1 lg:px-3 {isSelected ? 'tab-active' : ''}">
+				<ToggleGroup.Item value={String(grade)} class="justify-center px-2.5 max-sm:px-1 lg:px-3">
 					{grade ? `ม.${grade}` : 'ทั้งหมด'}<span class="count max-sm:hidden {isSelected ? 'count-active' : ''}">{roomCount}</span>
-				</button>
+				</ToggleGroup.Item>
 			{/each}
-		</div>
+		</ToggleGroup.Root>
 		<p class="px-1 text-small text-ink-soft">มีตารางเรียนแล้ว <span class="figure font-semibold text-ink">{withTimetable}</span> จาก {classroomStore.classrooms.length} ห้อง</p>
 	</div>
 

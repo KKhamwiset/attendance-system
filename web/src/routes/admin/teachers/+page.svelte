@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as Select from '#lib/components/ui/select/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Teacher } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
@@ -161,9 +163,6 @@
 	function removeSubject(subjectId: string) {
 		selectedSubjectIds = selectedSubjectIds.filter((selectedId) => selectedId !== subjectId);
 	}
-	function toggleHomeroom(classroomId: string, isSelected: boolean) {
-		selectedHomeroomIds = isSelected ? selectedHomeroomIds.filter((selectedId) => selectedId !== classroomId) : [...selectedHomeroomIds, classroomId];
-	}
 	async function saveTeacher() {
 		if (!teacherForm.prefix.trim()) {
 			return toastStore.show('กรุณากรอกคำนำหน้า เช่น นาย นาง นางสาว', 'error');
@@ -250,39 +249,27 @@
 
 <div class="card overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
-		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
-			<button
-				type="button"
-				aria-pressed={gradeFilter === 'all'}
-				onclick={() => (gradeFilter = 'all')}
-				class="tab px-2.5 lg:px-3 {gradeFilter === 'all' ? 'tab-active' : ''}"
-			>
+		<ToggleGroup.Root
+			type="single"
+			class="tab-strip"
+			aria-label="ระดับชั้น"
+			value={String(gradeFilter)}
+			onValueChange={(nextFilter) => (gradeFilter = nextFilter === 'all' || nextFilter === 'none' ? nextFilter : Number(nextFilter))}
+		>
+			<ToggleGroup.Item value="all" class="px-2.5 lg:px-3">
 				ทั้งหมด<span class="count {gradeFilter === 'all' ? 'count-active' : ''}">{sortedTeachers.length}</span>
-			</button>
+			</ToggleGroup.Item>
 			{#each GRADES as grade (grade)}
-				{@const isSelected = gradeFilter === grade}
-				{@const teacherCount = countForFilter(grade)}
-				<button
-					type="button"
-					aria-pressed={isSelected}
-					onclick={() => (gradeFilter = grade)}
-					class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}"
-				>
-					ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{teacherCount}</span>
-				</button>
+				<ToggleGroup.Item value={String(grade)} class="px-2.5 lg:px-3">
+					ม.{grade}<span class="count {gradeFilter === grade ? 'count-active' : ''}">{countForFilter(grade)}</span>
+				</ToggleGroup.Item>
 			{/each}
 			{#if hasUnassignedTeachers}
-				{@const isSelected = gradeFilter === 'none'}
-				<button
-					type="button"
-					aria-pressed={isSelected}
-					onclick={() => (gradeFilter = 'none')}
-					class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}"
-				>
-					ไม่ประจำชั้น<span class="count {isSelected ? 'count-active' : ''}">{countForFilter('none')}</span>
-				</button>
+				<ToggleGroup.Item value="none" class="px-2.5 lg:px-3">
+					ไม่ประจำชั้น<span class="count {gradeFilter === 'none' ? 'count-active' : ''}">{countForFilter('none')}</span>
+				</ToggleGroup.Item>
 			{/if}
-		</div>
+		</ToggleGroup.Root>
 		<div class="relative w-full sm:w-56">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
 			<input class="input pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
@@ -431,40 +418,31 @@
 		{/if}
 		<div>
 			<p class="label" id="homeroom-label">ครูประจำชั้นห้อง <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
-			<div class="flex flex-wrap gap-2" role="group" aria-labelledby="homeroom-label">
+			<ToggleGroup.Root type="multiple" class="flex flex-wrap gap-2" aria-labelledby="homeroom-label" bind:value={selectedHomeroomIds}>
 				{#each classroomStore.classrooms as classroom}
-					{@const isSelected = selectedHomeroomIds.includes(classroom.id)}
-					<button
-						type="button"
-						aria-pressed={isSelected}
-						onclick={() => toggleHomeroom(classroom.id, isSelected)}
-						class="min-h-10 rounded-md border px-3 py-1.5 text-body max-lg:min-h-11 {isSelected
-							? 'border-brand-600 bg-brand-600 text-white'
-							: 'border-line text-ink-soft hover:bg-page'}">{classroom.name}</button
-					>
+					<ToggleGroup.Item value={classroom.id} variant="chip">{classroom.name}</ToggleGroup.Item>
 				{/each}
-			</div>
+			</ToggleGroup.Root>
 		</div>
 		<div>
 			<p class="label" id="subject-label">วิชาที่สอน <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
 			<div class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
-				<select class="input" aria-label="ระดับชั้นของรายวิชา" bind:value={subjectGrade}>
-					{#each GRADES as grade (grade)}<option value={grade}>ม.{grade}</option>{/each}
-				</select>
-				<select
-					class="input"
-					aria-labelledby="subject-label"
-					disabled={!subjectsOfGrade.length}
-					onchange={(event) => {
-						addSubject(event.currentTarget.value);
-						event.currentTarget.value = '';
-					}}
-				>
-					<option value="">{subjectsOfGrade.length ? 'เลือกวิชาที่จะเพิ่ม…' : `ยังไม่มีรายวิชาของ ม.${subjectGrade}`}</option>
-					{#each subjectsOfGrade as subject (subject.id)}
-						<option value={subject.id} disabled={selectedSubjectIds.includes(subject.id)}>{subject.code} {subject.name}</option>
-					{/each}
-				</select>
+				<Select.Root type="single" value={String(subjectGrade)} onValueChange={(grade) => (subjectGrade = Number(grade))}>
+					<Select.Trigger aria-label="ระดับชั้นของรายวิชา">ม.{subjectGrade}</Select.Trigger>
+					<Select.Content>
+						{#each GRADES as grade (grade)}<Select.Item value={String(grade)} label="ม.{grade}" />{/each}
+					</Select.Content>
+				</Select.Root>
+				<Select.Root type="single" bind:value={() => '', addSubject} disabled={!subjectsOfGrade.length}>
+					<Select.Trigger aria-labelledby="subject-label">
+						{subjectsOfGrade.length ? 'เลือกวิชาที่จะเพิ่ม…' : `ยังไม่มีรายวิชาของ ม.${subjectGrade}`}
+					</Select.Trigger>
+					<Select.Content>
+						{#each subjectsOfGrade as subject (subject.id)}
+							<Select.Item value={subject.id} label="{subject.code} {subject.name}" disabled={selectedSubjectIds.includes(subject.id)} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			{#if selectedSubjects.length}
 				<ul class="mt-2.5 flex flex-wrap gap-2" aria-label="วิชาที่เลือกแล้ว">

@@ -1,5 +1,7 @@
 <script lang="ts">
 	// Whole-school / per-grade / per-room attendance summary over a date range, with a daily chart (public).
+	import * as Select from "#lib/components/ui/select/index.js";
+	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
 	import type { PublicOverview, Status } from "#lib/types.js";
 	import { apiClient } from "#lib/stores/api.svelte.js";
 	import { classroomStore } from "#lib/stores/classrooms.svelte.js";
@@ -258,42 +260,40 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<select
-				class="input w-auto"
-				bind:value={scope}
-				aria-label="ขอบเขตรายงาน"
+			<Select.Root type="single" bind:value={scope}>
+				<Select.Trigger class="w-auto" aria-label="ขอบเขตรายงาน">{scopeLabel}</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="all" label="ทั้งโรงเรียน" />
+					<Select.Group>
+						<Select.GroupHeading>ระดับชั้น</Select.GroupHeading>
+						{#each grades as grade}<Select.Item
+								value="grade:{grade}"
+								label="ม.{grade} ทั้งระดับ"
+							/>{/each}
+					</Select.Group>
+					{#each grades as grade}
+						<Select.Group>
+							<Select.GroupHeading>ห้อง ม.{grade}</Select.GroupHeading>
+							{#each classroomStore.classrooms
+								.filter((classroom) => classroom.grade === grade)
+								.sort( (first, second) => first.name.localeCompare(second.name, "th") ) as classroom (classroom.id)}
+								<Select.Item value={classroom.id} label={classroom.name} />
+							{/each}
+						</Select.Group>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<ToggleGroup.Root
+				type="single"
+				class="tab-strip"
+				aria-label="ช่วงเวลา"
+				value={String(rangeDays)}
+				onValueChange={(nextDays) => (rangeDays = Number(nextDays))}
 			>
-				<option value="all">ทั้งโรงเรียน</option>
-				<optgroup label="ระดับชั้น">
-					{#each grades as grade}<option value="grade:{grade}">
-							ม.{grade} ทั้งระดับ
-						</option>{/each}
-				</optgroup>
-				{#each grades as grade}
-					<optgroup label="ห้อง ม.{grade}">
-						{#each classroomStore.classrooms
-							.filter((classroom) => classroom.grade === grade)
-							.sort( (first, second) => first.name.localeCompare(second.name, "th") ) as classroom (classroom.id)}
-							<option value={classroom.id}>
-								{classroom.name}
-							</option>
-						{/each}
-					</optgroup>
-				{/each}
-			</select>
-			<div class="tab-strip" role="group" aria-label="ช่วงเวลา">
 				{#each RANGE_OPTIONS as option}
-					<button
-						aria-pressed={rangeDays === option.days}
-						class="tab {rangeDays === option.days
-							? 'tab-active'
-							: ''}"
-						onclick={() => (rangeDays = option.days)}
-					>
-						{option.label}
-					</button>
+					<ToggleGroup.Item value={String(option.days)}>{option.label}</ToggleGroup.Item>
 				{/each}
-			</div>
+			</ToggleGroup.Root>
 			{#if isLoading && overview}<LoaderCircle
 					size={16}
 					class="animate-spin text-ink-faint"

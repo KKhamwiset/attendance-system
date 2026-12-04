@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as Select from "#lib/components/ui/select/index.js";
+	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
 	import type { Classroom } from "#lib/types.js";
 	import { classroomStore } from "#lib/stores/classrooms.svelte.js";
 	import { studentStore } from "#lib/stores/students.svelte.js";
@@ -126,7 +128,13 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3"
 	>
-		<div class="tab-strip" role="group" aria-label="ระดับชั้น">
+		<ToggleGroup.Root
+			type="single"
+			class="tab-strip"
+			aria-label="ระดับชั้น"
+			value={String(gradeFilter)}
+			onValueChange={(nextGrade) => (gradeFilter = Number(nextGrade))}
+		>
 			{#each [0, 1, 2, 3, 4, 5, 6] as grade}
 				{@const isSelected = gradeFilter === grade}
 				{@const roomCount = grade
@@ -134,19 +142,15 @@
 							(classroom) => classroom.grade === grade,
 						).length
 					: classroomStore.classrooms.length}
-				<button
-					aria-pressed={isSelected}
-					onclick={() => (gradeFilter = grade)}
-					class="tab px-2.5 lg:px-3 {isSelected ? 'tab-active' : ''}"
-				>
+				<ToggleGroup.Item value={String(grade)} class="px-2.5 lg:px-3">
 					{grade ? `ม.${grade}` : "ทั้งหมด"}<span
 						class="count {isSelected ? 'count-active' : ''}"
 					>
 						{roomCount}
 					</span>
-				</button>
+				</ToggleGroup.Item>
 			{/each}
-		</div>
+		</ToggleGroup.Root>
 		<div class="relative w-full sm:w-56">
 			<Search
 				size={18}
@@ -369,15 +373,19 @@
 		</div>
 		<div>
 			<label class="label" for="classroom-grade">ระดับชั้น</label>
-			<select
-				id="classroom-grade"
-				class="input"
-				bind:value={classroomForm.grade}
+			<Select.Root
+				type="single"
+				value={String(classroomForm.grade)}
+				onValueChange={(grade) => (classroomForm.grade = Number(grade))}
 			>
-				{#each [1, 2, 3, 4, 5, 6] as grade}<option value={grade}>
-						ม.{grade}
-					</option>{/each}
-			</select>
+				<Select.Trigger id="classroom-grade">ม.{classroomForm.grade}</Select.Trigger>
+				<Select.Content>
+					{#each [1, 2, 3, 4, 5, 6] as grade}<Select.Item
+							value={String(grade)}
+							label="ม.{grade}"
+						/>{/each}
+				</Select.Content>
+			</Select.Root>
 		</div>
 		<div>
 			<label class="label" for="classroom-room">สถานที่</label><input

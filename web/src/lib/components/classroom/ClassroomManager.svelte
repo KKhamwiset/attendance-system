@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Select from '#lib/components/ui/select/index.js';
 	import type { Student } from '#lib/types.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -248,9 +249,12 @@
 			</div>
 			<div class="col-span-2">
 				<label class="label" for="student-prefix">คำนำหน้า</label>
-				<select id="student-prefix" class="input" bind:value={studentForm.prefix}>
-					<option>นาย</option><option>นางสาว</option><option>เด็กชาย</option><option>เด็กหญิง</option>
-				</select>
+				<Select.Root type="single" bind:value={studentForm.prefix}>
+					<Select.Trigger id="student-prefix">{studentForm.prefix}</Select.Trigger>
+					<Select.Content>
+						{#each ['นาย', 'นางสาว', 'เด็กชาย', 'เด็กหญิง'] as prefix}<Select.Item value={prefix} label={prefix} />{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			<div class="col-span-2">
 				<label class="label" for="student-first-name">ชื่อ</label><input id="student-first-name" class="input" bind:value={studentForm.firstName} />
@@ -285,9 +289,12 @@
 			<div><label class="label" for="classroom-name">ชื่อห้อง</label><input id="classroom-name" class="input" bind:value={classroomForm.name} /></div>
 			<div>
 				<label class="label" for="classroom-grade">ระดับชั้น</label>
-				<select id="classroom-grade" class="input" bind:value={classroomForm.grade}>
-					{#each [1, 2, 3, 4, 5, 6] as grade}<option value={grade}>มัธยมศึกษาปีที่ {grade}</option>{/each}
-				</select>
+				<Select.Root type="single" value={String(classroomForm.grade)} onValueChange={(grade) => (classroomForm.grade = Number(grade))}>
+					<Select.Trigger id="classroom-grade">มัธยมศึกษาปีที่ {classroomForm.grade}</Select.Trigger>
+					<Select.Content>
+						{#each [1, 2, 3, 4, 5, 6] as grade}<Select.Item value={String(grade)} label="มัธยมศึกษาปีที่ {grade}" />{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			<div class="col-span-2">
 				<label class="label" for="classroom-room">สถานที่ / ห้อง</label><input id="classroom-room" class="input" bind:value={classroomForm.room} />

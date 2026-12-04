@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { ArrowRightLeft, Check, CircleAlert, LoaderCircle, Plus, Upload } from '@lucide/svelte';
 	import ImportRoomPreview from './ImportRoomPreview.svelte';
 	import ImportRowTable from './ImportRowTable.svelte';
@@ -138,58 +139,49 @@
 		{#if importKind === 'classrooms'}
 			<div class="space-y-2.5 border-b border-line px-5 py-3">
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div class="tab-strip" role="group" aria-label="มุมมองตัวอย่างข้อมูลห้องเรียน">
-						<button
-							aria-pressed={classroomPreviewTab === 'students'}
-							onclick={() => (classroomPreviewTab = 'students')}
-							class="tab {classroomPreviewTab === 'students' ? 'tab-active' : ''}"
-						>
+					<ToggleGroup.Root
+						type="single"
+						class="tab-strip"
+						aria-label="มุมมองตัวอย่างข้อมูลห้องเรียน"
+						value={classroomPreviewTab}
+						onValueChange={(nextTab) => (classroomPreviewTab = nextTab as 'students' | 'room')}
+					>
+						<ToggleGroup.Item value="students">
 							รายชื่อนักเรียน<span class="count {classroomPreviewTab === 'students' ? 'count-active' : ''}">{previewRows.length}</span>
-						</button>
-						<button
-							aria-pressed={classroomPreviewTab === 'room'}
-							onclick={() => (classroomPreviewTab = 'room')}
-							class="tab {classroomPreviewTab === 'room' ? 'tab-active' : ''}"
-						>
+						</ToggleGroup.Item>
+						<ToggleGroup.Item value="room">
 							ห้องและครูที่ปรึกษา<span class="count {classroomPreviewTab === 'room' ? 'count-active' : ''}">{parsedClassroomSheets.length}</span>
-						</button>
-					</div>
+						</ToggleGroup.Item>
+					</ToggleGroup.Root>
 				</div>
 
 				{#if availableGrades.length > 1 || hasUnknownGrade}
-					<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="กรองตามระดับชั้น">
-						<button
-							aria-pressed={selectedGrade === 'all'}
-							onclick={() => (selectedGrade = 'all')}
-							class="tab {selectedGrade === 'all' ? 'tab-active' : 'bg-page text-ink-soft hover:text-ink'}"
-						>
+					<ToggleGroup.Root
+						type="single"
+						class="flex flex-wrap items-center gap-1.5"
+						aria-label="กรองตามระดับชั้น"
+						value={String(selectedGrade)}
+						onValueChange={(nextGrade) => (selectedGrade = nextGrade === 'all' || nextGrade === 'unknown' ? nextGrade : Number(nextGrade))}
+					>
+						<ToggleGroup.Item value="all" class="data-[state=off]:bg-page">
 							ทั้งหมด<span class="count {selectedGrade === 'all' ? 'count-active' : ''}">{countForGrade('all')}</span>
-						</button>
+						</ToggleGroup.Item>
 						{#each availableGrades as grade}
 							{@const isSelected = selectedGrade === grade}
 							{@const hasErrors = hasErrorsInGrade(grade)}
-							<button
-								aria-pressed={isSelected}
-								onclick={() => (selectedGrade = grade)}
-								class="tab {isSelected ? 'tab-active' : 'bg-page text-ink-soft hover:text-ink'}"
-							>
+							<ToggleGroup.Item value={String(grade)} class="data-[state=off]:bg-page">
 								{#if hasErrors}
 									<span class="size-2 rounded-full bg-absent" title="มีแถวที่ผิดพลาด"></span>
 								{/if}
 								ม.{grade}<span class="count {isSelected ? 'count-active' : ''}">{countForGrade(grade)}</span>
-							</button>
+							</ToggleGroup.Item>
 						{/each}
 						{#if hasUnknownGrade}
-							{@const isSelected = selectedGrade === 'unknown'}
-							<button
-								aria-pressed={isSelected}
-								onclick={() => (selectedGrade = 'unknown')}
-								class="tab {isSelected ? 'tab-active' : 'bg-absent-50 text-absent-ink'}"
-							>
-								ไม่ระบุชั้น<span class="count {isSelected ? 'count-active' : ''}">{countForGrade('unknown')}</span>
-							</button>
+							<ToggleGroup.Item value="unknown" class="data-[state=off]:bg-absent-50 data-[state=off]:text-absent-ink">
+								ไม่ระบุชั้น<span class="count {selectedGrade === 'unknown' ? 'count-active' : ''}">{countForGrade('unknown')}</span>
+							</ToggleGroup.Item>
 						{/if}
-					</div>
+					</ToggleGroup.Root>
 				{/if}
 			</div>
 		{/if}
