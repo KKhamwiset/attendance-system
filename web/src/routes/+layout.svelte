@@ -201,7 +201,7 @@
 {:else if authStore.role === 'guest'}
 	<!-- Visitors: public reports only, so a simple top bar instead of the sidebar -->
 	<div class="frame"><div class="sheet flex flex-col overflow-clip">
-		<header class="sticky top-0 z-10 rounded-t-2xl border-b border-ink bg-white/95 backdrop-blur">
+		<header class="sticky top-0 z-10 border-b border-ink bg-white/95 backdrop-blur">
 			<div class="mx-auto flex h-[72px] w-full max-w-[1100px] items-center justify-between gap-4 px-4 sm:px-8">
 				<a href="/" class="flex min-w-0 items-center gap-3">
 					<SchoolBrand variant="light" />
@@ -214,12 +214,10 @@
 		</main>
 	</div></div>
 {:else}
-	<!-- the pink frame's top edge stays put while the sheet scrolls under the sticky header -->
-	<div class="pointer-events-none fixed inset-x-0 top-0 z-20 hidden h-4 bg-frame sm:block"></div>
 	<div class="frame"><div class="sheet flex overflow-clip">
 		<!-- Rail: part of the white sheet, black rule on its edge, pink pill for the current place -->
 		<aside
-			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform motion-reduce:transition-none lg:sticky lg:top-4 lg:z-auto lg:h-[calc(100dvh-2rem)] lg:translate-x-0 lg:rounded-l-2xl lg:border-r lg:border-ink {isMobileNavOpen
+			class="fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col bg-rail text-rail-text transition-transform motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 lg:border-r lg:border-ink {isMobileNavOpen
 				? 'translate-x-0 shadow-2xl'
 				: '-translate-x-full'}"
 		>
@@ -326,7 +324,7 @@
 
 		<!-- Main -->
 		<div class="flex min-w-0 flex-1 flex-col">
-			<header class="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-ink bg-white/95 px-4 backdrop-blur sm:top-4 sm:px-8 lg:rounded-tr-2xl">
+			<header class="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-ink bg-white/95 px-4 backdrop-blur sm:px-8">
 				<div class="flex items-center gap-3">
 					<button
 						class="flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-page lg:hidden"

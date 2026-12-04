@@ -2,7 +2,7 @@
 
 /*
   Design system — "blush editorial" (from the user's pinned reference)
-  Shell: a white sheet on a pink frame; the rail is part of the sheet, divided by a 1px ink rule.
+  Shell: one white sheet filling the screen; the rail is part of it, divided by a 1px ink rule.
   Pink pills mark the active place and the primary action; ink text and ink rules everywhere else;
   white bordered cards, small gray labels over bold values, soft status tints with dark status ink.
   Scale: 16px body and 44px controls — the previous 13–14px UI was too small to read.
@@ -22,9 +22,8 @@
 	--text-title: 20px; /* section, card and dialog titles */
 	--text-display: 28px; /* page titles, big figures in stat rows */
 
-	/* Blush editorial (user reference): white sheet on a pink frame, black ink + 1px black rules, pink pills and blocks.
-	   Text on every pink is ink (#141414): 6.2:1 on the frame, 6.8:1 on the button pink. */
-	--color-frame: #df768a;
+	/* Blush editorial (user reference): white sheet, black ink + 1px black rules, pink pills and blocks.
+	   Text on every pink is ink (#141414): 6.8:1 on the button pink. */
 
 	/* ink as the structural colour — links, focus, active tab, rules */
 	--color-brand-50: #fdf2f5;
@@ -92,7 +91,7 @@
 		scrollbar-color: var(--color-line-strong) transparent;
 	}
 	body {
-		@apply bg-frame font-sans text-base leading-relaxed text-ink antialiased;
+		@apply bg-white font-sans text-base leading-relaxed text-ink antialiased;
 		caret-color: var(--color-brand-600);
 	}
 	::selection {
@@ -307,16 +306,16 @@
 	}
 }
 
-/* the shell: a white sheet with a black rule, inset on the pink frame (reference) */
+/* the shell: one white sheet filling the whole screen */
 @utility frame {
-	@apply min-h-screen bg-frame p-2.5 sm:p-4;
+	@apply min-h-dvh bg-white;
 }
 @utility sheet {
-	@apply min-h-[calc(100dvh-1.25rem)] rounded-2xl border border-ink bg-white sm:min-h-[calc(100dvh-2rem)];
+	@apply min-h-dvh bg-white;
 }
-/* a single centred screen (sign-in) drawn as the white sheet on the pink frame */
+/* a single centred screen (sign-in) */
 @utility sheet-page {
-	@apply relative m-2.5 flex min-h-[calc(100dvh-1.25rem)] items-center overflow-hidden justify-center rounded-2xl border border-ink bg-white p-6 sm:m-4 sm:min-h-[calc(100dvh-2rem)];
+	@apply relative flex min-h-dvh items-center overflow-hidden justify-center bg-white p-6;
 }
 /* a white panel over a photo: mostly opaque, the picture behind it blurred */
 @utility glass {
