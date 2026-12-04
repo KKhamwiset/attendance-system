@@ -82,14 +82,14 @@
 		<button class="absolute inset-0 bg-brand-900/35" aria-label="ปิด" tabindex="-1" onclick={closeIfIdle}></button>
 		<div
 			bind:this={dialogElement}
-			class="card relative z-10 w-full {size === 'lg' ? 'max-w-2xl' : 'max-w-lg'} shadow-2xl shadow-brand-900/20"
+			class="card relative z-10 flex max-h-full w-full flex-col {size === 'lg' ? 'max-w-2xl' : 'max-w-lg'} shadow-2xl shadow-brand-900/20"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby={titleId}
 			tabindex="-1"
 			onkeydown={trapFocus}
 		>
-			<div class="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5">
+			<div class="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5">
 				<h2 id={titleId} class="text-title font-semibold">{title}</h2>
 				<button
 					class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-page hover:text-ink-soft disabled:opacity-40"
@@ -101,9 +101,10 @@
 					<X size={18} />
 				</button>
 			</div>
-			<div class="px-5 py-4">{@render children()}</div>
+			<!-- a form taller than the screen scrolls here, keeping the title and the save button in view -->
+			<div class="min-h-0 overflow-y-auto px-5 py-4">{@render children()}</div>
 			{#if footer}
-				<div class="flex justify-end gap-2 rounded-b-[7px] border-t border-line bg-page px-5 py-3">{@render footer()}</div>
+				<div class="flex shrink-0 justify-end gap-2 rounded-b-[7px] border-t border-line bg-page px-5 py-3">{@render footer()}</div>
 			{/if}
 		</div>
 	</div>

@@ -10,7 +10,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
-	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search } from '@lucide/svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search, X } from '@lucide/svelte';
 
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	type TeacherGradeFilter = 'all' | 'none' | number;
@@ -97,7 +97,7 @@
 	const formName = $derived(joinTeacherName(teacherForm));
 	let selectedHomeroomIds = $state<string[]>([]);
 	let selectedSubjectIds = $state<string[]>([]);
-	// the subject picker shows one grade at a time
+	// the subject dropdown lists one grade at a time
 	let subjectGrade = $state(1);
 	const subjectsOfGrade = $derived(
 		academicStore.subjects
@@ -153,8 +153,13 @@
 		subjectGrade = academicStore.subjects.find((subject) => selectedSubjectIds.includes(subject.id))?.grade ?? homerooms[0]?.grade ?? 1;
 		isTeacherModalOpen = true;
 	}
-	function toggleSubject(subjectId: string, isSelected: boolean) {
-		selectedSubjectIds = isSelected ? selectedSubjectIds.filter((selectedId) => selectedId !== subjectId) : [...selectedSubjectIds, subjectId];
+	function addSubject(subjectId: string) {
+		if (subjectId && !selectedSubjectIds.includes(subjectId)) {
+			selectedSubjectIds = [...selectedSubjectIds, subjectId];
+		}
+	}
+	function removeSubject(subjectId: string) {
+		selectedSubjectIds = selectedSubjectIds.filter((selectedId) => selectedId !== subjectId);
 	}
 	function toggleHomeroom(classroomId: string, isSelected: boolean) {
 		selectedHomeroomIds = isSelected ? selectedHomeroomIds.filter((selectedId) => selectedId !== classroomId) : [...selectedHomeroomIds, classroomId];
@@ -442,34 +447,41 @@
 		</div>
 		<div>
 			<p class="label" id="subject-label">วิชาที่สอน <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
-			<div class="tab-strip mb-2.5 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:rounded-3xl" role="group" aria-label="ระดับชั้นของรายวิชา">
-				{#each GRADES as grade (grade)}
-					{@const isSelected = subjectGrade === grade}
-					{@const chosenCount = selectedSubjects.filter((subject) => subject.grade === grade).length}
-					<button type="button" aria-pressed={isSelected} onclick={() => (subjectGrade = grade)} class="tab justify-center px-2.5 max-sm:px-1 {isSelected ? 'tab-active' : ''}">
-						ม.{grade}{#if chosenCount}<span class="count {isSelected ? 'count-active' : ''}">{chosenCount}</span>{/if}
-					</button>
-				{/each}
-			</div>
-			<div class="flex max-h-56 flex-wrap gap-2 overflow-y-auto" role="group" aria-labelledby="subject-label">
-				{#each subjectsOfGrade as subject (subject.id)}
-					{@const isSelected = selectedSubjectIds.includes(subject.id)}
-					<button
-						type="button"
-						aria-pressed={isSelected}
-						onclick={() => toggleSubject(subject.id, isSelected)}
-						class="min-h-10 rounded-md border px-3 py-1.5 text-left text-body max-lg:min-h-11 {isSelected
-							? 'border-brand-600 bg-brand-600 text-white'
-							: 'border-line text-ink-soft hover:bg-page'}"><span class="mono font-medium">{subject.code}</span> {subject.name}</button
-					>
-				{:else}
-					<p class="text-small text-ink-faint">ยังไม่มีรายวิชาของ ม.{subjectGrade} — เพิ่มได้ที่หน้า<a href="/admin/subjects" class="text-brand-600 hover:underline">รายวิชา</a></p>
-				{/each}
+			<div class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
+				<select class="input" aria-label="ระดับชั้นของรายวิชา" bind:value={subjectGrade}>
+					{#each GRADES as grade (grade)}<option value={grade}>ม.{grade}</option>{/each}
+				</select>
+				<select
+					class="input"
+					aria-labelledby="subject-label"
+					disabled={!subjectsOfGrade.length}
+					onchange={(event) => {
+						addSubject(event.currentTarget.value);
+						event.currentTarget.value = '';
+					}}
+				>
+					<option value="">{subjectsOfGrade.length ? 'เลือกวิชาที่จะเพิ่ม…' : `ยังไม่มีรายวิชาของ ม.${subjectGrade}`}</option>
+					{#each subjectsOfGrade as subject (subject.id)}
+						<option value={subject.id} disabled={selectedSubjectIds.includes(subject.id)}>{subject.code} {subject.name}</option>
+					{/each}
+				</select>
 			</div>
 			{#if selectedSubjects.length}
-				<p class="mt-2 text-small text-ink-faint">
-					เลือกแล้ว {selectedSubjects.length} วิชา: {selectedSubjects.map((subject) => subject.code).join(', ')}
-				</p>
+				<ul class="mt-2.5 flex flex-wrap gap-2" aria-label="วิชาที่เลือกแล้ว">
+					{#each selectedSubjects as subject (subject.id)}
+						<li class="chip max-w-full py-0 pr-0 text-body">
+							<span class="truncate"><span class="mono">{subject.code}</span> {subject.name}</span>
+							<button
+								type="button"
+								class="flex size-9 shrink-0 items-center justify-center rounded-md text-ink-faint hover:bg-page hover:text-absent-ink"
+								aria-label="เอาวิชา {subject.code} {subject.name} ออก"
+								onclick={() => removeSubject(subject.id)}
+							>
+								<X size={15} />
+							</button>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</div>
 		{#if teacherForm.id}<p class="text-small text-ink-faint">เปลี่ยน PIN ได้จากปุ่มรูปกุญแจในตาราง</p>{/if}
