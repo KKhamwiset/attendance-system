@@ -57,11 +57,19 @@ export const toTeacherDto = (
 	...(isFull && { hasPin: !!teacher.pinHash, locked: !!teacher.pinLockedUntil && teacher.pinLockedUntil > new Date() })
 });
 
-export const toClassroomDto = (classroom: { id: string; name: string; grade: number; room: string; homeroomTeachers: { id: string }[] }) => ({
+export const toClassroomDto = (classroom: {
+	id: string;
+	name: string;
+	grade: number;
+	room: string;
+	timetableUpdatedAt: Date | null;
+	homeroomTeachers: { id: string }[];
+}) => ({
 	id: classroom.id,
 	name: classroom.name,
 	grade: classroom.grade,
 	room: classroom.room,
+	timetableUpdatedAt: classroom.timetableUpdatedAt?.toISOString() ?? null,
 	homeroomTeacherIds: classroom.homeroomTeachers.map((teacher) => teacher.id)
 });
 

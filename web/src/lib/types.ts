@@ -19,6 +19,8 @@ export interface Classroom {
 	grade: number;
 	room: string;
 	homeroomTeacherIds: string[];
+	/** When the room's timetable image was last uploaded; null = none. */
+	timetableUpdatedAt: string | null;
 }
 
 export interface Student {

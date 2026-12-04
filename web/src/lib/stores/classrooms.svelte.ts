@@ -33,7 +33,7 @@ class ClassroomStore {
 		}
 	}
 
-	async upsert(classroom: Omit<Classroom, 'id'> & { id?: string }, isAdmin: boolean) {
+	async upsert(classroom: Omit<Classroom, 'id' | 'timetableUpdatedAt'> & { id?: string }, isAdmin: boolean) {
 		const { id, ...classroomFields } = classroom;
 		// Only admins may change homeroom teachers.
 		const body = isAdmin
@@ -56,6 +56,28 @@ class ClassroomStore {
 		this.classrooms = this.classrooms.filter((classroom) => classroom.id !== id);
 		studentStore.removeForClassroom(id);
 		attendanceStore.removeForClassroom(id);
+	}
+
+	/**
+	 * Timetable PDF from FET (admin): the server cuts it into one image per room, matched by the room name printed on each page.
+	 * Rooms not on any page keep the timetable they had.
+	 */
+	async importTimetables(file: File) {
+		const result = await apiClient.putFile<{ updated: string[]; unknownRooms: string[]; timetableUpdatedAt: string }>('/classrooms/timetables', file);
+		for (const classroom of this.classrooms) {
+			if (result.updated.includes(classroom.name)) {
+				classroom.timetableUpdatedAt = result.timetableUpdatedAt;
+			}
+		}
+		return result;
+	}
+
+	async deleteTimetable(id: string) {
+		await apiClient.request(`/classrooms/${id}/timetable`, { method: 'DELETE' });
+		const classroom = this.getById(id);
+		if (classroom) {
+			classroom.timetableUpdatedAt = null;
+		}
 	}
 
 	/** Excel import (admin): create missing classrooms/teachers and upsert students in one transaction. */

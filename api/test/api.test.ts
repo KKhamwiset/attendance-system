@@ -372,6 +372,15 @@ describe('Room timetables', () => {
 		// the client-wide omit keeps the bytes out of queries that do not ask for them
 		expect('timetable' in (await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } }))).toBe(false);
 	});
+
+	test('only an admin deletes a room timetable, and the room list says it is gone', async () => {
+		expect((await call('DELETE', `/classrooms/${classroomId}/timetable`, { token: homeroomToken })).status).toBe(403);
+		expect((await call('DELETE', `/classrooms/${classroomId}/timetable`, { token: adminToken })).status).toBe(200);
+		expect((await call('GET', `/public/classrooms/${classroomId}/timetable`)).status).toBe(404);
+		const schedule = await call('GET', '/schedule');
+		expect(schedule.data.classrooms.find((classroom: { id: string }) => classroom.id === classroomId).timetableUpdatedAt).toBeNull();
+		expect((await call('DELETE', `/classrooms/${classroomId}/timetable`, { token: adminToken })).status).toBe(404);
+	});
 });
 
 describe('attendance session photo', () => {

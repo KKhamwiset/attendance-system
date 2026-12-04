@@ -142,8 +142,21 @@ export abstract class ClassroomService {
 		const updatedNames = new Set(classrooms.map((classroom) => classroom.name));
 		return {
 			updated: classrooms.map((classroom) => classroom.name),
-			unknownRooms: [...pngByRoom.keys()].filter((room) => !updatedNames.has(room))
+			unknownRooms: [...pngByRoom.keys()].filter((room) => !updatedNames.has(room)),
+			timetableUpdatedAt: updatedAt.toISOString()
 		};
+	}
+
+	static async removeTimetable(actor: AuditActor, id: string) {
+		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id }, select: { name: true, timetableUpdatedAt: true } });
+		if (!classroom.timetableUpdatedAt) {
+			throw new HttpError(404, 'ห้องนี้ยังไม่มีตารางเรียน');
+		}
+		await prisma.$transaction(async (transaction) => {
+			await transaction.classroom.update({ where: { id }, data: { timetable: null, timetableUpdatedAt: null } });
+			await writeAuditLog(actor, { action: 'classroom.update', summary: `ลบตารางเรียนห้อง ${classroom.name}`, classroomId: id }, transaction);
+		});
+		return { ok: true };
 	}
 
 	static async getTimetable(id: string) {

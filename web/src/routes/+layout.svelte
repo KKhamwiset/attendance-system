@@ -33,6 +33,7 @@
 		ChevronDown,
 		LogOut,
 		Clock,
+		CalendarDays,
 		History,
 		LoaderCircle
 	} from '@lucide/svelte';
@@ -95,7 +96,13 @@
 					title: 'วิชาและเวลาเรียน',
 					items: [
 						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: academicStore.subjects.length },
-						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length }
+						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length },
+						{
+							href: '/admin/timetable',
+							label: 'ตารางเรียน',
+							icon: CalendarDays,
+							count: classroomStore.classrooms.filter((classroom) => classroom.timetableUpdatedAt).length
+						}
 					]
 				},
 				{
