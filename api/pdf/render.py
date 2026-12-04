@@ -1,5 +1,6 @@
 from weasyprint import HTML, URLFetcher
 import json
+import re
 import sys
 from datetime import date as Date, datetime, timedelta, timezone
 from pathlib import Path
@@ -73,6 +74,16 @@ def fit_width(texts, pt=12) -> float:
 
 
 
+# HarfBuzz draws sara am (U+0E33) as nikhahit (U+0E4D) + sara aa (U+0E32), and WeasyPrint gives that nikhahit no text,
+# so ำ copied out of the PDF as junk ("ประจ˸า"). Writing nikhahit + sara aa ourselves, with the nikhahit moved before
+# a tone mark as HarfBuzz does (น้ำ -> น ํ ้ า), draws the same glyphs and copies as "ประจํา".
+SARA_AM = re.compile(r"([่-๋]?)ำ")
+
+
+def split_sara_am(html: str) -> str:
+    return SARA_AM.sub("ํ\\1า", html)
+
+
 def main():
     template_name = sys.argv[1]
     data = json.load(sys.stdin)
@@ -87,6 +98,7 @@ def main():
     env.globals["today"] = datetime.now(BANGKOK).date().isoformat()
 
     html = env.get_template(f"{template_name}.html.j2").render(**data)
+    html = split_sara_am(html)
     permitted = URLFetcher(allowed_protocols={"data"})
     pdf_file = HTML(string=html,url_fetcher=permitted).write_pdf()
     sys.stdout.buffer.write(pdf_file)
