@@ -65,7 +65,7 @@ THAI_MARKS = set("ัิีึืฺุู็่้๊๋์ํ๎")
 
 
 def fit_width(texts, pt=12) -> float:
-    """Column width in cm that fits the longest text at `pt` points of Laksaman, cell padding included.
+    """Column width in cm that fits the longest text at `pt` points of Sarabun, cell padding included.
     shortcut: estimated from the letter count (measured 0.21–0.28 cm a letter, bold ~5% wider), not the real glyphs;
     measure with the font itself if a column ever comes out too tight."""
     letters = max((sum(1 for char in str(text) if char not in THAI_MARKS) for text in texts), default=0)

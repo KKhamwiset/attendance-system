@@ -5,13 +5,13 @@
     <title>{% block title %}{% endblock %}</title>
     <style>
       /* Thai official-letter layout (หนังสือภายนอก) on A4, with narrower margins than the rule (top 1.2, sides and
-         bottom 1.5 cm: 18cm of width inside) and a 14pt body instead of 16pt, both by request. Laksaman is TLWG's build of TH Sarabun PSK, so it sets like the official font. */
+         bottom 1.5 cm: 18cm of width inside) and a 14pt body instead of 16pt, both by request. Sarabun (Cadson Demak, OFL) is the open release of TH Sarabun New, the official font. */
       @page {
         size: A4;
         margin: 1.2cm 1.5cm 1.5cm 1.5cm;
         @top-center {
           content: "- " counter(page, thai) " -";
-          font-family: "Laksaman", sans-serif;
+          font-family: "Sarabun", sans-serif;
           font-size: 14pt;
         }
       }
@@ -23,7 +23,7 @@
       }
 
       body {
-        font-family: "Laksaman", sans-serif;
+        font-family: "Sarabun", sans-serif;
         font-size: 14pt;
         line-height: 1.55;
         margin: 0;
