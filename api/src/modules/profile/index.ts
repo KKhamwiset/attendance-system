@@ -5,7 +5,6 @@ import { ProfileService } from './service';
 
 export const profileController = new Elysia({ prefix: '/profile' })
 	.use(auth)
-	.get('/', ({ user }) => requireUser(user))
 	.patch('/', ({ user, body }) => ProfileService.updateOwnName(requireUser(user), body.name), {
 		body: ProfileModel.updateBody
 	})
