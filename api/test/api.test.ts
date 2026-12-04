@@ -21,6 +21,16 @@ async function call(method: string, path: string, { token, body, form }: CallOpt
 	return { status: response.status, data: (isJson ? await response.json() : await response.text()) as any, headers: response.headers };
 }
 
+/** The text a reader gets by copying out of a PDF, read with PyMuPDF from the PDF venv. */
+function copiedText(pdf: ArrayBuffer) {
+	const script = 'import sys, pymupdf; doc = pymupdf.open(stream=sys.stdin.buffer.read()); sys.stdout.write("".join(page.get_text() for page in doc))';
+	const proc = Bun.spawnSync([process.env.PDF_PYTHON ?? '/opt/pdf/bin/python', '-c', script], { stdin: new Blob([pdf]) });
+	if (proc.exitCode !== 0) {
+		throw new Error(proc.stderr.toString());
+	}
+	return proc.stdout.toString();
+}
+
 const MONDAY = '2026-11-30';
 let adminToken: string;
 let homeroomToken: string;
@@ -330,15 +340,28 @@ describe('PDF reports', () => {
 		expect((await call('GET', `/public/classrooms/${classroomId}/pdf?date=2026-02-31`)).status).toBe(400);
 	});
 
-	test('a good request is a PDF, or a 503 in Thai where there is no WeasyPrint (Windows without Docker)', async () => {
-		for (const path of [`/pdf?date=${MONDAY}`, `/survey?date=${MONDAY}`, `/summary?from=${MONDAY}&to=${MONDAY}`]) {
-			const response = await call('GET', `/public/classrooms/${classroomId}${path}`);
-			if (response.status === 503) {
-				expect(response.data.message).toBe('ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
-			} else {
-				expect(response.status).toBe(200);
-				expect(response.headers.get('content-type')).toBe('application/pdf');
+	// CI runs the tests inside the Docker "pdf" stage with REQUIRE_PDF=1: every template is rendered with the real fonts and read back.
+	test('a good request is a PDF whose Thai text copies out intact, or a 503 in Thai where there is no WeasyPrint (Windows without Docker)', async () => {
+		const student = await prisma.student.findFirstOrThrow({ where: { classroomId } });
+		const paths = [
+			`/classrooms/${classroomId}/pdf?date=${MONDAY}`,
+			`/classrooms/${classroomId}/survey?date=${MONDAY}`,
+			`/classrooms/${classroomId}/summary?from=${MONDAY}&to=${MONDAY}`,
+			`/students/${student.id}/pdf?from=${MONDAY}&to=${MONDAY}`
+		];
+		for (const path of paths) {
+			const response = await app.handle(new Request(`http://localhost/api/public${path}`));
+			if (response.status === 503 && process.env.REQUIRE_PDF !== '1') {
+				expect(((await response.json()) as { message: string }).message).toBe('ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
+				continue;
 			}
+			expect(response.status).toBe(200);
+			expect(response.headers.get('content-type')).toBe('application/pdf');
+			const text = copiedText(await response.arrayBuffer());
+			// Thai, ASCII and the few symbols the templates print; anything else is a glyph that copies out as junk
+			expect(text.match(/[^฀-๿\x00-\x7f✓–— ]/gu) ?? []).toEqual([]);
+			// every template prints a word with ำ (ประจำ, จำนวน, คำนำหน้า); it copies out as ํ + า
+			expect(text).toContain('ํา');
 		}
 	});
 });
