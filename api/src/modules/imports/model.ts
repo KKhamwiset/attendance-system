@@ -35,7 +35,7 @@ export const ImportModel = {
 		rows: t.Array(
 			t.Object({
 				line: t.Optional(t.Integer()),
-				name: t.String({ minLength: 1, maxLength: 150 }),
+				name: t.String({ minLength: 1, maxLength: 100 }),
 				// empty or missing keeps the teacher's current subjects
 				subjectCodes: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 20 }), { maxItems: 50 }))
 			}),

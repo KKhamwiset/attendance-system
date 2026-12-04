@@ -473,7 +473,7 @@
 							<span class="truncate"><span class="mono">{subject.code}</span> {subject.name}</span>
 							<button
 								type="button"
-								class="flex size-9 shrink-0 items-center justify-center rounded-md text-ink-faint hover:bg-page hover:text-absent-ink"
+								class="flex size-9 shrink-0 items-center justify-center rounded-md text-ink-faint max-lg:size-11 hover:bg-page hover:text-absent-ink"
 								aria-label="เอาวิชา {subject.code} {subject.name} ออก"
 								onclick={() => removeSubject(subject.id)}
 							>

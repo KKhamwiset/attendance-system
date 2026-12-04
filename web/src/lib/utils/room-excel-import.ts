@@ -122,11 +122,6 @@ export interface StudentImportRow {
 	errors: string[];
 }
 
-export interface HomeroomTeacherImportRow {
-	name: string;
-}
-
-
 export function parseRoomAndTeacher(sheet: Sheet,): {
 	roomName: string, teachers: string[], error?: string;
 } {
@@ -414,7 +409,8 @@ export function parseTeachers(
 		const subjectCodes = [
 			...new Set(
 				(columns.subjects === undefined ? '' : toCodeText(rowCells[columns.subjects]))
-					.split(/[\s,;、]+/)
+					// a space before a digit stays inside the code, so "ว 21101" is one code like in the subject import
+					.split(/[,;、]+|\s+(?=[^\d\s])/)
 					.map(normalizeSubjectCode)
 					.filter(Boolean)
 			)

@@ -15,6 +15,9 @@
 		problemRowCount: number;
 	} = $props();
 
+	// the error line under a row spans every column after the line number
+	const COLUMN_COUNT = { classrooms: 6, teachers: 3, subjects: 5, periods: 5 } as const;
+
 	const visibleRows = $derived(
 		(isShowingProblemsOnly ? rows.filter((row) => row.status === 'error' || row.status === 'move') : rows).slice(0, 500)
 	);
@@ -23,7 +26,7 @@
 <div class="flex items-center justify-between gap-3 px-5 py-3">
 	<label class="flex items-center gap-2 text-small text-ink-soft">
 		<input type="checkbox" bind:checked={isShowingProblemsOnly} class="size-4 accent-brand-600" />
-		แสดงเฉพาะแถวที่ต้องตรวจ (ผิดพลาด / ย้ายห้อง)
+		แสดงเฉพาะแถวที่ต้องตรวจ ({importKind === 'classrooms' ? 'ผิดพลาด / ย้ายห้อง' : 'ผิดพลาด'})
 	</label>
 	<span class="text-small text-ink-faint">
 		{rows.length} แถว{#if visibleRows.length < (isShowingProblemsOnly ? problemRowCount : rows.length)}
@@ -44,8 +47,7 @@
 					<th class="th">รหัส</th>
 					<th class="th">ชื่อ - สกุล</th>
 				{:else if importKind === 'teachers'}
-					<th class="th">ชื่อ - สกุล</th>
-					<th class="th">วิชาที่สอน</th>
+					<th class="th">ชื่อ - สกุล · วิชาที่สอน</th>
 				{:else if importKind === 'periods'}
 					<th class="th">คาบ</th>
 					<th class="th">เวลาเริ่ม</th>
@@ -76,8 +78,11 @@
 						</span>
 					</td>
 					{#if 'subjectCodes' in row}
-						<td class="td min-w-48">{row.name || '—'}</td>
-						<td class="td mono">{row.subjectCodes.join(' ') || '—'}</td>
+						<!-- one stacked cell, so the subject codes stay in view on a phone -->
+						<td class="td">
+							{row.name || '—'}
+							{#if row.subjectCodes.length}<span class="mono mt-0.5 block text-small text-ink-faint">{row.subjectCodes.join(' ')}</span>{/if}
+						</td>
 					{:else if 'firstName' in row}
 						<td class="td whitespace-nowrap">{row.roomName || '—'}</td>
 						<td class="td mono">{row.number}</td>
@@ -96,7 +101,7 @@
 				{#if row.errors.length}
 					<tr class="bg-absent-50/50">
 						<td></td>
-						<td colspan="5" class="px-4 pb-2.5 text-small text-absent-ink">
+						<td colspan={COLUMN_COUNT[importKind] - 1} class="px-4 pb-2.5 text-small text-absent-ink">
 							{row.errors.join(' · ')}
 						</td>
 					</tr>

@@ -8,7 +8,7 @@ export const TeacherModel = {
 		subjectIds: t.Optional(t.Array(t.String()))
 	}),
 	updateBody: t.Object({
-		name: t.Optional(t.String({ minLength: 1 })),
+		name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
 		homeroomClassroomIds: t.Optional(t.Array(t.String())),
 		subjectIds: t.Optional(t.Array(t.String()))
 	}),
