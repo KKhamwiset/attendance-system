@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -273,7 +274,7 @@
 		</ToggleGroup.Root>
 		<div class="relative w-full sm:w-56">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
-			<input class="input pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+			<Input class="pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
 		</div>
 	</div>
 	<div class="overflow-x-auto">
@@ -382,15 +383,15 @@
 			<div class="grid gap-3 sm:grid-cols-[8.5rem_1fr_1fr]">
 				<div>
 					<label class="label" for="teacher-prefix">คำนำหน้า</label>
-					<input id="teacher-prefix" class="input" list="teacher-prefixes" autocomplete="off" placeholder="นาย" bind:value={teacherForm.prefix} />
+					<Input id="teacher-prefix" list="teacher-prefixes" autocomplete="off" placeholder="นาย" bind:value={teacherForm.prefix} />
 				</div>
 				<div>
 					<label class="label" for="teacher-first-name">ชื่อ</label>
-					<input id="teacher-first-name" class="input" autocomplete="off" bind:value={teacherForm.firstName} />
+					<Input id="teacher-first-name" autocomplete="off" bind:value={teacherForm.firstName} />
 				</div>
 				<div>
 					<label class="label" for="teacher-last-name">นามสกุล</label>
-					<input id="teacher-last-name" class="input" autocomplete="off" bind:value={teacherForm.lastName} />
+					<Input id="teacher-last-name" autocomplete="off" bind:value={teacherForm.lastName} />
 				</div>
 			</div>
 			<datalist id="teacher-prefixes">
@@ -403,9 +404,9 @@
 		{#if !teacherForm.id}
 			<div>
 				<label class="label" for="teacher-pin">PIN (ตัวเลข {PIN_LENGTH} หลัก)</label>
-				<input
+				<Input
 					id="teacher-pin"
-					class="input mono w-32 text-center tracking-[0.3em]"
+					class="mono w-32 text-center tracking-[0.3em]"
 					inputmode="numeric"
 					autocomplete="off"
 					maxlength={PIN_LENGTH}
@@ -472,9 +473,9 @@
 	<div class="grid gap-4">
 		<div>
 			<label class="label" for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
-			<input
+			<Input
 				id="new-pin"
-				class="input mono w-32 text-center tracking-[0.3em]"
+				class="mono w-32 text-center tracking-[0.3em]"
 				inputmode="numeric"
 				autocomplete="off"
 				maxlength={PIN_LENGTH}

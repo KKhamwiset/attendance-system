@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Period } from '#lib/types.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -167,18 +168,18 @@
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
 			<label class="label" for="period-number">คาบที่</label>
-			<input id="period-number" class="input" type="number" min="0" max="20" disabled={isEditing} bind:value={periodForm.number} />
+			<Input id="period-number" type="number" min="0" max="20" disabled={isEditing} bind:value={periodForm.number} />
 			{#if !isEditing}
 				<p class="mt-1 text-micro text-ink-faint">0 = โฮมรูม · 1–20 = คาบเรียน</p>
 			{/if}
 		</div>
 		<div>
 			<label class="label" for="period-start">เวลาเริ่ม</label>
-			<input id="period-start" class="input mono" type="time" bind:value={periodForm.start} />
+			<Input id="period-start" class="mono" type="time" bind:value={periodForm.start} />
 		</div>
 		<div>
 			<label class="label" for="period-end">เวลาสิ้นสุด</label>
-			<input id="period-end" class="input mono" type="time" bind:value={periodForm.end} />
+			<Input id="period-end" class="mono" type="time" bind:value={periodForm.end} />
 		</div>
 	</div>
 	{#if formError}<p class="mt-4 rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{formError}</p>{/if}

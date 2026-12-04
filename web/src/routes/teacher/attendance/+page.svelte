@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { untrack } from 'svelte';
@@ -277,11 +278,11 @@
 					<div>
 						<label class="label" for="subject-code">รหัสวิชา</label>
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-							<input
+							<Input
 								id="subject-code"
-								class="input mono h-11 w-40 uppercase"
+								class="mono h-11 w-40 uppercase"
 								placeholder="เช่น ค31101"
-								maxlength="20"
+								maxlength={20}
 								autocomplete="off"
 								bind:value={subjectCode}
 								oninput={() => (hasUnsavedChanges = true)}

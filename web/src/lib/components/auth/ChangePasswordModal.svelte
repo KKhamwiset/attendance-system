@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -43,15 +44,15 @@
 	<div class="grid gap-4">
 		<div>
 			<label class="label" for="current-password">รหัสผ่านเดิม</label>
-			<input id="current-password" class="input" type="password" autocomplete="current-password" bind:value={currentPassword} />
+			<Input id="current-password" type="password" autocomplete="current-password" bind:value={currentPassword} />
 		</div>
 		<div>
 			<label class="label" for="new-password">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
-			<input id="new-password" class="input" type="password" autocomplete="new-password" bind:value={newPassword} />
+			<Input id="new-password" type="password" autocomplete="new-password" bind:value={newPassword} />
 		</div>
 		<div>
 			<label class="label" for="confirmed-password">ยืนยันรหัสผ่านใหม่</label>
-			<input id="confirmed-password" class="input" type="password" autocomplete="new-password" bind:value={confirmedPassword} />
+			<Input id="confirmed-password" type="password" autocomplete="new-password" bind:value={confirmedPassword} />
 		</div>
 		<p class="text-small text-ink-faint">อุปกรณ์อื่นที่เข้าสู่ระบบแอดมินไว้จะถูกออกจากระบบ เครื่องนี้ใช้งานต่อได้</p>
 		{#if errorMessage}<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>{/if}

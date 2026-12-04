@@ -263,15 +263,6 @@
 		transform: translateY(6px);
 	}
 }
-@utility toast-card {
-	animation: toast-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-@keyframes toast-in {
-	from {
-		opacity: 0;
-		transform: translateY(-10px) scale(0.98);
-	}
-}
 @utility toast-progress {
 	animation-name: toast-shrink;
 	animation-timing-function: linear;
@@ -312,7 +303,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	.reveal,
-	.toast-card,
 	.lift {
 		animation-name: fade-in;
 	}

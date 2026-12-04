@@ -73,15 +73,6 @@ export interface ToastAction {
 	onClick: () => void;
 }
 
-export interface Toast {
-	id: number;
-	title: string;
-	description?: string;
-	kind: ToastKind;
-	duration: number;
-	action?: ToastAction;
-}
-
 /** One period of the school day (same every weekday); times are "HH:MM". Edited by the admin. */
 export interface Period {
 	number: number;

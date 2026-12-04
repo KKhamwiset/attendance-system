@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import type { LayoutProps } from './$types';
@@ -65,11 +66,11 @@
 					<div>
 						<label class="label" for="admin-email">อีเมล</label>
 						<!-- svelte-ignore a11y_autofocus -->
-						<input id="admin-email" class="input" type="email" autocomplete="username" required autofocus bind:value={email} />
+						<Input id="admin-email" type="email" autocomplete="username" required autofocus bind:value={email} />
 					</div>
 					<div>
 						<label class="label" for="admin-password">รหัสผ่าน</label>
-						<input id="admin-password" class="input" type="password" autocomplete="current-password" required bind:value={password} />
+						<Input id="admin-password" type="password" autocomplete="current-password" required bind:value={password} />
 					</div>
 					{#if errorMessage}
 						<p class="rounded-lg bg-absent-50 px-3 py-2 text-body text-absent-ink" role="alert">{errorMessage}</p>

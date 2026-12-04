@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
@@ -123,20 +124,20 @@
 					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
 					<div class="mt-5">
 						<label class="label" for="profile-name-locked">ชื่อ - สกุล</label>
-						<input id="profile-name-locked" class="input bg-page text-ink-soft" type="text" value={activeName} disabled />
+						<Input id="profile-name-locked" class="bg-page text-ink-soft" type="text" value={activeName} disabled />
 						<p class="mt-2 text-small text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
 					</div>
 				{:else}
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
 					<div>
 						<label class="label" for="profile-name">ชื่อ - สกุล</label>
-						<input id="profile-name" class="input" type="text" maxlength={100} required bind:value={displayName} />
+						<Input id="profile-name" type="text" maxlength={100} required bind:value={displayName} />
 					</div>
 
 					{#if authStore.role === 'admin' && authStore.user.email}
 						<div>
 							<label class="label" for="profile-email">อีเมลสำหรับเข้าสู่ระบบ</label>
-							<input id="profile-email" class="input bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
+							<Input id="profile-email" class="bg-page text-ink-soft" type="email" value={authStore.user.email} disabled />
 						</div>
 					{/if}
 

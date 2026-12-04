@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { Subject } from '#lib/types.js';
@@ -103,18 +104,17 @@
 <Modal bind:open={isSubjectModalOpen} title={subjectForm.id ? 'แก้ไขรายวิชา' : `เพิ่มวิชาใน ม.${selectedGrade}`}>
 	<div class="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
 		<div>
-			<label class="label" for="subject-code">รหัสวิชา</label><input
+			<label class="label" for="subject-code">รหัสวิชา</label><Input
 				id="subject-code"
-				class="input mono uppercase"
+				class="mono uppercase"
 				placeholder="เช่น ค21101"
-				maxlength="20"
+				maxlength={20}
 				bind:value={subjectForm.code}
 			/>
 		</div>
 		<div>
-			<label class="label" for="subject-name">ชื่อวิชา</label><input
+			<label class="label" for="subject-name">ชื่อวิชา</label><Input
 				id="subject-name"
-				class="input"
 				placeholder="เช่น คณิตศาสตร์พื้นฐาน 1"
 				bind:value={subjectForm.name}
 			/>

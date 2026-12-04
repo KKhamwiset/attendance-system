@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -49,9 +50,9 @@
 	<div class="grid gap-4">
 		<div>
 			<label class="label" for="current-pin">PIN เดิม</label>
-			<input
+			<Input
 				id="current-pin"
-				class="input mono tracking-[0.3em]"
+				class="mono tracking-[0.3em]"
 				type="password"
 				inputmode="numeric"
 				autocomplete="off"
@@ -62,9 +63,9 @@
 		</div>
 		<div>
 			<label class="label" for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</label>
-			<input
+			<Input
 				id="new-pin"
-				class="input mono tracking-[0.3em]"
+				class="mono tracking-[0.3em]"
 				type="password"
 				inputmode="numeric"
 				autocomplete="off"
@@ -75,9 +76,9 @@
 		</div>
 		<div>
 			<label class="label" for="confirmed-pin">ยืนยัน PIN ใหม่</label>
-			<input
+			<Input
 				id="confirmed-pin"
-				class="input mono tracking-[0.3em]"
+				class="mono tracking-[0.3em]"
 				type="password"
 				inputmode="numeric"
 				autocomplete="off"

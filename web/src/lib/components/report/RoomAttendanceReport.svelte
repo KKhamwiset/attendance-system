@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Public: one classroom's attendance for a chosen day — every student x every period.
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import type { AttendanceSession, ClassroomReport } from '#lib/types.js';
 	import { ApiError, apiClient } from '#lib/stores/api.svelte.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -11,7 +11,7 @@
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
-	import { Popover } from 'bits-ui';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Camera, ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
 
 	let {
@@ -176,28 +176,21 @@
 					<Button variant="outline" href={link.href} target="_blank" rel="noopener" class="px-3 text-small"><FileDown size={15} />{link.label}</Button>
 				{/each}
 				<Popover.Root bind:open={isSummaryOpen}>
-					<Popover.Trigger class="btn-ghost px-3 text-small"><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
-					<Popover.Portal>
-						<Popover.Content
-							sideOffset={8}
-							collisionPadding={12}
-							align="end"
-							class="reveal z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-xl border border-ink bg-white p-4 shadow-pop outline-none"
-						>
-							<p class="text-lead font-semibold">สรุปการมาเรียนรายคน</p>
-							<p class="mt-0.5 text-small text-ink-faint">จำนวนครั้งที่มา สาย ขาด ลา ของนักเรียนแต่ละคนในช่วงที่เลือก</p>
-							<div class="mt-3 grid gap-2">
-								<DatePicker bind:value={summaryFrom} min={addDaysToDateKey(summaryTo, -365)} max={summaryTo} label="ตั้งแต่วันที่" align="left" />
-								<DatePicker bind:value={summaryTo} min={summaryFrom} max={summaryToMax} label="ถึงวันที่" align="left" />
-							</div>
-							<Button
-								href="/api/public/classrooms/{classroomId}/summary?from={summaryFrom}&to={summaryTo}"
-								target="_blank"
-								rel="noopener"
-								class="mt-4 w-full justify-center"
-								onclick={() => (isSummaryOpen = false)}><FileDown size={16} />เปิด PDF สรุป</Button>
-						</Popover.Content>
-					</Popover.Portal>
+					<Popover.Trigger class="{buttonVariants({ variant: 'outline' })} px-3 text-small"><FileDown size={15} />สรุปช่วงวันที่</Popover.Trigger>
+					<Popover.Content align="end" class="w-[300px] border-ink">
+						<p class="text-lead font-semibold">สรุปการมาเรียนรายคน</p>
+						<p class="mt-0.5 text-small text-ink-faint">จำนวนครั้งที่มา สาย ขาด ลา ของนักเรียนแต่ละคนในช่วงที่เลือก</p>
+						<div class="mt-3 grid gap-2">
+							<DatePicker bind:value={summaryFrom} min={addDaysToDateKey(summaryTo, -365)} max={summaryTo} label="ตั้งแต่วันที่" align="left" />
+							<DatePicker bind:value={summaryTo} min={summaryFrom} max={summaryToMax} label="ถึงวันที่" align="left" />
+						</div>
+						<Button
+							href="/api/public/classrooms/{classroomId}/summary?from={summaryFrom}&to={summaryTo}"
+							target="_blank"
+							rel="noopener"
+							class="mt-4 w-full justify-center"
+							onclick={() => (isSummaryOpen = false)}><FileDown size={16} />เปิด PDF สรุป</Button>
+					</Popover.Content>
 				</Popover.Root>
 			</div>
 			<p class="w-full text-caption text-ink-faint md:hidden">เลื่อนตารางซ้าย–ขวาเพื่อดูครบ {academicStore.periods.length} คาบ</p>

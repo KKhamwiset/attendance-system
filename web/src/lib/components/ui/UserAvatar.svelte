@@ -12,13 +12,12 @@
 	} = $props();
 
 	import { apiClient } from '#lib/stores/api.svelte.js';
+	import * as Avatar from './avatar/index.js';
 
-	let hasError = $state(false);
 	/** What the <img> shows: the URL itself, or a blob URL for photos that need the sign-in token. */
 	let imageUrl = $state<string | null>(null);
 
 	$effect(() => {
-		hasError = false;
 		imageUrl = null;
 		if (!src) {
 			return;
@@ -41,9 +40,7 @@
 				imageUrl = objectUrl;
 			})
 			.catch(() => {
-				if (isCurrent) {
-					hasError = true;
-				}
+				// the fallback initial stays
 			});
 		return () => {
 			isCurrent = false;
@@ -69,15 +66,8 @@
 	const initial = $derived(name.trim().slice(0, 1) || '?');
 </script>
 
-{#if imageUrl && !hasError}
-	<img
-		src={imageUrl}
-		alt={name || 'รูปโปรไฟล์'}
-		onerror={() => (hasError = true)}
-		class="shrink-0 rounded-full object-cover {sizeClass} {tone === 'rail' ? 'ring-1 ring-ink' : 'ring-1 ring-line'}"
-	/>
-{:else}
-	<span class="flex shrink-0 items-center justify-center rounded-full font-display font-semibold {sizeClass} {fallbackClass}">
-		{initial}
-	</span>
-{/if}
+<!-- shadcn's Avatar shows the initial until the photo has loaded, and keeps it if the photo fails -->
+<Avatar.Root class={sizeClass}>
+	<Avatar.Image src={imageUrl ?? undefined} alt={name || 'รูปโปรไฟล์'} class={tone === 'rail' ? 'ring-1 ring-ink' : 'ring-1 ring-line'} />
+	<Avatar.Fallback class={fallbackClass}>{initial}</Avatar.Fallback>
+</Avatar.Root>

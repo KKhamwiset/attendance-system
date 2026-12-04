@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import type { PublicSearchResult } from '#lib/types.js';
@@ -57,10 +58,10 @@
 
 	<div class="relative mt-8">
 		<Search size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
-		<input
-			bind:this={searchInput}
+		<Input
+			bind:ref={searchInput}
 			enterkeyhint="search"
-			class="input h-14 rounded-xl pr-12 pl-12 text-title shadow-field"
+			class="h-14 rounded-xl pr-12 pl-12 text-title shadow-field"
 			placeholder="เช่น สมชาย, 66001, ม.4/1"
 			aria-label="ค้นหานักเรียนหรือห้องเรียน"
 			bind:value={searchText}

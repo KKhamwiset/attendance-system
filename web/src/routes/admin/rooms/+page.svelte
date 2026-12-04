@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from "#lib/components/ui/input/index.js";
 	import { Button } from "#lib/components/ui/button/index.js";
 	import * as Select from "#lib/components/ui/select/index.js";
 	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
@@ -157,8 +158,8 @@
 				size={18}
 				class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint"
 			/>
-			<input
-				class="input pl-10"
+			<Input
+				class="pl-10"
 				placeholder="ค้นหาห้อง"
 				bind:value={searchText}
 			/>
@@ -361,9 +362,8 @@
 >
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
-			<label class="label" for="classroom-name">ชื่อห้อง</label><input
+			<label class="label" for="classroom-name">ชื่อห้อง</label><Input
 				id="classroom-name"
-				class="input"
 				placeholder="เช่น ม.4/3"
 				bind:value={classroomForm.name}
 			/>
@@ -385,9 +385,8 @@
 			</Select.Root>
 		</div>
 		<div>
-			<label class="label" for="classroom-room">สถานที่</label><input
+			<label class="label" for="classroom-room">สถานที่</label><Input
 				id="classroom-room"
-				class="input"
 				placeholder="อาคาร / ห้อง"
 				bind:value={classroomForm.room}
 			/>
@@ -403,8 +402,8 @@
 				</span>
 			</p>
 		</div>
-		<input
-			class="input mb-2 py-1.5"
+		<Input
+			class="mb-2 py-1.5"
 			placeholder="ค้นหาครู"
 			bind:value={teacherSearch}
 		/>

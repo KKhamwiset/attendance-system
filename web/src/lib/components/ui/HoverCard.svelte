@@ -2,7 +2,7 @@
 	// A card of details that pops up beside its trigger: on mouse hover or keyboard focus, and on tap for touch screens
 	// (bits-ui ignores touch hovers, so the click opens it; tapping outside closes it).
 	import type { Snippet } from 'svelte';
-	import { LinkPreview } from 'bits-ui';
+	import * as HoverCardPrimitive from './hover-card/index.js';
 
 	let {
 		trigger,
@@ -23,20 +23,13 @@
 	let open = $state(false);
 </script>
 
-<LinkPreview.Root bind:open openDelay={200} closeDelay={150}>
-	<LinkPreview.Trigger>
+<HoverCardPrimitive.Root bind:open openDelay={200} closeDelay={150}>
+	<HoverCardPrimitive.Trigger>
 		{#snippet child({ props })}
 			<button {...props} type="button" class={triggerClass} aria-label={label} onclick={() => (open = true)}>{@render trigger()}</button>
 		{/snippet}
-	</LinkPreview.Trigger>
-	<LinkPreview.Portal>
-		<LinkPreview.Content
-			side="bottom"
-			sideOffset={8}
-			collisionPadding={12}
-			class="reveal z-50 {width} max-h-(--bits-link-preview-content-available-height) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-xl border border-ink bg-white p-4 text-left shadow-pop outline-none"
-		>
-			{@render children()}
-		</LinkPreview.Content>
-	</LinkPreview.Portal>
-</LinkPreview.Root>
+	</HoverCardPrimitive.Trigger>
+	<HoverCardPrimitive.Content class={width}>
+		{@render children()}
+	</HoverCardPrimitive.Content>
+</HoverCardPrimitive.Root>

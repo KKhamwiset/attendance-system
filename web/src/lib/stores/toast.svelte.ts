@@ -1,4 +1,6 @@
-import type { Toast, ToastAction, ToastKind } from '#lib/types.js';
+import { toast } from 'svelte-sonner';
+import { ToastCard } from '#lib/components/ui/sonner/index.js';
+import type { ToastAction, ToastKind } from '#lib/types.js';
 
 interface ToastOptions {
 	description?: string;
@@ -6,19 +8,11 @@ interface ToastOptions {
 	action?: ToastAction;
 }
 
-interface TimerState {
-	timer: ReturnType<typeof setTimeout>;
-	remaining: number;
-	startedAt: number;
-}
-
 const DEFAULT_DURATION_MS = 3800;
 /** Errors stay until closed: some are many lines long (an import's row list) and must be readable at any pace. */
 const ERROR_DURATION_MS = Infinity;
 
 class ToastStore {
-	toasts = $state<Toast[]>([]);
-	private timers = new Map<number, TimerState>();
 	private busyCount = $state(0);
 	busyLabel = $state('กำลังบันทึกข้อมูล...');
 
@@ -26,18 +20,7 @@ class ToastStore {
 		return this.busyCount > 0;
 	}
 
-	private scheduleDismiss(id: number, delayMs: number) {
-		if (!Number.isFinite(delayMs)) {
-			return;
-		}
-		const timer = setTimeout(() => {
-			this.dismiss(id);
-		}, delayMs);
-		this.timers.set(id, { timer, remaining: delayMs, startedAt: Date.now() });
-	}
-
 	show(message: string, kind: ToastKind = 'success', options: ToastOptions = {}) {
-		const id = Date.now() + Math.random();
 		const duration = options.duration ?? (kind === 'error' ? ERROR_DURATION_MS : DEFAULT_DURATION_MS);
 
 		let title = message;
@@ -51,36 +34,8 @@ class ToastStore {
 			description = message;
 		}
 
-		this.toasts.push({ id, title, description, kind, duration, action: options.action });
-		this.scheduleDismiss(id, duration);
-		return id;
-	}
-
-	dismiss(id: number) {
-		const existing = this.timers.get(id);
-		if (existing) {
-			clearTimeout(existing.timer);
-			this.timers.delete(id);
-		}
-		this.toasts = this.toasts.filter((toast) => toast.id !== id);
-	}
-
-	pause(id: number) {
-		const existing = this.timers.get(id);
-		if (!existing) {
-			return;
-		}
-		clearTimeout(existing.timer);
-		const elapsed = Date.now() - existing.startedAt;
-		existing.remaining = Math.max(250, existing.remaining - elapsed);
-	}
-
-	resume(id: number) {
-		const existing = this.timers.get(id);
-		if (!existing) {
-			return;
-		}
-		this.scheduleDismiss(id, existing.remaining);
+		// shadcn's Sonner times, stacks and closes it; the card draws it in the house look
+		return toast.custom(ToastCard, { duration, componentProps: { title, description, kind, duration, action: options.action } });
 	}
 
 	/** Block UI interactions with a loading overlay while a mutating request is in flight. */

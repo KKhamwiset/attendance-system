@@ -47,7 +47,7 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
-	import ToastStack from './ToastStack.svelte';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 
 	let { children }: LayoutProps = $props();
@@ -367,4 +367,4 @@
 {/if}
 
 <!-- Toasts -->
-<ToastStack />
+<Toaster />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import type { Student } from '#lib/types.js';
@@ -142,7 +143,7 @@
 			<p class="px-1 text-body text-ink-faint">นักเรียนทั้งหมด <span class="text-title font-semibold">{roster.length}</span> คน</p>
 			<div class="relative w-full sm:w-72">
 				<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
-				<input class="input py-1.5 pl-9" placeholder="ค้นหาชื่อหรือรหัส" bind:value={searchText} />
+				<Input class="py-1.5 pl-9" placeholder="ค้นหาชื่อหรือรหัส" bind:value={searchText} />
 			</div>
 		</div>
 		<div class="overflow-x-auto">
@@ -239,10 +240,10 @@
 		{/if}
 		<div class="grid grid-cols-6 gap-4">
 			<div class="col-span-3">
-				<label class="label" for="student-code">รหัสนักเรียน</label><input id="student-code" class="input" bind:value={studentForm.code} placeholder="66xxx" />
+				<label class="label" for="student-code">รหัสนักเรียน</label><Input id="student-code" bind:value={studentForm.code} placeholder="66xxx" />
 			</div>
 			<div class="col-span-3">
-				<label class="label" for="student-number">เลขที่</label><input id="student-number" class="input" type="number" bind:value={studentForm.number} />
+				<label class="label" for="student-number">เลขที่</label><Input id="student-number" type="number" bind:value={studentForm.number} />
 			</div>
 			<div class="col-span-2">
 				<label class="label" for="student-prefix">คำนำหน้า</label>
@@ -254,10 +255,10 @@
 				</Select.Root>
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="student-first-name">ชื่อ</label><input id="student-first-name" class="input" bind:value={studentForm.firstName} />
+				<label class="label" for="student-first-name">ชื่อ</label><Input id="student-first-name" bind:value={studentForm.firstName} />
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="student-last-name">นามสกุล</label><input id="student-last-name" class="input" bind:value={studentForm.lastName} />
+				<label class="label" for="student-last-name">นามสกุล</label><Input id="student-last-name" bind:value={studentForm.lastName} />
 			</div>
 		</div>
 		{#snippet footer()}
@@ -283,7 +284,7 @@
 
 	<Modal bind:open={isClassroomModalOpen} title="แก้ไขข้อมูลห้องเรียน">
 		<div class="grid grid-cols-2 gap-4">
-			<div><label class="label" for="classroom-name">ชื่อห้อง</label><input id="classroom-name" class="input" bind:value={classroomForm.name} /></div>
+			<div><label class="label" for="classroom-name">ชื่อห้อง</label><Input id="classroom-name" bind:value={classroomForm.name} /></div>
 			<div>
 				<label class="label" for="classroom-grade">ระดับชั้น</label>
 				<Select.Root type="single" value={String(classroomForm.grade)} onValueChange={(grade) => (classroomForm.grade = Number(grade))}>
@@ -294,7 +295,7 @@
 				</Select.Root>
 			</div>
 			<div class="col-span-2">
-				<label class="label" for="classroom-room">สถานที่ / ห้อง</label><input id="classroom-room" class="input" bind:value={classroomForm.room} />
+				<label class="label" for="classroom-room">สถานที่ / ห้อง</label><Input id="classroom-room" bind:value={classroomForm.room} />
 			</div>
 		</div>
 		{#snippet footer()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -106,9 +107,8 @@
 			<form class="mt-5 space-y-4" onsubmit={saveSchoolName}>
 				<div>
 					<label class="label" for="school-name">ชื่อโรงเรียน</label>
-					<input
+					<Input
 						id="school-name"
-						class="input"
 						type="text"
 						maxlength={200}
 						placeholder="เช่น โรงเรียนตัวอย่างวิทยา"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import { goto } from '$app/navigation';
@@ -105,7 +106,7 @@
 						<div class="relative">
 							<Search size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" />
 							<!-- svelte-ignore a11y_autofocus -->
-							<input class="input h-11 pl-9" placeholder="พิมพ์ชื่อเพื่อค้นหา" aria-label="ค้นหาชื่อครู" bind:value={nameSearch} autofocus />
+							<Input class="h-11 pl-9" placeholder="พิมพ์ชื่อเพื่อค้นหา" aria-label="ค้นหาชื่อครู" bind:value={nameSearch} autofocus />
 						</div>
 						<ul class="mt-2 max-h-[244px] divide-y divide-line overflow-y-auto border-y border-line" aria-label="รายชื่อครู">
 							{#each matchingTeachers as teacher (teacher.id)}
@@ -132,10 +133,10 @@
 				{#if selectedTeacher}
 					<div>
 						<label class="label" for="pin">PIN</label>
-						<input
+						<Input
 							id="pin"
-							bind:this={pinInput}
-							class="input mono h-12 text-center text-display tracking-[0.5em]"
+							bind:ref={pinInput}
+							class="mono h-12 text-center text-display tracking-[0.5em]"
 							type="password"
 							inputmode="numeric"
 							autocomplete="off"
