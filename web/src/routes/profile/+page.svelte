@@ -13,11 +13,12 @@
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import ChangePinModal from '#lib/components/auth/ChangePinModal.svelte';
 	import ChangePasswordModal from '#lib/components/auth/ChangePasswordModal.svelte';
-	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, Image as ImageIcon } from '@lucide/svelte';
+	import { Save, Upload, Trash2, LoaderCircle, KeyRound, ShieldCheck, ClipboardCheck, Image as ImageIcon } from '@lucide/svelte';
 
 	const activeName = $derived(authStore.user?.name ?? '');
 	const activeHasAvatar = $derived(Boolean(authStore.user?.hasAvatar));
-	const activeRoleLabel = $derived(authStore.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ครูผู้สอน');
+	const activeRoleLabel = $derived(authStore.role === 'admin' ? 'ผู้ดูแลระบบ' : authStore.role === 'student' ? 'นักเรียน' : 'ครูผู้สอน');
+	const studentClassroom = $derived(classroomStore.getById(authStore.user?.classroomId ?? ''));
 	const activeHomerooms = $derived.by(() => {
 		const teacherId = authStore.user?.teacherId;
 		if (!teacherId) {
@@ -54,6 +55,27 @@
 			await toastStore.runAction(() => authStore.updateProfile(trimmed), 'บันทึกชื่อโปรไฟล์แล้ว');
 		} finally {
 			isSavingName = false;
+		}
+	}
+
+	// ----- student nickname -----
+	let nickname = $state('');
+	let isSavingNickname = $state(false);
+	$effect(() => {
+		nickname = authStore.user?.nickname ?? '';
+	});
+	const isNicknameChanged = $derived(nickname.trim() !== (authStore.user?.nickname ?? ''));
+
+	async function saveNickname(event: SubmitEvent) {
+		event.preventDefault();
+		if (isSavingNickname) {
+			return;
+		}
+		isSavingNickname = true;
+		try {
+			await toastStore.runAction(() => authStore.updateNickname(nickname.trim()), nickname.trim() ? 'บันทึกชื่อเล่นแล้ว' : 'ลบชื่อเล่นแล้ว');
+		} finally {
+			isSavingNickname = false;
 		}
 	}
 
@@ -114,7 +136,10 @@
 {#if !authStore.user}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
 {:else}
-	<PageHeader title="โปรไฟล์ส่วนตัว" subtitle="จัดการชื่อที่แสดง รูปโปรไฟล์ และความปลอดภัยของบัญชีคุณ" />
+	<PageHeader
+		title="โปรไฟล์ส่วนตัว"
+		subtitle={authStore.role === 'student' ? 'ตั้งชื่อเล่นและเปลี่ยนรูปโปรไฟล์ของคุณ' : 'จัดการชื่อที่แสดง รูปโปรไฟล์ และความปลอดภัยของบัญชีคุณ'}
+	/>
 
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 		<div class="space-y-6">
@@ -123,7 +148,27 @@
 				<h2 class="text-title font-semibold">ข้อมูลส่วนตัว</h2>
 				<p class="mt-1 text-small text-ink-faint">ชื่อนี้จะแสดงบนแถบเมนูและในระบบเช็คชื่อ</p>
 
-				{#if authStore.role === 'teacher'}
+				{#if authStore.role === 'student'}
+					<!-- A student's real name is on official reports, so only their homeroom teacher changes it; the nickname is theirs. -->
+					<div class="mt-5 space-y-4">
+						<div>
+							<Label for="profile-name-locked">ชื่อ - สกุล</Label>
+							<Input id="profile-name-locked" class="bg-page text-ink-soft" type="text" value={activeName} disabled />
+							<p class="mt-2 text-small text-ink-faint">ชื่อจริงใช้ในรายงานของโรงเรียน ถ้าผิดให้แจ้งครูที่ปรึกษา</p>
+						</div>
+						<form class="space-y-3" onsubmit={saveNickname}>
+							<div>
+								<Label for="profile-nickname">ชื่อเล่น <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></Label>
+								<Input id="profile-nickname" type="text" maxlength={30} placeholder="เช่น มะปราง" bind:value={nickname} />
+								<p class="mt-2 text-small text-ink-faint">ครูจะเห็นชื่อเล่นในรายชื่อห้อง — ไม่แสดงในรายงานที่ทุกคนเปิดดูได้</p>
+							</div>
+							<Button type="submit" disabled={isSavingNickname || !isNicknameChanged}>
+								{#if isSavingNickname}<LoaderCircle size={16} class="animate-spin" />{:else}<Save size={16} />{/if}
+								บันทึกชื่อเล่น
+							</Button>
+						</form>
+					</div>
+				{:else if authStore.role === 'teacher'}
 					<!-- Teacher names appear as "เช็คโดย" on every report, so only the admin changes them. -->
 					<div class="mt-5">
 						<Label  for="profile-name-locked">ชื่อ - สกุล</Label>
@@ -239,9 +284,20 @@
 					</div>
 				</div>
 
+				{#if authStore.role === 'student'}
+					<div class="mt-5 space-y-3 border-t border-line pt-4">
+						{#if studentClassroom}
+							<p class="text-body text-ink-soft">ห้อง <Badge>{studentClassroom.name}</Badge></p>
+						{/if}
+						<Button variant="outline" class="w-full" href="/report/student/{authStore.user.id}">
+							<ClipboardCheck size={16} />ดูการมาเรียนของฉัน
+						</Button>
+					</div>
+				{/if}
+
 				{#if activeHomerooms.length > 0}
 					<div class="mt-5 border-t border-line pt-4">
-						<p class="field-label mb-2">ครูประจำชั้น</p>
+						<p class="field-label mb-2">ครูที่ปรึกษา</p>
 						<div class="flex flex-wrap gap-1.5">
 							{#each activeHomerooms as classroom (classroom.id)}
 								<Badge>{classroom.name}</Badge>
@@ -251,6 +307,8 @@
 				{/if}
 			</section>
 
+			<!-- students sign in with their student code + เลขที่, so there is nothing for them to change here -->
+			{#if authStore.role !== 'student'}
 			<section class="card p-6">
 				<div class="flex items-center gap-2 text-title font-semibold text-ink">
 					<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
@@ -272,6 +330,7 @@
 					{/if}
 				</div>
 			</section>
+			{/if}
 		</aside>
 	</div>
 

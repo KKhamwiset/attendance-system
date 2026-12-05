@@ -22,7 +22,9 @@
 	const roster = $derived(studentStore.getByClassroom(classroomId));
 	let searchText = $state('');
 	const filteredRoster = $derived(
-		roster.filter((student) => !searchText || getFullName(student).includes(searchText) || student.code.includes(searchText))
+		roster.filter(
+			(student) => !searchText || getFullName(student).includes(searchText) || student.code.includes(searchText) || !!student.nickname?.includes(searchText)
+		)
 	);
 
 	// Add / edit student
@@ -128,7 +130,7 @@
 				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
 					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
 					<span class="flex items-center gap-1"
-						><UserRound size={14} />ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ') ||
+						><UserRound size={14} />ครูที่ปรึกษา: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ') ||
 							'—'}</span
 					>
 				</p>
@@ -164,7 +166,9 @@
 								<div class="flex items-center gap-3">
 									<UserAvatar src={avatarStore.getUrl('STUDENT', student.id, student.hasAvatar)} name={student.firstName} size="sm" />
 									<span class="min-w-0">
-										<span class="block font-medium text-ink">{getFullName(student)}</span>
+										<span class="block font-medium text-ink"
+											>{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</span
+										>
 										<!-- on phones the number and code columns fold in under the name -->
 										<span class="mono block text-caption text-ink-faint sm:hidden">เลขที่ {student.number} · {student.code}</span>
 									</span>
@@ -261,6 +265,12 @@
 			<div class="col-span-2">
 				<Label  for="student-last-name">นามสกุล</Label><Input id="student-last-name" bind:value={studentForm.lastName} />
 			</div>
+			{#if studentForm.id}
+				<div class="col-span-6">
+					<Label for="student-nickname">ชื่อเล่น <span class="font-normal text-ink-faint">(นักเรียนตั้งเองได้ที่หน้าโปรไฟล์)</span></Label>
+					<Input id="student-nickname" maxlength={30} bind:value={studentForm.nickname} />
+				</div>
+			{/if}
 		</div>
 		{#snippet footer()}
 			<Button variant="outline" onclick={() => (isStudentModalOpen = false)}>ยกเลิก</Button>

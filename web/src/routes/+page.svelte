@@ -7,8 +7,9 @@
 	import LandingScene from './LandingScene.svelte';
 	import { ClipboardCheck, GraduationCap, Users, ArrowRight, ChartPie, ShieldCheck } from '@lucide/svelte';
 
-	/** Signed-in staff go straight to their own area; everyone else signs in first. */
-	const teacherHref = $derived(authStore.role === 'teacher' ? '/teacher' : authStore.role === 'admin' ? '/admin' : '/login');
+	/** Signed-in users go straight to their own area (students to their profile); everyone else signs in first. */
+	const homeHrefByRole = { teacher: '/teacher', admin: '/admin', student: '/profile', guest: '/login' } as const;
+	const teacherHref = $derived(homeHrefByRole[authStore.role]);
 	const teacherAction = $derived(authStore.role === 'guest' ? 'เข้าสู่ระบบด้วย PIN' : 'ไปที่ระบบเช็คชื่อ');
 </script>
 
@@ -71,7 +72,12 @@
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>ค้นด้วยชื่อ รหัสนักเรียน หรือห้อง เช่น ม.4/1</li>
 						<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink"></span>กราฟสรุปรายวัน รายห้อง และรายระดับชั้น</li>
 					</ul>
-					<div class="mt-auto pt-6"><Button href="/search">ค้นหาและดูรายงาน<ArrowRight size={17} /></Button></div>
+					<div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
+						<Button href="/search">ค้นหาและดูรายงาน<ArrowRight size={17} /></Button>
+						{#if authStore.role === 'guest'}
+							<a href="/login?as=student" class="text-body font-medium text-ink-soft underline underline-offset-4 hover:text-ink">นักเรียนเข้าสู่ระบบ</a>
+						{/if}
+					</div>
 				</section>
 			</div>
 		</main>

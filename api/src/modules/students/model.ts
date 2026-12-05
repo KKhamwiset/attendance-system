@@ -14,7 +14,7 @@ export const StudentModel = {
 		classroomId: t.Optional(t.String())
 	}),
 	createBody: studentBase,
-	updateBody: t.Partial(studentBase),
+	updateBody: t.Partial(t.Object({ ...studentBase.properties, nickname: t.Union([t.String({ maxLength: 30 }), t.Null()]) })),
 	uploadAvatarBody: t.Object({
 		file: t.File({ maxSize: '2m' })
 	})

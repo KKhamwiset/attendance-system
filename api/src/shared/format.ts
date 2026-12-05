@@ -14,5 +14,8 @@ export function formatPeriodLabel(period: number) {
 export const formatThaiDate = (date: Date) =>
 	date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/** A nickname as stored: trimmed, inner spaces collapsed, empty -> null. */
+export const normalizeNickname = (raw: string | null | undefined) => raw?.trim().replace(/\s+/g, ' ') || null;
+
 export const studentFullName = (student: { prefix: string; firstName: string; lastName: string }) =>
 	`${student.prefix}${student.firstName} ${student.lastName}`;

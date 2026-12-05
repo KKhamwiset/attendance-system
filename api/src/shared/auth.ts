@@ -3,15 +3,19 @@ import { jwt } from '@elysiajs/jwt';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 import { HttpError } from './errors';
+import { studentFullName } from './format';
 
 export interface AuthUser {
 	id: string;
-	role: 'ADMIN' | 'TEACHER';
+	role: 'ADMIN' | 'TEACHER' | 'STUDENT';
 	teacherId: string | null;
 	name: string;
-	/** Admin login email; empty for teachers (they sign in with a PIN). */
+	/** Admin login email; empty for teachers (PIN) and students (student code + เลขที่). */
 	email: string;
 	hasAvatar: boolean;
+	/** Students only: their room and the nickname they chose. */
+	classroomId?: string;
+	nickname?: string | null;
 }
 
 export { HttpError };
@@ -21,13 +25,15 @@ if (!secret) {
 	throw new Error('JWT_SECRET is not set (see .env.example)');
 }
 
-/** Token lifetimes: teachers' devices stay signed in about a school term; admins sign in again weekly. */
+/** Token lifetimes: teachers' and students' devices stay signed in about a school term; admins sign in again weekly. */
 export const TEACHER_TOKEN_EXPIRY = '180d';
+export const STUDENT_TOKEN_EXPIRY = '180d';
 export const ADMIN_TOKEN_EXPIRY = '7d';
 
 // ---------- token signature ----------
-// Each token carries `signature` = HMAC-SHA256(salt, stored PIN hash / password hash). Every request recomputes it
-// from the current hash, so changing or resetting a PIN/password makes all older tokens stop matching.
+// Each token carries `signature` = HMAC-SHA256(salt, stored PIN hash / password hash, or a student's code + เลขที่).
+// Every request recomputes it from the current value, so changing a PIN/password (or a student's code or เลขที่)
+// makes all older tokens stop matching.
 
 /** Server-side salt for signatures (TOKEN_SIGNATURE_SALT, falling back to JWT_SECRET). */
 const SIGNATURE_SALT = process.env.TOKEN_SIGNATURE_SALT || secret;
@@ -43,7 +49,7 @@ function isSignatureValid(signature: unknown, credentialHash: string | null) {
 	return received.length === expected.length && timingSafeEqual(received, expected);
 }
 
-export type TokenRole = 'teacher' | 'admin';
+export type TokenRole = 'teacher' | 'admin' | 'student';
 
 /** JWT claims: { sub, role, signature, time } — `time` is when the token was issued (ISO 8601, with timezone). */
 export const createTokenClaims = (role: TokenRole, subjectId: string, credentialHash: string) => ({
@@ -51,6 +57,44 @@ export const createTokenClaims = (role: TokenRole, subjectId: string, credential
 	role,
 	signature: createSignature(credentialHash),
 	time: new Date().toISOString()
+});
+
+// ---------- students ----------
+// Students sign in with their student code + เลขที่ (the school's choice: nothing to hand out or forget).
+// Anyone who knows both can sign in as that student, so a student account only edits its own nickname and photo.
+
+export const studentAccountSelect = {
+	id: true,
+	code: true,
+	number: true,
+	prefix: true,
+	firstName: true,
+	lastName: true,
+	nickname: true,
+	classroomId: true,
+	avatarMimeType: true
+} as const;
+
+/** What a student signs in with, and so what their token's signature is made from. */
+export const studentCredential = (student: { code: string; number: number }) => `student:${student.code}:${student.number}`;
+
+export const toStudentUser = (student: {
+	id: string;
+	prefix: string;
+	firstName: string;
+	lastName: string;
+	nickname: string | null;
+	classroomId: string;
+	avatarMimeType: string | null;
+}): AuthUser => ({
+	id: student.id,
+	role: 'STUDENT',
+	teacherId: null,
+	name: studentFullName(student),
+	email: '',
+	hasAvatar: Boolean(student.avatarMimeType),
+	classroomId: student.classroomId,
+	nickname: student.nickname
 });
 
 /** Adds `jwt` and the current `user` (or null) to every request context; the token's signature must match. */
@@ -101,14 +145,28 @@ export const auth = new Elysia({ name: 'auth' })
 					: null
 			};
 		}
+		if (claims.role === 'student') {
+			const student = await prisma.student.findUnique({ where: { id: claims.sub }, select: studentAccountSelect });
+			const isValid = !!student && isSignatureValid(claims.signature, studentCredential(student));
+			return { user: isValid ? toStudentUser(student) : null };
+		}
 		return { user: null as AuthUser | null };
 	});
 
-export function requireUser(user: AuthUser | null): AuthUser {
+/** Any signed-in account, students included: only for sign-in and own-profile routes. */
+export function requireSignedIn(user: AuthUser | null): AuthUser {
 	if (!user) {
 		throw new HttpError(401, 'กรุณาเข้าสู่ระบบ');
 	}
 	return user;
+}
+/** Staff (admin or teacher). Students only reach their own profile, so every other route uses this. */
+export function requireUser(user: AuthUser | null): AuthUser {
+	const signedInUser = requireSignedIn(user);
+	if (signedInUser.role === 'STUDENT') {
+		throw new HttpError(403, 'เฉพาะครูหรือผู้ดูแลระบบ');
+	}
+	return signedInUser;
 }
 export function requireAdmin(user: AuthUser | null): AuthUser {
 	const signedInUser = requireUser(user);
@@ -135,7 +193,7 @@ export async function requireManage(user: AuthUser | null, classroomId: string) 
 		where: { id: classroomId, homeroomTeachers: { some: { id: signedInUser.teacherId ?? '' } } }
 	});
 	if (!isHomeroomTeacher) {
-		throw new HttpError(403, 'คุณไม่ใช่ครูประจำชั้นของห้องนี้');
+		throw new HttpError(403, 'คุณไม่ใช่ครูที่ปรึกษาของห้องนี้');
 	}
 	return signedInUser;
 }
@@ -205,9 +263,14 @@ const failedSignInsByIp = new Map<string, { count: number; expiresAt: number }>(
 export function getClientIp(headers: Record<string, string | undefined>, fallback?: string) {
 	return headers['x-forwarded-for']?.split(',').at(-1)?.trim() || fallback || 'unknown';
 }
+/** Students sign in from the school's network, often all behind one IP, so they get their own, larger allowance. */
+const MAX_FAILED_STUDENT_SIGN_INS_PER_IP = 200;
+export const studentIpKey = (ip: string) => `student:${ip}`;
+
 export function assertIpAllowed(ip: string) {
 	const entry = failedSignInsByIp.get(ip);
-	if (entry && entry.expiresAt > Date.now() && entry.count >= MAX_FAILED_SIGN_INS_PER_IP) {
+	const limit = ip.startsWith('student:') ? MAX_FAILED_STUDENT_SIGN_INS_PER_IP : MAX_FAILED_SIGN_INS_PER_IP;
+	if (entry && entry.expiresAt > Date.now() && entry.count >= limit) {
 		throw new HttpError(429, 'พยายามเข้าสู่ระบบผิดหลายครั้งเกินไป ลองใหม่ภายหลัง');
 	}
 }

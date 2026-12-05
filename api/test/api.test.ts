@@ -526,3 +526,42 @@ describe('teacher subjects', () => {
 		expect((await logsOf('import.teachers')).at(-1)?.summary).toBe('นำเข้าครูจาก Excel: เพิ่ม 1 · อัปเดต 1');
 	});
 });
+
+describe('student accounts', () => {
+	let studentId: string;
+
+	test('a student signs in with their code and เลขที่ and reaches only their own profile', async () => {
+		studentId = (
+			await prisma.student.create({ data: { code: 'S900', number: 7, prefix: 'ด.ญ.', firstName: 'บัญชี', lastName: 'นักเรียน', classroomId } })
+		).id;
+		expect((await call('POST', '/auth/student', { body: { code: 'S900', number: '8' } })).status).toBe(401);
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '07' } })).data.token;
+		const me = await call('GET', '/auth/me', { token });
+		expect(me.data).toMatchObject({ id: studentId, role: 'STUDENT', name: 'ด.ญ.บัญชี นักเรียน', classroomId });
+
+		expect((await call('GET', `/students?classroomId=${classroomId}`, { token })).status).toBe(403);
+		expect((await call('GET', `/attendance?date=${MONDAY}`, { token })).status).toBe(403);
+		expect((await call('PATCH', '/profile', { token, body: { name: 'ชื่อใหม่' } })).status).toBe(403);
+		expect((await call('POST', '/auth/pin/change', { token, body: { currentPin: '7', newPin: '1234' } })).status).toBe(403);
+		expect((await call('GET', `/profile/avatar/student/${studentIds[0]}`, { token })).status).toBe(403);
+	});
+
+	test('the nickname shows on the staff roster and in the log, never on the public report', async () => {
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '7' } })).data.token;
+		const renamed = await call('PATCH', '/profile/nickname', { token, body: { nickname: '  มะ  ปราง ' } });
+		expect(renamed.data.nickname).toBe('มะ ปราง');
+		expect((await logsOf('student.update')).at(-1)).toMatchObject({ actorRole: 'STUDENT', summary: 'ด.ญ.บัญชี นักเรียน เปลี่ยนชื่อเล่น – → มะ ปราง' });
+
+		const roster = await call('GET', `/students?classroomId=${classroomId}`, { token: homeroomToken });
+		expect(roster.data.find((student: { id: string }) => student.id === studentId).nickname).toBe('มะ ปราง');
+		const publicReport = await call('GET', `/public/classrooms/${classroomId}?date=${MONDAY}`);
+		expect(JSON.stringify(publicReport.data)).not.toContain('มะ ปราง');
+	});
+
+	test('changing the เลขที่ signs the student out of their devices', async () => {
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '7' } })).data.token;
+		expect((await call('PATCH', `/students/${studentId}`, { token: homeroomToken, body: { number: 8 } })).status).toBe(200);
+		expect((await call('GET', '/auth/me', { token })).status).toBe(401);
+		expect((await call('POST', '/auth/student', { body: { code: 'S900', number: '8' } })).status).toBe(200);
+	});
+});

@@ -2,6 +2,9 @@ import { prisma } from '../../shared/db';
 import {
 	ADMIN_TOKEN_EXPIRY,
 	TEACHER_TOKEN_EXPIRY,
+	STUDENT_TOKEN_EXPIRY,
+	studentCredential,
+	studentIpKey,
 	PIN_PATTERN,
 	PIN_FORMAT_MESSAGE,
 	HttpError,
@@ -50,6 +53,18 @@ export abstract class AuthService {
 			recordFailedSignIn(ip);
 			throw error;
 		}
+	}
+
+	/** Student: student code + เลขที่ in their room. */
+	static async authenticateStudent(code: string, number: string, ip: string) {
+		const ipKey = studentIpKey(ip);
+		assertIpAllowed(ipKey);
+		const student = await prisma.student.findUnique({ where: { code: code.trim() }, select: { id: true, code: true, number: true } });
+		if (!student || String(student.number) !== number.trim().replace(/^0+(?=\d)/, '')) {
+			recordFailedSignIn(ipKey);
+			throw new HttpError(401, 'รหัสนักเรียนหรือเลขที่ไม่ถูกต้อง');
+		}
+		return { ...createTokenClaims('student', student.id, studentCredential(student)), exp: STUDENT_TOKEN_EXPIRY };
 	}
 
 	static async changeTeacherPin(teacherId: string, currentPin: string, newPin: string) {

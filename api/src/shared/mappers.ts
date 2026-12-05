@@ -33,6 +33,9 @@ export const studentSelect = {
 	avatarMimeType: true
 } as const;
 
+/** Staff roster (signed in): adds the nickname. Public reports keep `studentSelect`, so nicknames stay off them. */
+export const rosterStudentSelect = { ...studentSelect, nickname: true } as const;
+
 export const toStudentDto = (student: {
 	id: string;
 	code: string;
@@ -51,6 +54,11 @@ export const toStudentDto = (student: {
 	lastName: student.lastName,
 	classroomId: student.classroomId,
 	hasAvatar: Boolean(student.avatarMimeType)
+});
+
+export const toRosterStudentDto = (student: Parameters<typeof toStudentDto>[0] & { nickname: string | null }) => ({
+	...toStudentDto(student),
+	nickname: student.nickname
 });
 
 /** Public: id + name + avatar flag (login picker). Admin (`isFull`) also sees PIN state — never the PIN itself. */

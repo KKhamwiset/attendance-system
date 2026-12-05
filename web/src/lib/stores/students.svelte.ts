@@ -33,10 +33,11 @@ class StudentStore {
 	}
 
 	async upsert(student: Omit<Student, 'id'> & { id?: string }) {
-		const { id, hasAvatar: _hasAvatar, ...studentFields } = student;
+		// hasAvatar is a read-only flag; a new student has no nickname yet (only edits send it).
+		const { id, hasAvatar: _hasAvatar, nickname, ...studentFields } = student;
 		const savedStudent = await apiClient.request<Student>(id ? `/students/${id}` : '/students', {
 			method: id ? 'PATCH' : 'POST',
-			body: studentFields
+			body: id ? { ...studentFields, nickname: nickname ?? null } : studentFields
 		});
 		this.upsertLocal(savedStudent);
 		return savedStudent;

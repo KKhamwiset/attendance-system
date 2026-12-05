@@ -3,8 +3,10 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import LoginBackdrop from '#lib/components/auth/LoginBackdrop.svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { Teacher } from '#lib/types.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
@@ -15,18 +17,58 @@
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { ArrowLeft, LoaderCircle, Search, X } from '@lucide/svelte';
 
-	// Remember who signed in last on this device so the name is preselected next time.
+	// Remember who signed in last on this device so the name (or student code) is preselected next time.
 	const LAST_TEACHER_STORAGE_KEY = 'last-teacher';
-	const lastTeacherId = (() => {
+	const LAST_STUDENT_CODE_STORAGE_KEY = 'last-student-code';
+	const readStored = (key: string) => {
 		try {
-			return localStorage.getItem(LAST_TEACHER_STORAGE_KEY);
+			return localStorage.getItem(key);
 		} catch {
 			return null;
 		}
-	})();
+	};
+	const lastTeacherId = readStored(LAST_TEACHER_STORAGE_KEY);
+	const lastStudentCode = readStored(LAST_STUDENT_CODE_STORAGE_KEY);
 
+	type LoginKind = 'teacher' | 'student';
+	// ?as=student (from the landing page), else whoever signed in last on this device
+	let loginKind = $state<LoginKind>(page.url.searchParams.get('as') === 'student' || (lastStudentCode && !lastTeacherId) ? 'student' : 'teacher');
 	let isSubmitting = $state(false);
 	let errorMessage = $state('');
+
+	function switchKind(next: string) {
+		loginKind = next as LoginKind;
+		errorMessage = '';
+		pin = studentNumber = '';
+	}
+
+	// ----- student: student code + เลขที่ -----
+	let studentCode = $state(lastStudentCode ?? '');
+	let studentNumber = $state('');
+	let studentNumberInput = $state<HTMLInputElement | null>(null);
+	async function submitStudentSignIn(event: SubmitEvent) {
+		event.preventDefault();
+		const code = studentCode.trim();
+		if (!code || !studentNumber) {
+			return;
+		}
+		isSubmitting = true;
+		errorMessage = '';
+		try {
+			await authStore.loginStudent(code, studentNumber);
+			try {
+				localStorage.setItem(LAST_STUDENT_CODE_STORAGE_KEY, code);
+			} catch {}
+			await goto('/profile');
+			toastStore.show(`ยินดีต้อนรับ ${authStore.user?.nickname || authStore.user?.name || ''}`);
+		} catch (error) {
+			errorMessage = (error as Error).message;
+			studentNumber = '';
+			studentNumberInput?.focus();
+		} finally {
+			isSubmitting = false;
+		}
+	}
 
 	// ----- teacher: name + PIN -----
 	let selectedTeacher = $state<Teacher | undefined>(teacherStore.getById(lastTeacherId));
@@ -73,7 +115,7 @@
 	}
 </script>
 
-<svelte:head><title>เข้าสู่ระบบครู · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>{loginKind === 'student' ? 'เข้าสู่ระบบนักเรียน' : 'เข้าสู่ระบบครู'} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
 
 <div class="sheet-page">
 	<LoginBackdrop />
@@ -84,6 +126,53 @@
 		</a>
 
 		<div class="p-6">
+			<ToggleGroup.Root type="single" class="tab-strip mb-5 w-full" aria-label="เข้าสู่ระบบในฐานะ" value={loginKind} onValueChange={switchKind}>
+				<ToggleGroup.Item value="teacher" class="flex-1">ครู</ToggleGroup.Item>
+				<ToggleGroup.Item value="student" class="flex-1">นักเรียน</ToggleGroup.Item>
+			</ToggleGroup.Root>
+
+			{#if loginKind === 'student'}
+			<h1 class="text-display font-semibold">เข้าสู่ระบบนักเรียน</h1>
+			<p class="mt-1 text-body text-ink-faint">ใส่รหัสนักเรียนและเลขที่ในห้อง — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
+
+			<form class="mt-6 space-y-4" onsubmit={submitStudentSignIn}>
+				<div>
+					<Label for="student-code">รหัสนักเรียน</Label>
+					<!-- svelte-ignore a11y_autofocus -->
+					<Input
+						id="student-code"
+						class="mono h-12 text-lead"
+						inputmode="numeric"
+						autocomplete="username"
+						maxlength={30}
+						bind:value={studentCode}
+						autofocus={!studentCode}
+					/>
+				</div>
+				<div>
+					<Label for="student-number">เลขที่</Label>
+					<!-- svelte-ignore a11y_autofocus -->
+					<Input
+						id="student-number"
+						bind:ref={studentNumberInput}
+						class="mono h-12 text-lead"
+						inputmode="numeric"
+						autocomplete="off"
+						maxlength={3}
+						placeholder="เช่น 12"
+						bind:value={studentNumber}
+						oninput={() => (studentNumber = studentNumber.replace(/\D/g, '').slice(0, 3))}
+						autofocus={!!studentCode}
+					/>
+				</div>
+
+				{#if errorMessage}<Alert>{errorMessage}</Alert>{/if}
+
+				<Button type="submit" class="w-full" disabled={isSubmitting || !studentCode.trim() || !studentNumber}
+					>{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</Button>
+			</form>
+			<p class="mt-4 text-center text-small text-ink-faint">เข้าไม่ได้? ตรวจรหัสนักเรียนและเลขที่กับครูที่ปรึกษา</p>
+			{:else}
 			<h1 class="text-display font-semibold">เข้าสู่ระบบครู</h1>
 			<p class="mt-1 text-body text-ink-faint">เลือกชื่อแล้วใส่ PIN {PIN_LENGTH} หลัก — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
 
@@ -158,6 +247,7 @@
 				{/if}
 			</form>
 			<p class="mt-4 text-center text-small text-ink-faint">ลืม PIN? ติดต่อผู้ดูแลระบบเพื่อรีเซ็ต</p>
+			{/if}
 		</div>
 
 		<div class="flex items-center justify-between border-t border-line px-6 text-small text-ink-faint">

@@ -108,7 +108,7 @@
 				<li>
 					<a href="/admin/rooms" class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-page/70">
 						<span class="min-w-0 text-body text-ink">
-							ห้องเรียนที่ยังไม่กำหนดครูประจำชั้น
+							ห้องเรียนที่ยังไม่กำหนดครูที่ปรึกษา
 							<span class="ml-1 text-small text-ink-faint">({roomsWithoutHomeroom.slice(0, 4).map((r) => r.name).join(', ')}{roomsWithoutHomeroom.length > 4 ? '…' : ''})</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">

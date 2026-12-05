@@ -118,6 +118,14 @@
 				}
 			];
 		}
+		if (authStore.role === 'student' && authStore.user) {
+			return [
+				{
+					title: 'นักเรียน',
+					items: [{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck }, reportItem]
+				}
+			];
+		}
 		return [{ title: 'รายงาน', items: [reportItem] }];
 	});
 	const isProfilePage = $derived(page.route.id === '/profile');
@@ -129,8 +137,13 @@
 
 	const isActive = (href: string) => {
 		const routeId = page.route.id ?? '';
+		// a student's own report has its own item; every other report belongs to รายงานการเช็คชื่อ
+		const isOwnReport = authStore.role === 'student' && page.url.pathname === `/report/student/${authStore.user?.id}`;
+		if (href.startsWith('/report/student/')) {
+			return isOwnReport;
+		}
 		if (href === '/search') {
-			return routeId === '/search' || routeId.startsWith('/report');
+			return routeId === '/search' || (routeId.startsWith('/report') && !isOwnReport);
 		}
 		if (href === '/teacher') {
 			return routeId === '/teacher' || routeId === '/teacher/attendance';
@@ -209,7 +222,7 @@
 				<a href="/" class="flex min-w-0 items-center gap-3">
 					<SchoolBrand variant="light" />
 				</a>
-				<Button variant="outline" href="/login"><LogIn size={15} /><span class="hidden sm:inline">เข้าสู่ระบบสำหรับครู</span><span class="sm:hidden">ครู</span></Button>
+				<Button variant="outline" href="/login"><LogIn size={15} />เข้าสู่ระบบ</Button>
 			</div>
 		</header>
 		<main class="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-8">
@@ -280,13 +293,13 @@
 						>
 							<UserAvatar
 								src={authStore.currentAvatarUrl}
-								name={authStore.role === 'admin' ? authStore.user.name : authStore.currentTeacher.name}
+								name={authStore.role === 'teacher' ? authStore.currentTeacher.name : authStore.user.name}
 								size="md"
 								tone="rail"
 							/>
 							<span class="min-w-0 flex-1 leading-tight">
 								<span class="block truncate text-lead font-semibold text-rail-text"
-									>{authStore.role === 'admin' ? authStore.user.name : `ครู ${authStore.currentTeacher.name}`}</span
+									>{authStore.role === 'teacher' ? `ครู ${authStore.currentTeacher.name}` : authStore.user.name}</span
 								>
 								<span class="mt-0.5 block text-caption text-rail-muted">แก้ไขโปรไฟล์</span>
 							</span>
@@ -322,7 +335,9 @@
 			<p class="text-body text-ink-soft">
 				{authStore.role === 'teacher'
 					? 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเลือกชื่อและใส่ PIN เพื่อเข้าสู่ระบบใหม่'
-					: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
+					: authStore.role === 'student'
+						? 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องใส่รหัสนักเรียนและเลขที่เพื่อเข้าสู่ระบบใหม่'
+						: 'ต้องการออกจากระบบใช่หรือไม่? ครั้งถัดไปจะต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านใหม่'}
 			</p>
 			{#snippet footer()}
 				<Button variant="outline" onclick={() => (isLogoutModalOpen = false)} disabled={isLoggingOut}>ยกเลิก</Button>

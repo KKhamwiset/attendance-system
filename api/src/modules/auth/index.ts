@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { auth, requireAdmin, requireTeacher, requireUser, getClientIp } from '../../shared/auth';
+import { auth, requireAdmin, requireSignedIn, requireTeacher, getClientIp } from '../../shared/auth';
 import { AuthModel } from './model';
 import { AuthService } from './service';
 
@@ -35,6 +35,16 @@ export const authController = new Elysia({ prefix: '/auth' })
 		},
 		{ body: AuthModel.pinLoginBody }
 	)
+	// Student: student code + เลขที่; the device then stays signed in for about a term.
+	.post(
+		'/student',
+		async ({ body, jwt, headers, server, request }) => {
+			const ip = getClientIp(headers, server?.requestIP(request)?.address);
+			const payload = await AuthService.authenticateStudent(body.code, body.number, ip);
+			return { token: await jwt.sign(payload) };
+		},
+		{ body: AuthModel.studentLoginBody }
+	)
 	// Teacher changes their own PIN; other devices are signed out, this one gets a fresh token.
 	.post(
 		'/pin/change',
@@ -45,4 +55,4 @@ export const authController = new Elysia({ prefix: '/auth' })
 		},
 		{ body: AuthModel.changePinBody }
 	)
-	.get('/me', ({ user }) => requireUser(user));
+	.get('/me', ({ user }) => requireSignedIn(user));

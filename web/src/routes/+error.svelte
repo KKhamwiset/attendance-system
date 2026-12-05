@@ -7,7 +7,7 @@
 
 	const isNotFound = $derived(page.status === 404);
 	/** Each role's own start page, so "home" never lands a signed-in user on the public landing page. */
-	const homeHref = $derived(authStore.role === 'admin' ? '/admin' : authStore.role === 'teacher' ? '/teacher' : '/');
+	const homeHref = $derived(authStore.role === 'admin' ? '/admin' : authStore.role === 'teacher' ? '/teacher' : authStore.role === 'student' ? '/profile' : '/');
 	const missingPath = $derived.by(() => {
 		try {
 			return decodeURIComponent(page.url.pathname);

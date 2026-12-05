@@ -37,7 +37,7 @@
 
 <dl class="mt-3 space-y-2 border-t border-line pt-3 text-small">
 	<div>
-		<dt class="text-ink-faint">ครูประจำชั้น</dt>
+		<dt class="text-ink-faint">ครูที่ปรึกษา</dt>
 		<dd class="mt-0.5 text-ink">{homeroomClassrooms.map((classroom) => classroom.name).join(', ') || '—'}</dd>
 	</div>
 	<div>

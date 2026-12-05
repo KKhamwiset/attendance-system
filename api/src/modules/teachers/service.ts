@@ -32,7 +32,7 @@ export abstract class TeacherService {
 				},
 				select: teacherSelect
 			});
-			const homerooms = data.homeroomClassroomIds.length ? ` · ครูประจำชั้น ${await classroomNames(data.homeroomClassroomIds)}` : '';
+			const homerooms = data.homeroomClassroomIds.length ? ` · ครูที่ปรึกษา ${await classroomNames(data.homeroomClassroomIds)}` : '';
 			const subjects = data.subjectIds?.length ? ` · สอน ${await subjectNames(data.subjectIds)}` : '';
 			await writeAuditLog(
 				actor,
@@ -63,7 +63,7 @@ export abstract class TeacherService {
 			const beforeIds = before.homerooms.map((room) => room.id).sort();
 			const afterIds = teacher.homerooms.map((room) => room.id).sort();
 			if (beforeIds.join() !== afterIds.join()) {
-				changes.push(`ห้องประจำชั้น ${await classroomNames(beforeIds)} → ${await classroomNames(afterIds)}`);
+				changes.push(`ห้องที่เป็นที่ปรึกษา ${await classroomNames(beforeIds)} → ${await classroomNames(afterIds)}`);
 			}
 			const beforeSubjectIds = before.subjects.map((subject) => subject.id).sort();
 			const afterSubjectIds = teacher.subjects.map((subject) => subject.id).sort();

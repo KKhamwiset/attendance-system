@@ -8,5 +8,5 @@
 {#if authStore.canManageClassroom(page.params.id!)}
 	<ClassroomManager classroomId={page.params.id!} backHref="/teacher/classes" />
 {:else}
-	<Forbidden requiredRole="ครูประจำชั้นของห้องนี้" />
+	<Forbidden requiredRole="ครูที่ปรึกษาของห้องนี้" />
 {/if}

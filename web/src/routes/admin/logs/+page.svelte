@@ -132,9 +132,10 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<time class="mono shrink-0 text-ink-faint" datetime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
 						<span class="text-small font-medium text-ink">
-							{entry.actorRole === 'ADMIN' ? entry.actorName : `ครู${entry.actorName}`}
+							{entry.actorRole === 'TEACHER' ? `ครู${entry.actorName}` : entry.actorName}
 						</span>
 						{#if entry.actorRole === 'ADMIN'}<Badge><ShieldCheck size={13} class="shrink-0 text-mark-700" />ผู้ดูแล</Badge>{/if}
+						{#if entry.actorRole === 'STUDENT'}<Badge>นักเรียน</Badge>{/if}
 					</div>
 					<p class="mt-1 text-body break-words text-ink-soft">{entry.summary}</p>
 

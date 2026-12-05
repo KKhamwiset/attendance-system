@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   TEACHER
+  STUDENT
 }
 
 enum AttendanceStatus {
@@ -69,6 +70,8 @@ model Student {
   prefix         String
   firstName      String
   lastName       String
+  /// Set by the student on their profile page (or cleared by their homeroom teacher); never on official reports.
+  nickname       String?
   avatar         Bytes?
   avatarMimeType String?
   classroomId    String

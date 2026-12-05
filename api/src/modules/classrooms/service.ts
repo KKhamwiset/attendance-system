@@ -34,7 +34,7 @@ export abstract class ClassroomService {
 		const actor = await requireManage(user, id);
 		const { homeroomTeacherIds, ...classroomFields } = data;
 		if (homeroomTeacherIds && actor.role !== 'ADMIN') {
-			throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูประจำชั้นได้');
+			throw new HttpError(403, 'เฉพาะผู้ดูแลระบบที่กำหนดครูที่ปรึกษาได้');
 		}
 		const before = await prisma.classroom.findUniqueOrThrow({ where: { id }, include: classroomInclude });
 		const classroom = await prisma.$transaction(async (transaction) => {
@@ -59,7 +59,7 @@ export abstract class ClassroomService {
 			const beforeTeacherIds = before.homeroomTeachers.map((teacher) => teacher.id).sort();
 			const afterTeacherIds = updated.homeroomTeachers.map((teacher) => teacher.id).sort();
 			if (beforeTeacherIds.join() !== afterTeacherIds.join()) {
-				changes.push(`ครูประจำชั้น ${await teacherNames(beforeTeacherIds)} → ${await teacherNames(afterTeacherIds)}`);
+				changes.push(`ครูที่ปรึกษา ${await teacherNames(beforeTeacherIds)} → ${await teacherNames(afterTeacherIds)}`);
 			}
 			if (changes.length) {
 				await writeAuditLog(

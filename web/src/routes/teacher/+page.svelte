@@ -29,7 +29,7 @@
 				<div class="min-w-0">
 					<h2 class="flex items-center gap-2 text-title font-semibold text-ink group-hover:text-brand-700">
 						{classroom.name}
-						{#if isHomeroom(classroom.id)}<Badge><Users size={13} class="shrink-0 text-mark-700" />ประจำชั้น</Badge>{/if}
+						{#if isHomeroom(classroom.id)}<Badge><Users size={13} class="shrink-0 text-mark-700" />ที่ปรึกษา</Badge>{/if}
 					</h2>
 					<p class="mt-1 flex flex-wrap items-center gap-x-3 text-small text-ink-faint">
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>

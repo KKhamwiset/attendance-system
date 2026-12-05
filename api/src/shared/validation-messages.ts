@@ -30,8 +30,8 @@ const FIELD_LABELS: Record<string, string> = {
 	file: 'ไฟล์',
 	rows: 'ข้อมูลในไฟล์',
 	q: 'คำค้นหา',
-	homeroomClassroomIds: 'ห้องประจำชั้น',
-	homeroomTeacherIds: 'ครูประจำชั้น',
+	homeroomClassroomIds: 'ห้องที่เป็นที่ปรึกษา',
+	homeroomTeacherIds: 'ครูที่ปรึกษา',
 	category: 'ประเภท',
 	before: 'ตำแหน่งหน้า'
 };

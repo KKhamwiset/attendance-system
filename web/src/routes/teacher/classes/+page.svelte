@@ -9,7 +9,7 @@
 	const homeroomClassrooms = $derived(classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)));
 </script>
 
-<PageHeader title="ห้องเรียนที่รับผิดชอบ" subtitle="ห้องที่คุณเป็นครูประจำชั้น — จัดการรายชื่อนักเรียนและข้อมูลห้องได้" />
+<PageHeader title="ห้องเรียนที่รับผิดชอบ" subtitle="ห้องที่คุณเป็นครูที่ปรึกษา — จัดการรายชื่อนักเรียนและข้อมูลห้องได้" />
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 	{#each homeroomClassrooms as classroom (classroom.id)}
@@ -26,7 +26,7 @@
 				<p class="flex items-center gap-1.5"><Users size={14} />นักเรียน {studentStore.getByClassroom(classroom.id).length} คน</p>
 			</div>
 			<div class="mt-4 border-t border-line pt-3 text-small text-ink-faint">
-				ครูประจำชั้น: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ')}
+				ครูที่ปรึกษา: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ')}
 			</div>
 		</a>
 	{:else}

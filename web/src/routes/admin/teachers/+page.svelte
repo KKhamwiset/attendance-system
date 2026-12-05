@@ -70,7 +70,7 @@
 	});
 	const teacherGroups = $derived.by(() => {
 		if (gradeFilter !== 'all') {
-			const label = gradeFilter === 'none' ? 'ยังไม่ได้เป็นครูประจำชั้น' : `ม.${gradeFilter}`;
+			const label = gradeFilter === 'none' ? 'ยังไม่ได้เป็นครูที่ปรึกษา' : `ม.${gradeFilter}`;
 			return filteredTeachers.length ? [{ key: String(gradeFilter), label, teachers: filteredTeachers }] : [];
 		}
 		const byGrade = new Map<string, { key: string; label: string; teachers: Teacher[] }>();
@@ -80,7 +80,7 @@
 			if (!byGrade.has(key)) {
 				byGrade.set(key, {
 					key,
-					label: primaryGrade === null ? 'ยังไม่ได้เป็นครูประจำชั้น' : `ม.${primaryGrade}`,
+					label: primaryGrade === null ? 'ยังไม่ได้เป็นครูที่ปรึกษา' : `ม.${primaryGrade}`,
 					teachers: []
 				});
 			}
@@ -270,7 +270,7 @@
 			{/each}
 			{#if hasUnassignedTeachers}
 				<ToggleGroup.Item value="none" class="px-2.5 lg:px-3">
-					ไม่ประจำชั้น<Badge variant="count" class={gradeFilter === 'none' ? 'count-active' : ''}>{countForFilter('none')}</Badge>
+					ไม่เป็นที่ปรึกษา<Badge variant="count" class={gradeFilter === 'none' ? 'count-active' : ''}>{countForFilter('none')}</Badge>
 				</ToggleGroup.Item>
 			{/if}
 		</ToggleGroup.Root>
@@ -282,7 +282,7 @@
 	<div class="overflow-x-auto">
 		<Table.Root class="w-full">
 			<Table.Header>
-				<Table.Row><Table.Head>ครู</Table.Head><Table.Head class="max-sm:hidden">PIN</Table.Head><Table.Head class="max-sm:hidden">ครูประจำชั้น</Table.Head><Table.Head class="text-right">จัดการ</Table.Head></Table.Row>
+				<Table.Row><Table.Head>ครู</Table.Head><Table.Head class="max-sm:hidden">PIN</Table.Head><Table.Head class="max-sm:hidden">ครูที่ปรึกษา</Table.Head><Table.Head class="text-right">จัดการ</Table.Head></Table.Row>
 			</Table.Header>
 			<Table.Body class="divide-y divide-line">
 				{#each teacherGroups as group (group.key)}
@@ -418,7 +418,7 @@
 			</div>
 		{/if}
 		<div>
-			<p class="label" id="homeroom-label">ครูประจำชั้นห้อง <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
+			<p class="label" id="homeroom-label">ครูที่ปรึกษาห้อง <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
 			<ToggleGroup.Root type="multiple" class="flex flex-wrap gap-2" aria-labelledby="homeroom-label" bind:value={selectedHomeroomIds}>
 				{#each classroomStore.classrooms as classroom}
 					<ToggleGroup.Item value={classroom.id} variant="chip">{classroom.name}</ToggleGroup.Item>
@@ -497,7 +497,7 @@
 
 <Modal bind:open={isDeleteModalOpen} title="ลบครูออกจากระบบ">
 	<p class="text-body text-ink-soft">
-		ต้องการลบ <span class="font-medium text-ink">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูประจำชั้นทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
+		ต้องการลบ <span class="font-medium text-ink">{teacherToDelete?.name}</span> ใช่หรือไม่? ครูจะถูกถอดออกจากการเป็นครูที่ปรึกษาทุกห้อง (ประวัติการเช็คชื่อยังอยู่)
 	</p>
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (isDeleteModalOpen = false)}>ยกเลิก</Button>

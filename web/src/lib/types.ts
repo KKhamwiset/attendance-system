@@ -1,6 +1,6 @@
 // Shared frontend types matching the Elysia API DTOs in api/src/shared/mappers.ts.
 
-export type Role = 'guest' | 'teacher' | 'admin';
+export type Role = 'guest' | 'teacher' | 'admin' | 'student';
 export type Status = 'present' | 'late' | 'absent' | 'leave';
 export type AvatarRole = 'ADMIN' | 'TEACHER' | 'STUDENT';
 
@@ -34,6 +34,8 @@ export interface Student {
 	lastName: string;
 	classroomId: string;
 	hasAvatar?: boolean;
+	/** Staff roster only: set by the student on their profile. */
+	nickname?: string | null;
 }
 
 /** A subject of a grade level (ม.1–ม.6); suggestions for the attendance subject code. */
@@ -60,10 +62,13 @@ export interface AttendanceSession {
 export interface AuthUser {
 	id: string;
 	email: string;
-	role: 'ADMIN' | 'TEACHER';
+	role: 'ADMIN' | 'TEACHER' | 'STUDENT';
 	teacherId: string | null;
 	name: string;
 	hasAvatar?: boolean;
+	/** Students only. */
+	classroomId?: string;
+	nickname?: string | null;
 }
 
 export type ToastKind = 'success' | 'info' | 'warning' | 'error';
@@ -84,7 +89,7 @@ export interface Period {
 export interface AuditLogEntry {
 	id: string;
 	createdAt: string;
-	actorRole: 'ADMIN' | 'TEACHER';
+	actorRole: 'ADMIN' | 'TEACHER' | 'STUDENT';
 	actorId: string;
 	actorName: string;
 	action: string;

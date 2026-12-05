@@ -21,8 +21,12 @@ class AuthStore {
 	}
 
 	get role(): Role {
-		return !this.user ? 'guest' : this.user.role === 'ADMIN' ? 'admin' : 'teacher';
+		if (!this.user) {
+			return 'guest';
+		}
+		return this.user.role === 'ADMIN' ? 'admin' : this.user.role === 'STUDENT' ? 'student' : 'teacher';
 	}
+
 
 	get currentTeacherId() {
 		return this.user?.teacherId ?? '';
@@ -49,7 +53,7 @@ class AuthStore {
 			if (apiClient.token) {
 				this.user = await apiClient.request<AuthUser>('/auth/me').catch(() => null);
 			}
-			await loadAppData(Boolean(this.user));
+			await loadAppData(isStaff(this.user));
 		} catch (error) {
 			toastStore.show((error as Error).message, 'error');
 		} finally {
@@ -60,7 +64,7 @@ class AuthStore {
 	private async startSession(token: string) {
 		apiClient.setToken(token);
 		const signedInUser = await apiClient.request<AuthUser>('/auth/me');
-		await loadAppData(true);
+		await loadAppData(isStaff(signedInUser));
 		// Commit user only after all session data is loaded so protected pages never flash empty.
 		this.user = signedInUser;
 	}
@@ -73,6 +77,12 @@ class AuthStore {
 	/** The token is kept in this browser (~180 days) so the device stays signed in. */
 	async loginTeacher(teacherId: string, pin: string) {
 		const { token } = await apiClient.request<{ token: string }>('/auth/pin', { method: 'POST', body: { teacherId, pin } });
+		await this.startSession(token);
+	}
+
+	/** Student: student code + เลขที่ in their room; also kept on this device. */
+	async loginStudent(code: string, number: string) {
+		const { token } = await apiClient.request<{ token: string }>('/auth/student', { method: 'POST', body: { code, number } });
 		await this.startSession(token);
 	}
 
@@ -112,6 +122,11 @@ class AuthStore {
 		this.syncOwnProfile(updated);
 	}
 
+	async updateNickname(nickname: string) {
+		const updated = await apiClient.request<AuthUser>('/profile/nickname', { method: 'PATCH', body: { nickname } });
+		this.syncOwnProfile(updated);
+	}
+
 	async uploadAvatar(file: File) {
 		const updated = await apiClient.uploadFile<AuthUser>('/profile/avatar', file);
 		this.syncOwnProfile(updated, true);
@@ -122,5 +137,8 @@ class AuthStore {
 		this.syncOwnProfile(updated, true);
 	}
 }
+
+/** Rosters, attendance and private settings are for staff; a student account only has its own profile. */
+const isStaff = (user: AuthUser | null) => !!user && user.role !== 'STUDENT';
 
 export const authStore = new AuthStore();

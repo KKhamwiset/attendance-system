@@ -18,10 +18,10 @@ export async function refreshDirectory(includeStudents: boolean) {
 	}
 }
 
-/** Public data for everyone; the signed-in extras are loaded for staff and cleared for guests. */
-export async function loadAppData(isSignedIn: boolean) {
+/** Public data for everyone; the signed-in extras are loaded for staff and cleared for guests and students. */
+export async function loadAppData(isStaff: boolean) {
 	await Promise.all([refreshDirectory(false), academicStore.loadPublic(), schoolStore.load()]);
-	if (isSignedIn) {
+	if (isStaff) {
 		await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate()]);
 	} else {
 		studentStore.clear();

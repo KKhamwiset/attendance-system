@@ -119,7 +119,7 @@
 
 <PageHeader
 	title="จัดการห้องเรียน"
-	subtitle="เพิ่ม/ลบห้องเรียน และกำหนดครูประจำชั้นของแต่ละห้อง"
+	subtitle="เพิ่ม/ลบห้องเรียน และกำหนดครูที่ปรึกษาของแต่ละห้อง"
 >
 	{#snippet actions()}
 		<Button variant="outline" href="/admin/timetable"><CalendarDays size={16} />ตารางเรียน</Button>
@@ -258,7 +258,7 @@
 						class="whitespace-nowrap"
 					>
 						สถานที่
-					</Table.Head><Table.Head>ครูประจำชั้น</Table.Head><Table.Head
+					</Table.Head><Table.Head>ครูที่ปรึกษา</Table.Head><Table.Head
 						class="whitespace-nowrap"
 					>
 						นักเรียน
@@ -399,7 +399,7 @@
 	<div class="mt-5">
 		<div class="mb-2 flex items-center justify-between">
 			<p class="label mb-0">
-				ครูประจำชั้น <span class="font-normal text-ink-faint">
+				ครูที่ปรึกษา <span class="font-normal text-ink-faint">
 					(เลือกได้มากกว่า 1 คน · เลือกแล้ว {classroomForm
 						.homeroomTeacherIds.length})
 				</span>

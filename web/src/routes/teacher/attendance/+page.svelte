@@ -342,7 +342,7 @@
 				<li class="px-4 py-3.5 transition-colors {ROW_TINT_CLASS[studentStatus] ?? ''}">
 					<div class="mb-2.5 flex items-baseline gap-2.5">
 						<span class="mono w-6 shrink-0 text-ink-faint">{student.number}</span>
-						<span class="min-w-0 flex-1 text-lead font-medium text-ink">{getFullName(student)}</span>
+						<span class="min-w-0 flex-1 text-lead font-medium text-ink">{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</span>
 					</div>
 					<div
 						class="grid grid-cols-4 overflow-hidden rounded-lg border border-line-strong bg-white"
@@ -381,7 +381,7 @@
 						<Table.Row class={`border-b border-line transition-colors last:border-b-0 ${ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-page/70'}`}>
 							<Table.Cell class="mono pl-5 text-ink-faint">{student.number}</Table.Cell>
 							<Table.Cell class="mono hidden text-ink-faint md:table-cell">{student.code}</Table.Cell>
-							<Table.Cell class="px-4 font-medium text-ink">{getFullName(student)}</Table.Cell>
+							<Table.Cell class="px-4 font-medium text-ink">{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</Table.Cell>
 							<Table.Cell class="pr-5 pl-0">
 								<div
 									class="ml-auto flex w-fit overflow-hidden rounded-lg border border-line-strong bg-white"
