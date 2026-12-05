@@ -530,12 +530,12 @@ describe('teacher subjects', () => {
 describe('student accounts', () => {
 	let studentId: string;
 
-	test('a student signs in with their code and เลขที่ and reaches only their own profile', async () => {
+	test('a student signs in with their code, password = code + เลขที่, and reaches only their own profile', async () => {
 		studentId = (
 			await prisma.student.create({ data: { code: 'S900', number: 7, prefix: 'ด.ญ.', firstName: 'บัญชี', lastName: 'นักเรียน', classroomId } })
 		).id;
-		expect((await call('POST', '/auth/student', { body: { code: 'S900', number: '8' } })).status).toBe(401);
-		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '07' } })).data.token;
+		expect((await call('POST', '/auth/student', { body: { code: 'S900', password: 'S9008' } })).status).toBe(401);
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', password: 'S90007' } })).data.token;
 		const me = await call('GET', '/auth/me', { token });
 		expect(me.data).toMatchObject({ id: studentId, role: 'STUDENT', name: 'ด.ญ.บัญชี นักเรียน', classroomId });
 
@@ -547,7 +547,7 @@ describe('student accounts', () => {
 	});
 
 	test('the nickname shows on the staff roster and in the log, never on the public report', async () => {
-		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '7' } })).data.token;
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', password: 'S9007' } })).data.token;
 		const renamed = await call('PATCH', '/profile/nickname', { token, body: { nickname: '  มะ  ปราง ' } });
 		expect(renamed.data.nickname).toBe('มะ ปราง');
 		expect((await logsOf('student.update')).at(-1)).toMatchObject({ actorRole: 'STUDENT', summary: 'ด.ญ.บัญชี นักเรียน เปลี่ยนชื่อเล่น – → มะ ปราง' });
@@ -559,9 +559,9 @@ describe('student accounts', () => {
 	});
 
 	test('changing the เลขที่ signs the student out of their devices', async () => {
-		const token = (await call('POST', '/auth/student', { body: { code: 'S900', number: '7' } })).data.token;
+		const token = (await call('POST', '/auth/student', { body: { code: 'S900', password: 'S9007' } })).data.token;
 		expect((await call('PATCH', `/students/${studentId}`, { token: homeroomToken, body: { number: 8 } })).status).toBe(200);
 		expect((await call('GET', '/auth/me', { token })).status).toBe(401);
-		expect((await call('POST', '/auth/student', { body: { code: 'S900', number: '8' } })).status).toBe(200);
+		expect((await call('POST', '/auth/student', { body: { code: 'S900', password: 'S9008' } })).status).toBe(200);
 	});
 });

@@ -55,14 +55,16 @@ export abstract class AuthService {
 		}
 	}
 
-	/** Student: student code + เลขที่ in their room. */
-	static async authenticateStudent(code: string, number: string, ip: string) {
+	/** Student: student code, and as password the student code followed by เลขที่ (64001 + เลขที่ 5 -> "640015" or "6400105"). */
+	static async authenticateStudent(code: string, password: string, ip: string) {
 		const ipKey = studentIpKey(ip);
 		assertIpAllowed(ipKey);
 		const student = await prisma.student.findUnique({ where: { code: code.trim() }, select: { id: true, code: true, number: true } });
-		if (!student || String(student.number) !== number.trim().replace(/^0+(?=\d)/, '')) {
+		// เลขที่ 1–9 may be typed with or without a leading zero
+		const isValid = !!student && [`${student.code}${student.number}`, `${student.code}${String(student.number).padStart(2, '0')}`].includes(password.trim());
+		if (!student || !isValid) {
 			recordFailedSignIn(ipKey);
-			throw new HttpError(401, 'รหัสนักเรียนหรือเลขที่ไม่ถูกต้อง');
+			throw new HttpError(401, 'รหัสนักเรียนหรือรหัสผ่านไม่ถูกต้อง');
 		}
 		return { ...createTokenClaims('student', student.id, studentCredential(student)), exp: STUDENT_TOKEN_EXPIRY };
 	}

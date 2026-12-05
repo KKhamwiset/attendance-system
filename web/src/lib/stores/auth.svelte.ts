@@ -80,9 +80,9 @@ class AuthStore {
 		await this.startSession(token);
 	}
 
-	/** Student: student code + เลขที่ in their room; also kept on this device. */
-	async loginStudent(code: string, number: string) {
-		const { token } = await apiClient.request<{ token: string }>('/auth/student', { method: 'POST', body: { code, number } });
+	/** Student: student code + password (the code followed by เลขที่); also kept on this device. */
+	async loginStudent(code: string, password: string) {
+		const { token } = await apiClient.request<{ token: string }>('/auth/student', { method: 'POST', body: { code, password } });
 		await this.startSession(token);
 	}
 

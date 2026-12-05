@@ -15,7 +15,7 @@ export const AuthModel = {
 	}),
 	studentLoginBody: t.Object({
 		code: t.String({ maxLength: 30 }),
-		number: t.String({ maxLength: 5 })
+		password: t.String({ maxLength: 40 })
 	}),
 	changePinBody: t.Object({
 		currentPin: t.String({ maxLength: 12 }),

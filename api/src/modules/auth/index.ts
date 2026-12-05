@@ -35,12 +35,12 @@ export const authController = new Elysia({ prefix: '/auth' })
 		},
 		{ body: AuthModel.pinLoginBody }
 	)
-	// Student: student code + เลขที่; the device then stays signed in for about a term.
+	// Student: student code + password (student code followed by เลขที่); the device then stays signed in for about a term.
 	.post(
 		'/student',
 		async ({ body, jwt, headers, server, request }) => {
 			const ip = getClientIp(headers, server?.requestIP(request)?.address);
-			const payload = await AuthService.authenticateStudent(body.code, body.number, ip);
+			const payload = await AuthService.authenticateStudent(body.code, body.password, ip);
 			return { token: await jwt.sign(payload) };
 		},
 		{ body: AuthModel.studentLoginBody }

@@ -15,7 +15,7 @@
 	import { PIN_LENGTH } from '#lib/utils/attendance.js';
 	import SchoolBrand from '#lib/components/ui/SchoolBrand.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
-	import { ArrowLeft, LoaderCircle, Search, X } from '@lucide/svelte';
+	import { ArrowLeft, Backpack, GraduationCap, LoaderCircle, Search, X } from '@lucide/svelte';
 
 	// Remember who signed in last on this device so the name (or student code) is preselected next time.
 	const LAST_TEACHER_STORAGE_KEY = 'last-teacher';
@@ -39,23 +39,23 @@
 	function switchKind(next: string) {
 		loginKind = next as LoginKind;
 		errorMessage = '';
-		pin = studentNumber = '';
+		pin = studentPassword = '';
 	}
 
-	// ----- student: student code + เลขที่ -----
+	// ----- student: student code + password (the student code followed by เลขที่) -----
 	let studentCode = $state(lastStudentCode ?? '');
-	let studentNumber = $state('');
-	let studentNumberInput = $state<HTMLInputElement | null>(null);
+	let studentPassword = $state('');
+	let studentPasswordInput = $state<HTMLInputElement | null>(null);
 	async function submitStudentSignIn(event: SubmitEvent) {
 		event.preventDefault();
 		const code = studentCode.trim();
-		if (!code || !studentNumber) {
+		if (!code || !studentPassword) {
 			return;
 		}
 		isSubmitting = true;
 		errorMessage = '';
 		try {
-			await authStore.loginStudent(code, studentNumber);
+			await authStore.loginStudent(code, studentPassword);
 			try {
 				localStorage.setItem(LAST_STUDENT_CODE_STORAGE_KEY, code);
 			} catch {}
@@ -63,8 +63,8 @@
 			toastStore.show(`ยินดีต้อนรับ ${authStore.user?.nickname || authStore.user?.name || ''}`);
 		} catch (error) {
 			errorMessage = (error as Error).message;
-			studentNumber = '';
-			studentNumberInput?.focus();
+			studentPassword = '';
+			studentPasswordInput?.focus();
 		} finally {
 			isSubmitting = false;
 		}
@@ -127,13 +127,13 @@
 
 		<div class="p-6">
 			<ToggleGroup.Root type="single" class="tab-strip mb-5 w-full" aria-label="เข้าสู่ระบบในฐานะ" value={loginKind} onValueChange={switchKind}>
-				<ToggleGroup.Item value="teacher" class="flex-1">ครู</ToggleGroup.Item>
-				<ToggleGroup.Item value="student" class="flex-1">นักเรียน</ToggleGroup.Item>
+				<ToggleGroup.Item value="teacher" class="flex-1 justify-center"><GraduationCap size={17} />ครู</ToggleGroup.Item>
+				<ToggleGroup.Item value="student" class="flex-1 justify-center"><Backpack size={17} />นักเรียน</ToggleGroup.Item>
 			</ToggleGroup.Root>
 
 			{#if loginKind === 'student'}
 			<h1 class="text-display font-semibold">เข้าสู่ระบบนักเรียน</h1>
-			<p class="mt-1 text-body text-ink-faint">ใส่รหัสนักเรียนและเลขที่ในห้อง — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
+			<p class="mt-1 text-body text-ink-faint">รหัสผ่านคือรหัสนักเรียนต่อด้วยเลขที่ — เครื่องนี้จะจำไว้ ไม่ต้องใส่ใหม่ทุกครั้ง</p>
 
 			<form class="mt-6 space-y-4" onsubmit={submitStudentSignIn}>
 				<div>
@@ -150,25 +150,25 @@
 					/>
 				</div>
 				<div>
-					<Label for="student-number">เลขที่</Label>
+					<Label for="student-password">รหัสผ่าน</Label>
 					<!-- svelte-ignore a11y_autofocus -->
 					<Input
-						id="student-number"
-						bind:ref={studentNumberInput}
+						id="student-password"
+						bind:ref={studentPasswordInput}
 						class="mono h-12 text-lead"
-						inputmode="numeric"
-						autocomplete="off"
-						maxlength={3}
-						placeholder="เช่น 12"
-						bind:value={studentNumber}
-						oninput={() => (studentNumber = studentNumber.replace(/\D/g, '').slice(0, 3))}
+						type="password"
+						autocomplete="current-password"
+						maxlength={40}
+						bind:value={studentPassword}
+						aria-describedby="student-password-hint"
 						autofocus={!!studentCode}
 					/>
+					<p id="student-password-hint" class="mt-1.5 text-small text-ink-faint">เช่น รหัส 64001 เลขที่ 12 → 6400112</p>
 				</div>
 
 				{#if errorMessage}<Alert>{errorMessage}</Alert>{/if}
 
-				<Button type="submit" class="w-full" disabled={isSubmitting || !studentCode.trim() || !studentNumber}
+				<Button type="submit" class="w-full" disabled={isSubmitting || !studentCode.trim() || !studentPassword}
 					>{#if isSubmitting}<LoaderCircle size={15} class="animate-spin" />{/if}เข้าสู่ระบบ</Button>
 			</form>
 			<p class="mt-4 text-center text-small text-ink-faint">เข้าไม่ได้? ตรวจรหัสนักเรียนและเลขที่กับครูที่ปรึกษา</p>

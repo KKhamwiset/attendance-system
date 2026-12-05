@@ -307,7 +307,7 @@
 				{/if}
 			</section>
 
-			<!-- students sign in with their student code + เลขที่, so there is nothing for them to change here -->
+			<!-- students' password is their student code + เลขที่, so there is nothing for them to change here -->
 			{#if authStore.role !== 'student'}
 			<section class="card p-6">
 				<div class="flex items-center gap-2 text-title font-semibold text-ink">

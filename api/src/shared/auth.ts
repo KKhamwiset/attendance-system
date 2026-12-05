@@ -60,7 +60,8 @@ export const createTokenClaims = (role: TokenRole, subjectId: string, credential
 });
 
 // ---------- students ----------
-// Students sign in with their student code + เลขที่ (the school's choice: nothing to hand out or forget).
+// Students sign in with their student code, and as password the code followed by เลขที่ (the school's choice:
+// nothing to hand out or forget).
 // Anyone who knows both can sign in as that student, so a student account only edits its own nickname and photo.
 
 export const studentAccountSelect = {
@@ -75,7 +76,7 @@ export const studentAccountSelect = {
 	avatarMimeType: true
 } as const;
 
-/** What a student signs in with, and so what their token's signature is made from. */
+/** What a student's password is made from, and so what their token's signature is made from. */
 export const studentCredential = (student: { code: string; number: number }) => `student:${student.code}:${student.number}`;
 
 export const toStudentUser = (student: {
