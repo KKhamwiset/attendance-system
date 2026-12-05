@@ -32,7 +32,7 @@
 	let selectedTeacher = $state<Teacher | undefined>(teacherStore.getById(lastTeacherId));
 	let nameSearch = $state('');
 	let pin = $state('');
-	let pinInput = $state<HTMLInputElement>();
+	let pinInput = $state<HTMLInputElement | null>(null);
 	const matchingTeachers = $derived(
 		teacherStore.teachers.filter((teacher) => !nameSearch.trim() || teacher.name.toLowerCase().includes(nameSearch.trim().toLowerCase())).slice(0, 8)
 	);
