@@ -26,6 +26,12 @@ export const reportController = new Elysia({ prefix: '/public' })
 	.get('/classrooms/:id/pdf', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-daily-letter'), {
 		query: ReportModel.classroomQuery
 	})
+	// one page of the daily letter as a picture, for the LINE bot (LINE fetches images by URL); ?v= is set per send
+	.get(
+		'/classrooms/:id/report-image',
+		({ params, query }) => ReportService.getClassroomReportImage(params.id, query.date, query.v, query.page, query.preview === '1'),
+		{ query: ReportModel.classroomImageQuery }
+	)
 	.get('/classrooms/:id/survey', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-teaching-survey'), {
 		query: ReportModel.classroomQuery
 	})

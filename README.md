@@ -60,6 +60,25 @@ cd api; bun test
 หน้าเว็บส่ง header `Content-Security-Policy` (สคริปต์เฉพาะจากเว็บนี้ + สคริปต์ inline ของ build ที่ยืนยันด้วย hash ซึ่งคำนวณจาก `index.html` ตอน start)
 service `web` ผูกกับ GitHub branch `main` — push แล้ว deploy อัตโนมัติ
 
+## บอท LINE (กลุ่มผู้ปกครองของแต่ละห้อง)
+
+บอทอยู่ในกลุ่ม LINE ของห้อง ใครในกลุ่มพิมพ์ "สรุป" → บอทตอบจำนวน มา/สาย/ขาด/ลา ต่อคาบ แล้วตามด้วย**รายงานรายวัน (PDF เดียวกับบนเว็บ) เป็นรูปภาพ** หน้าละรูป — มีชื่อนักเรียนทั้งห้องพร้อมสถานะ ทุกคนในกลุ่มเห็น
+บอท LINE ส่งไฟล์ไม่ได้ จึงแปลง PDF เป็น PNG (`api/pdf/pdf_to_png.py`) ให้ LINE มาดึงจาก `/api/public/classrooms/:id/report-image` · ถ้าไม่มี `APP_URL` แบบ https หรือสร้าง PDF ไม่ได้ จะส่งการ์ดตัวเลขอย่างเดียวแทน
+การ**ตอบ** (reply) ไม่นับโควต้า LINE OA · การ**ส่งเอง** (push รายวัน) นับ 1 ข้อความต่อสมาชิก 1 คนในกลุ่ม — จึงปิดไว้เป็นค่าเริ่มต้น
+ไม่ตั้งค่า LINE = เว็บไม่มีปุ่ม "กลุ่ม LINE" และ `/api/line/webhook` ตอบ 503
+
+**ตั้งค่าครั้งแรก (แอดมิน)**
+
+1. สร้าง LINE Official Account ที่ manager.line.biz → ตั้งค่า → Messaging API → เปิดใช้ (สร้าง provider ได้เลย)
+2. ใน LINE Official Account Manager → ตั้งค่าการตอบกลับ: เปิด **Webhook**, ปิด **ข้อความตอบกลับอัตโนมัติ** และ **ข้อความทักทาย**; ตั้งค่าบัญชี → เปิด **อนุญาตให้บัญชีเข้าร่วมกลุ่มแชท**
+3. ที่ developers.line.biz → channel ของบัญชีนี้: แท็บ Basic settings คัดลอก **Channel secret**, แท็บ Messaging API กด Issue **Channel access token (long-lived)**
+4. Railway → service → Variables: `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `APP_URL` (เช่น `https://chainakamwittaya.up.railway.app` — LINE ดึงรูปรายงานจากที่อยู่นี้) และถ้าต้องการส่งสรุปเองทุกวัน `LINE_DAILY_PUSH_AT="16:30"` (เวลาไทย จันทร์–ศุกร์ ข้ามห้องที่วันนั้นยังไม่ได้เช็คชื่อ)
+5. แท็บ Messaging API → Webhook URL: `https://<โดเมน>/api/line/webhook` → กด Verify (ต้องขึ้น Success) → เปิด Use webhook
+
+**ผูกกลุ่มกับห้อง (ครูที่ปรึกษาหรือแอดมิน)** — หน้าห้องเรียน → ปุ่ม "กลุ่ม LINE": เพิ่มบัญชีบอทเป็นเพื่อน → เชิญบอทเข้ากลุ่ม → กด "สร้างรหัส" แล้วพิมพ์รหัส 6 ตัวในกลุ่มภายใน 10 นาที (ใช้ได้ครั้งเดียว; รหัสเก็บในหน่วยความจำ — restart server แล้วต้องสร้างใหม่) · หน้าเว็บขึ้นชื่อกลุ่มเองเมื่อผูกสำเร็จ · การผูก/ยกเลิกถูกบันทึกในประวัติ
+
+`groupId` ได้จาก webhook ตอนบอทถูกเชิญเข้ากลุ่ม (event `join`) — ไม่ต้องดักจากแอป LINE · บอทไม่เก็บข้อความในกลุ่ม; ตอบเฉพาะ "สรุป", "สรุปวันนี้", "วิธีใช้" และรหัสผูกกลุ่ม · การส่ง 1 ครั้ง (ข้อความ + รูปไม่เกิน 4 หน้า) นับโควต้าเป็น 1 ข้อความต่อสมาชิก · ทุก request จาก LINE ตรวจลายเซ็น (`x-line-signature` = HMAC-SHA256 ด้วย channel secret) ก่อนอ่าน
+
 ## รายงาน PDF
 
 `api/pdf/render.py` รับชื่อ template ทาง argv และข้อมูลรายงานเป็น JSON ทาง stdin แล้วเขียน PDF ออกทาง stdout — API เรียกผ่าน `api/src/shared/pdf.ts` ตอนเปิดลิงก์ PDF ในหน้ารายงาน
@@ -137,6 +156,7 @@ API ตอบ error เป็น `{ message }` ภาษาไทยเสมอ
 | GET | `/api/public/search?q=` | สาธารณะ — นักเรียน (ชื่อ/นามสกุล/รหัส, สูงสุด 30) + ห้อง |
 | GET | `/api/public/students/:id?from=&to=` | สาธารณะ — การเช็คชื่อรายคาบของนักเรียนในช่วงวันที่ |
 | GET | `/api/public/classrooms/:id?date=` | สาธารณะ — นักเรียนทั้งห้อง + การเช็คชื่อทุกคาบของวันนั้น |
+| GET | `/api/public/classrooms/:id/report-image?date=&v=&page=&preview=1` | สาธารณะ — หน้าหนึ่งของรายงานรายวันเป็น PNG (ให้ LINE ดึง; เก็บไว้ในหน่วยความจำ 1 ชั่วโมง) |
 | GET | `/api/students?classroomId=` | login |
 | POST, PATCH, DELETE | `/api/students[/:id]` | ครูประจำชั้น / แอดมิน |
 | POST, DELETE | `/api/classrooms[/:id]` | แอดมิน |
@@ -150,6 +170,11 @@ API ตอบ error เป็น `{ message }` ภาษาไทยเสมอ
 | GET | `/api/attendance?date=YYYY-MM-DD` | login (ทุกห้องของวันนั้น) |
 | PUT | `/api/attendance` `{classroomId, date, period, subjectCode, records}` | ครู — 1 รายการต่อห้อง/วัน/คาบ, บันทึกซ้ำ = แก้ไข |
 | GET | `/api/audit-logs?category=&classroomId=&before=` | แอดมิน — ใหม่สุดก่อน ทีละ 50, `before` = `nextCursor` ของหน้าก่อน |
+| POST | `/api/line/webhook` | LINE เท่านั้น (ตรวจ `x-line-signature`) |
+| GET | `/api/line/status` | ครู / แอดมิน — `{enabled, bot: {basicId, displayName}}` |
+| POST | `/api/line/bind-codes` `{classroomId}` | ครูที่ปรึกษา / แอดมิน — รหัสผูกกลุ่ม 6 ตัว อายุ 10 นาที |
+| GET | `/api/line/groups?classroomId=` | ครูที่ปรึกษา / แอดมิน |
+| DELETE | `/api/line/groups/:groupId` | ครูที่ปรึกษา / แอดมิน — ยกเลิกการผูก (บอทยังอยู่ในกลุ่ม) |
 
 การเช็คชื่อเก็บเป็น "รอบ" ต่อห้อง + วัน + คาบ (`AttendanceSession`) พร้อมรหัสวิชาที่ครูกรอกและผู้บันทึก ไม่ผูกกับตารางสอน
 นำเข้าจาก Excel (แอดมิน, `/admin/import`): อ่านไฟล์ .xlsx ในเบราว์เซอร์ (`read-excel-file`) → `src/lib/utils/room-excel-import.ts` หาแถวหัวตาราง (ชื่อคอลัมน์ไทย/อังกฤษ), จับคู่ห้อง ("4/1" = "ม.4/1"), แยก "ชื่อ-สกุล" เป็นคำนำหน้า/ชื่อ/นามสกุล → แสดงตัวอย่าง (ใหม่/อัปเดต/ย้ายห้อง/ผิดพลาด) → ส่งเฉพาะแถวที่ถูกต้อง · ไม่ลบข้อมูลเดิม

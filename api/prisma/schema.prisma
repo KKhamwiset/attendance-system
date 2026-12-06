@@ -61,6 +61,22 @@ model Classroom {
   /// This room's page cut from the school's FET timetable PDF, as a PNG.
   timetable          Bytes?
   timetableUpdatedAt DateTime?
+  lineGroups         LineGroup[]
+}
+
+/// A LINE group the school's LINE bot was invited to (e.g. a room's parents' group). Saved when the bot joins,
+/// bound to a classroom when someone types a bind code from the web there, deleted when the bot leaves.
+model LineGroup {
+  /// LINE's own id for the group (comes with every webhook event from it).
+  groupId     String     @id
+  /// The group's name in LINE when it was bound, so the web can show which group it is.
+  name        String?
+  classroomId String?
+  classroom   Classroom? @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+  joinedAt    DateTime   @default(now())
+  boundAt     DateTime?
+
+  @@index([classroomId])
 }
 
 model Student {

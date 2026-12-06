@@ -17,6 +17,8 @@ import { attendanceController } from './modules/attendance';
 import { schoolController } from './modules/school';
 import { profileController } from './modules/profile';
 import { auditLogController } from './modules/audit-logs';
+import { lineController } from './modules/line';
+import { LineService } from './modules/line/service';
 
 const INTERNAL_ERROR_MESSAGE = 'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่อีกครั้ง — ถ้ายังไม่ได้ ให้แจ้งผู้ดูแลระบบ';
 
@@ -68,7 +70,8 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(attendanceController)
 	.use(schoolController)
 	.use(profileController)
-	.use(auditLogController);
+	.use(auditLogController)
+	.use(lineController);
 
 /**
  * Content-Security-Policy for the SPA. Scripts: only this site, plus the build's own inline bootstrap script, allowed
@@ -120,6 +123,7 @@ if (import.meta.main) {
 	const port = Number(process.env.PORT ?? 3000);
 	(process.env.WEB_DIR ? await withWebApp(process.env.WEB_DIR) : app).listen(port);
 	console.log(`API running at http://localhost:${port}/api`);
+	LineService.startDailyPush();
 }
 
 export type App = typeof app;

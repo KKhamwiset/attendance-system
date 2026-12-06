@@ -14,6 +14,7 @@
 	import { getFullName } from '#lib/utils/attendance.js';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
+	import LineGroups from './LineGroups.svelte';
 	import { Plus, Pencil, Trash2, Search, MapPin, UserRound, Settings2, ArrowLeft, Upload, LoaderCircle } from '@lucide/svelte';
 
 	let { classroomId, backHref }: { classroomId: string; backHref: string } = $props();
@@ -136,7 +137,8 @@
 				</p>
 			</div>
 		</div>
-		<div class="flex gap-2">
+		<div class="flex flex-wrap gap-2">
+			<LineGroups classroomId={classroom.id} classroomName={classroom.name} />
 			<Button variant="outline" onclick={openEditClassroom}><Settings2 size={16} />แก้ไขข้อมูลห้อง</Button>
 			<Button onclick={openAddStudent}><Plus size={16} />เพิ่มนักเรียน</Button>
 		</div>

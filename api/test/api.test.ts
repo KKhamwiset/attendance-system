@@ -1,8 +1,10 @@
 import { Elysia } from 'elysia';
-import { beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { createHmac } from 'node:crypto';
 import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
 import { getObject } from '../src/shared/object-storage';
+import { LineService } from '../src/modules/line/service';
 
 type CallOptions = { token?: string; body?: unknown; form?: FormData };
 
@@ -563,5 +565,181 @@ describe('student accounts', () => {
 		expect((await call('PATCH', `/students/${studentId}`, { token: homeroomToken, body: { number: 8 } })).status).toBe(200);
 		expect((await call('GET', '/auth/me', { token })).status).toBe(401);
 		expect((await call('POST', '/auth/student', { body: { code: 'S900', password: 'S9008' } })).status).toBe(200);
+	});
+});
+
+describe('LINE bot', () => {
+	const SECRET = 'line-test-secret';
+	const GROUP = 'C0123456789abcdef';
+	const DAY = '2026-12-02';
+	const sentToLine: { path: string; body: any }[] = [];
+	const realFetch = globalThis.fetch;
+
+	// LINE's servers are faked: every call is recorded, and the group summary answers with a name.
+	beforeAll(() => {
+		process.env.LINE_CHANNEL_SECRET = SECRET;
+		process.env.LINE_CHANNEL_ACCESS_TOKEN = 'line-test-token';
+		process.env.APP_URL = 'https://school.test/';
+		globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+			const url = String(input);
+			if (!url.startsWith('https://api.line.me/')) {
+				return realFetch(input, init);
+			}
+			const path = url.replace('https://api.line.me/v2/bot', '');
+			sentToLine.push({
+				path,
+				body: init?.body ? JSON.parse(String(init.body)) : null
+			});
+			if (path === '/info') {
+				return Response.json({ basicId: '@123abcd', displayName: 'บอทโรงเรียน' });
+			}
+			return Response.json(path.endsWith('/summary') ? { groupId: GROUP, groupName: 'ผู้ปกครอง ม.1/1' } : {});
+		}) as typeof fetch;
+	});
+	afterAll(() => {
+		globalThis.fetch = realFetch;
+		delete process.env.LINE_CHANNEL_SECRET;
+		delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
+		delete process.env.APP_URL;
+	});
+
+	const webhook = (events: unknown[], secret = SECRET) => {
+		const raw = JSON.stringify({ destination: 'U0', events });
+		const signature = createHmac('sha256', secret).update(raw).digest('base64');
+		return app.handle(
+			new Request('http://localhost/api/line/webhook', {
+				method: 'POST',
+				headers: {
+					'x-line-signature': signature,
+					'content-type': 'application/json'
+				},
+				body: raw
+			})
+		);
+	};
+	const groupEvent = (type: string, extra: object = {}) => ({
+		type,
+		replyToken: `reply-${type}`,
+		source: { type: 'group', groupId: GROUP },
+		...extra
+	});
+	const groupText = (text: string) => groupEvent('message', { message: { type: 'text', text } });
+	const lastReply = () => sentToLine.filter((call) => call.path === '/message/reply').at(-1)?.body;
+
+	test('a request not signed with the channel secret is refused; the empty Verify call from the LINE console is accepted', async () => {
+		expect((await webhook([], 'wrong-secret')).status).toBe(401);
+		expect((await webhook([])).status).toBe(200);
+	});
+
+	test('staff see that the bot is on and its LINE ID, for the add-friend link', async () => {
+		expect((await call('GET', '/line/status')).status).toBe(401);
+		expect((await call('GET', '/line/status', { token: otherTeacherToken })).data).toEqual({
+			enabled: true,
+			bot: { basicId: '@123abcd', displayName: 'บอทโรงเรียน' }
+		});
+	});
+
+	test('joining a group records it and explains how to bind it', async () => {
+		expect((await webhook([groupEvent('join')])).status).toBe(200);
+		expect(await prisma.lineGroup.findUnique({ where: { groupId: GROUP } })).toMatchObject({ classroomId: null });
+		expect(lastReply().messages[0].text).toContain('สร้างรหัส');
+		await webhook([groupText('สรุป')]);
+		expect(lastReply().messages[0].text).toContain('ยังไม่ได้ผูก');
+	});
+
+	test('only the homeroom teacher or an admin makes a bind code; typing it in the group binds and logs it', async () => {
+		expect(
+			(
+				await call('POST', '/line/bind-codes', {
+					token: otherTeacherToken,
+					body: { classroomId }
+				})
+			).status
+		).toBe(403);
+		const { code } = (
+			await call('POST', '/line/bind-codes', {
+				token: homeroomToken,
+				body: { classroomId }
+			})
+		).data;
+		expect(code).toMatch(/^[A-Z2-9]{6}$/);
+
+		await webhook([groupText(`  ${code.toLowerCase()} `)]);
+		expect(await prisma.lineGroup.findUnique({ where: { groupId: GROUP } })).toMatchObject({ classroomId, name: 'ผู้ปกครอง ม.1/1' });
+		expect(lastReply().messages[0].text).toContain('ผูกกลุ่มนี้กับห้อง ม.1/1 แล้ว');
+		expect((await logsOf('classroom.update')).at(-1)).toMatchObject({
+			actorName: 'ครูประจำชั้น',
+			summary: 'ผูกกลุ่ม LINE "ผู้ปกครอง ม.1/1" กับห้อง ม.1/1'
+		});
+
+		// one use only: typed again, it is just chat and gets no reply
+		const replies = sentToLine.length;
+		await webhook([groupText(code)]);
+		expect(sentToLine.length).toBe(replies);
+
+		const groups = await call('GET', `/line/groups?classroomId=${classroomId}`, { token: homeroomToken });
+		expect(groups.data).toEqual([{ groupId: GROUP, name: 'ผู้ปกครอง ม.1/1', boundAt: expect.any(String) }]);
+	});
+
+	test('a day goes as a line of counts plus the daily letter as pictures LINE can fetch (the counts card where no PDF can be made)', async () => {
+		// earlier tests removed and added students, so check whoever is in the room now
+		const roster = await prisma.student.findMany({ where: { classroomId }, orderBy: { number: 'asc' }, select: { id: true } });
+		const statuses = roster.map((_, index) => (['late', 'absent'] as const)[index] ?? 'present');
+		const records = Object.fromEntries(roster.map((student, index) => [student.id, statuses[index]]));
+		const body = { classroomId, date: DAY, period: 1, subjectCode: 'ค21101', records };
+		expect((await call('PUT', '/attendance', { token: homeroomToken, body })).status).toBe(200);
+
+		const messages = (await LineService.buildDayMessages(classroomId, DAY, { includeEmpty: false })) as any[];
+		const counts = `คาบ 1: มา ${roster.length - 2} · สาย 1 · ขาด 1 · ลา 0`;
+		if (messages[0].type === 'flex' && process.env.REQUIRE_PDF !== '1') {
+			// no WeasyPrint here (Windows without Docker): the counts card, with no names
+			expect(messages[0].altText).toBe(`สรุปการมาเรียน ม.1/1 2 ธ.ค. 2569 — ${counts}`);
+			expect(messages[0].contents.footer.contents[0].action.uri).toBe(`https://school.test/report/room/${classroomId}?date=${DAY}`);
+			expect(JSON.stringify(messages)).not.toContain('หนึ่ง');
+		} else {
+			expect(messages[0]).toEqual({ type: 'text', text: `สรุปการมาเรียน ม.1/1 2 ธ.ค. 2569\n${counts}` });
+			expect(messages.length).toBeGreaterThan(1);
+			for (const image of messages.slice(1)) {
+				expect(image.type).toBe('image');
+				expect(image.originalContentUrl).toStartWith(`https://school.test/api/public/classrooms/${classroomId}/report-image?date=${DAY}&v=`);
+				// LINE fetches both itself: each a real PNG, the preview under LINE's 1 MB limit
+				for (const [url, maxBytes] of [
+					[image.originalContentUrl, 10_000_000],
+					[image.previewImageUrl, 1_000_000]
+				] as const) {
+					const response = await app.handle(new Request(url.replace('https://school.test', 'http://localhost')));
+					expect(response.headers.get('content-type')).toBe('image/png');
+					const bytes = new Uint8Array(await response.arrayBuffer());
+					expect(new TextDecoder().decode(bytes.slice(1, 4))).toBe('PNG');
+					expect(bytes.length).toBeLessThan(maxBytes);
+				}
+			}
+		}
+		expect(await LineService.buildDayMessages(classroomId, '2026-12-03', { includeEmpty: false })).toBeNull();
+	});
+
+	test('the daily push goes only to bound groups whose room was checked that day', async () => {
+		expect(await LineService.pushDailySummaries(DAY)).toEqual({ sent: 1 });
+		expect(sentToLine.at(-1)).toMatchObject({
+			path: '/message/push',
+			body: { to: GROUP }
+		});
+		expect(await LineService.pushDailySummaries('2026-12-03')).toEqual({
+			sent: 0
+		});
+	});
+
+	test('unbinding needs the homeroom teacher; leaving the group forgets it', async () => {
+		expect(
+			(
+				await call('DELETE', `/line/groups/${GROUP}`, {
+					token: otherTeacherToken
+				})
+			).status
+		).toBe(403);
+		expect((await call('DELETE', `/line/groups/${GROUP}`, { token: adminToken })).status).toBe(200);
+		expect(await prisma.lineGroup.findUnique({ where: { groupId: GROUP } })).toMatchObject({ classroomId: null, boundAt: null });
+		await webhook([groupEvent('leave')]);
+		expect(await prisma.lineGroup.findUnique({ where: { groupId: GROUP } })).toBeNull();
 	});
 });

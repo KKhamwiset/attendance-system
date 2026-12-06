@@ -1,7 +1,8 @@
 import { Prisma } from '../../generated/prisma/client';
 import { prisma, toDateKey, toDbDate, toDbDateRange } from '../../shared/db';
 import { sessionSelect, studentSelect, toApiStatus, toSessionDto, toStudentDto } from '../../shared/mappers';
-import { renderPdf, toPdfResponse } from '../../shared/pdf';
+import { pdfToPngs, renderPdf, toPdfResponse } from '../../shared/pdf';
+import { HttpError } from '../../shared/errors';
 import { SchoolService } from '../school/service';
 
 /** Name + logo as a data: URI (render.py only loads data: URIs). */
@@ -22,6 +23,31 @@ async function getSubjectNames(grade: number) {
 
 /** "ม.1/1" can't go in a file name as is. */
 const toFileSafe = (classroomName: string) => classroomName.replaceAll('/', '-');
+
+/** The daily letter or the paper survey of a room for a day; the survey also prints the homeroom teachers. */
+async function renderClassroomPdf(classroomId: string, dateKey: string, template: 'room-daily-letter' | 'room-teaching-survey') {
+	const [report, school, homeroom] = await Promise.all([
+		ReportService.getClassroomReport(classroomId, dateKey),
+		getSchoolForPdf(),
+		prisma.classroom.findUnique({
+			where: { id: classroomId },
+			select: { homeroomTeachers: { select: { name: true }, orderBy: { name: 'asc' } } }
+		})
+	]);
+	const subjects = await getSubjectNames(report.classroom.grade);
+	const homeroomTeachers = homeroom?.homeroomTeachers.map((teacher) => teacher.name) ?? [];
+	const pdf = await renderPdf(template, { school, subjects, date: dateKey, ...report, classroom: { ...report.classroom, homeroomTeachers } });
+	return { pdf, classroomName: report.classroom.name };
+}
+
+// A4 at 150 DPI is 1240 × 1754 px, sharp enough to read names when zoomed; the preview stays far below LINE's 1 MB.
+const REPORT_IMAGE_DPI = 150;
+const REPORT_PREVIEW_DPI = 60;
+// LINE fetches each picture (and its preview) itself, maybe more than once, so the pages of a send are kept a while.
+// shortcut: in memory, so a restart renders them again on LINE's next fetch; move to object storage on several instances.
+const REPORT_IMAGE_CACHE_MS = 60 * 60_000;
+const REPORT_IMAGE_CACHE_SIZE = 60;
+const reportImageCache = new Map<string, { expiresAt: number; pages: Promise<{ full: Buffer; preview: Buffer }[]> }>();
 
 export abstract class ReportService {
 	static async search(rawQuery: string) {
@@ -149,21 +175,46 @@ export abstract class ReportService {
 		return toPdfResponse(pdf, `รายงาน-${report.student.firstName}-${report.student.lastName}-${fromDate}-${toDate}.pdf`);
 	}
 
-	/** The daily letter and the paper survey take the same data; the survey also prints the homeroom teachers. */
 	static async getClassroomReportPdf(classroomId: string, dateKey: string, template: 'room-daily-letter' | 'room-teaching-survey') {
-		const [report, school, homeroom] = await Promise.all([
-			ReportService.getClassroomReport(classroomId, dateKey),
-			getSchoolForPdf(),
-			prisma.classroom.findUnique({
-				where: { id: classroomId },
-				select: { homeroomTeachers: { select: { name: true }, orderBy: { name: 'asc' } } }
-			})
-		]);
-		const subjects = await getSubjectNames(report.classroom.grade);
-		const homeroomTeachers = homeroom?.homeroomTeachers.map((teacher) => teacher.name) ?? [];
-		const pdf = await renderPdf(template, { school, subjects, date: dateKey, ...report, classroom: { ...report.classroom, homeroomTeachers } });
+		const { pdf, classroomName } = await renderClassroomPdf(classroomId, dateKey, template);
 		const title = template === 'room-teaching-survey' ? 'แบบสำรวจ' : 'รายงาน';
-		return toPdfResponse(pdf, `${title}-${toFileSafe(report.classroom.name)}-${dateKey}.pdf`);
+		return toPdfResponse(pdf, `${title}-${toFileSafe(classroomName)}-${dateKey}.pdf`);
+	}
+
+	/**
+	 * The room's daily letter as PNG pages, for LINE image messages (LINE takes images by URL, not files).
+	 * `version` comes from the bot: a new one per send, so LINE never shows an older picture of the same day.
+	 */
+	static getClassroomReportImages(classroomId: string, dateKey: string, version: string) {
+		const key = `${classroomId}:${dateKey}:${version}`;
+		const now = Date.now();
+		for (const [cachedKey, entry] of reportImageCache) {
+			if (entry.expiresAt <= now) {
+				reportImageCache.delete(cachedKey);
+			}
+		}
+		const cached = reportImageCache.get(key);
+		if (cached) {
+			return cached.pages;
+		}
+		const pages = renderClassroomPdf(classroomId, dateKey, 'room-daily-letter').then(({ pdf }) =>
+			pdfToPngs(pdf, REPORT_IMAGE_DPI, REPORT_PREVIEW_DPI)
+		);
+		pages.catch(() => reportImageCache.delete(key)); // a failed render is not kept
+		reportImageCache.set(key, { expiresAt: now + REPORT_IMAGE_CACHE_MS, pages });
+		if (reportImageCache.size > REPORT_IMAGE_CACHE_SIZE) {
+			reportImageCache.delete(reportImageCache.keys().next().value!);
+		}
+		return pages;
+	}
+
+	static async getClassroomReportImage(classroomId: string, dateKey: string, version: string, page: number, preview: boolean) {
+		const pages = await ReportService.getClassroomReportImages(classroomId, dateKey, version);
+		const image = pages[page - 1];
+		if (!image) {
+			throw new HttpError(404, 'ไม่พบหน้านี้ของรายงาน');
+		}
+		return new Response(preview ? image.preview : image.full, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
 	}
 
 	/** Status counts per student over a range, counted by Postgres: one row per (student, status), not one per period. */

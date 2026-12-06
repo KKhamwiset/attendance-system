@@ -43,6 +43,13 @@ export async function splitTimetablePdf(pdf: Blob): Promise<{ room: string; png:
 	return pages.map((page) => ({ room: page.room, png: Buffer.from(page.png, 'base64') }));
 }
 
+/** Every page of a PDF as PNG: `full` to read, `preview` small (LINE caps previews at 1 MB). */
+export async function pdfToPngs(pdf: ArrayBuffer, fullDpi: number, previewDpi: number): Promise<{ full: Buffer; preview: Buffer }[]> {
+	const output = await runPdfScript('pdf_to_png.py', [String(fullDpi), String(previewDpi)], new Blob([pdf]), 'สร้างรูปรายงานไม่สำเร็จ');
+	const pages = JSON.parse(new TextDecoder().decode(output)) as { full: string; preview: string }[];
+	return pages.map((page) => ({ full: Buffer.from(page.full, 'base64'), preview: Buffer.from(page.preview, 'base64') }));
+}
+
 /** A PDF the browser opens in its viewer; the Thai file name is kept when it is saved. */
 export function toPdfResponse(pdf: ArrayBuffer, fileName: string) {
 	return new Response(pdf, {
