@@ -174,9 +174,9 @@
 			<li class="px-4 py-3.5">
 				<div class="flex items-start justify-between gap-3">
 					<div class="min-w-0">
-						<p class="text-lead font-semibold text-ink">
+						<a href="/admin/rooms/{classroom.id}" class="text-lead font-semibold text-ink hover:text-brand-700 hover:underline">
 							{classroom.name}
-						</p>
+						</a>
 						<p class="mt-0.5 text-small text-ink-soft">
 							{classroom.room}
 						</p>
@@ -269,7 +269,7 @@
 				{#each filteredClassrooms as classroom (classroom.id)}
 					<Table.Row class="hover:bg-page/70">
 						<Table.Cell class="whitespace-nowrap font-medium text-ink">
-							{classroom.name}
+							<a href="/admin/rooms/{classroom.id}" class="inline-flex min-h-10 items-center hover:text-brand-700 hover:underline">{classroom.name}</a>
 						</Table.Cell>
 						<Table.Cell class="whitespace-nowrap text-ink-soft">
 							{classroom.room}

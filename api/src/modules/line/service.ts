@@ -79,8 +79,11 @@ function isSignatureValid(rawBody: string, signature: string | null) {
 const BIND_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L to misread
 const BIND_CODE_LENGTH = 6;
 const BIND_CODE_LIFETIME_MS = 10 * 60_000;
+// an expired code is still recognised for a day, so the bot can say it expired instead of staying quiet
+const EXPIRED_CODE_MEMORY_MS = 24 * 60 * 60_000;
 const bindCodes = new Map<string, { classroomId: string; actor: AuditActor; expiresAt: number }>();
 
+/** A group message that is a bind code: the binding it carries, or 'expired'. null = not a code (or one already used). */
 function takeBindCode(message: string) {
 	const code = message.trim().toUpperCase();
 	const entry = bindCodes.get(code);
@@ -88,7 +91,7 @@ function takeBindCode(message: string) {
 		return null;
 	}
 	bindCodes.delete(code);
-	return entry.expiresAt > Date.now() ? entry : null;
+	return entry.expiresAt > Date.now() ? entry : 'expired';
 }
 
 // ---------- the day summary card ----------
@@ -216,6 +219,10 @@ const DIRECT_CHAT_TEXT = 'บอทนี้ใช้ในกลุ่ม LINE 
 async function handleGroupText(groupId: string, replyToken: string, message: string) {
 	const command = message.trim().toLowerCase();
 	const bindEntry = takeBindCode(message);
+	if (bindEntry === 'expired') {
+		await reply(replyToken, [text('รหัสนี้หมดอายุแล้ว (ใช้ได้ 10 นาที) — สร้างรหัสใหม่จากหน้าเว็บ แล้วพิมพ์ในกลุ่มนี้อีกครั้ง')]);
+		return;
+	}
 	if (bindEntry) {
 		const [classroom, name] = await Promise.all([
 			prisma.classroom.findUnique({ where: { id: bindEntry.classroomId }, select: { name: true } }),
@@ -319,7 +326,7 @@ export abstract class LineService {
 		await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId }, select: { id: true } });
 		const now = Date.now();
 		for (const [code, entry] of bindCodes) {
-			if (entry.expiresAt <= now) {
+			if (entry.expiresAt + EXPIRED_CODE_MEMORY_MS <= now) {
 				bindCodes.delete(code);
 			}
 		}

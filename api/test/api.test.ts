@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
 import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
@@ -679,6 +679,19 @@ describe('LINE bot', () => {
 
 		const groups = await call('GET', `/line/groups?classroomId=${classroomId}`, { token: homeroomToken });
 		expect(groups.data).toEqual([{ groupId: GROUP, name: 'ผู้ปกครอง ม.1/1', boundAt: expect.any(String) }]);
+	});
+
+	test('a code typed after its 10 minutes gets a reply saying so, and binds nothing', async () => {
+		const { code } = (await call('POST', '/line/bind-codes', { token: homeroomToken, body: { classroomId } })).data;
+		const boundAt = (await prisma.lineGroup.findUniqueOrThrow({ where: { groupId: GROUP } })).boundAt;
+		setSystemTime(new Date(Date.now() + 11 * 60_000));
+		try {
+			await webhook([groupText(code)]);
+		} finally {
+			setSystemTime();
+		}
+		expect(lastReply().messages[0].text).toContain('รหัสนี้หมดอายุแล้ว');
+		expect((await prisma.lineGroup.findUniqueOrThrow({ where: { groupId: GROUP } })).boundAt).toEqual(boundAt);
 	});
 
 	test('a day goes as a line of counts plus the daily letter as pictures LINE can fetch (the counts card where no PDF can be made)', async () => {
