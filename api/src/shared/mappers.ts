@@ -9,6 +9,7 @@ export const sessionSelect = {
 	date: true,
 	period: true,
 	subjectCode: true,
+	note: true,
 	updatedAt: true,
 	photoKey: true,
 	recordedBy: { select: { name: true } },
@@ -111,12 +112,13 @@ export const toSessionDto = (
 		date: Date;
 		period: number;
 		subjectCode: string;
+		note?: string | null;
 		updatedAt: Date;
 		photoKey?: string | null;
 		recordedBy: { name: string } | null;
 		records: { studentId: string; status: AttendanceStatus }[];
 	},
-	includePhotoFlag = true
+	includeStaffFields = true
 ) => ({
 	id: session.id,
 	classroomId: session.classroomId,
@@ -125,6 +127,6 @@ export const toSessionDto = (
 	subjectCode: session.subjectCode,
 	recordedBy: session.recordedBy?.name ?? null,
 	updatedAt: session.updatedAt.toISOString(),
-	...(includePhotoFlag ? { hasPhoto: Boolean(session.photoKey) } : {}),
+	...(includeStaffFields ? { hasPhoto: Boolean(session.photoKey), note: session.note ?? null } : {}),
 	records: Object.fromEntries(session.records.map((record) => [record.studentId, toApiStatus(record.status)])) as Record<string, Status>
 });

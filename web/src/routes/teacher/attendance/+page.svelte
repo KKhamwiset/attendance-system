@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -8,7 +9,7 @@
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import type { Status } from '#lib/types.js';
+	import type { AttendanceSession, Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -22,11 +23,12 @@
 		getFullName,
 		isHomeroomPeriod
 	} from '#lib/utils/attendance.js';
-	import { TODAY, formatThaiDate } from '#lib/utils/date.js';
+	import { TODAY, TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
+	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBar from '#lib/components/ui/StatusBar.svelte';
 	import PhotoAttachField from './PhotoAttachField.svelte';
-	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2 } from '@lucide/svelte';
+	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -36,11 +38,76 @@
 		leave: 'bg-leave-100 text-leave-ink ring-2 ring-leave ring-inset font-semibold'
 	};
 	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-absent-50/70', late: 'bg-late-50/70', leave: 'bg-leave-50/70' };
+	const MAX_BACKDATE_DAYS = 14;
+	const earliestBackdateKey = addDaysToDateKey(TODAY_KEY, -MAX_BACKDATE_DAYS);
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
 
 	const classroomId = $derived(page.url.searchParams.get('room') ?? '');
 	const classroom = $derived(classroomStore.getById(classroomId));
 	const roster = $derived(classroom ? studentStore.getByClassroom(classroom.id) : []);
+
+	let selectedDate = $state(TODAY_KEY);
+	let backdateSessions = $state<AttendanceSession[]>([]);
+	let isLoadingDateSessions = $state(false);
+
+	const isBackdate = $derived(selectedDate !== TODAY_KEY);
+	const selectedDateObj = $derived(fromDateKey(selectedDate));
+	const isWeekendDate = $derived([0, 6].includes(selectedDateObj.getDay()));
+	const selectedHoliday = $derived(academicStore.getHoliday(selectedDate));
+	const nonSchoolDayReason = $derived(
+		isWeekendDate
+			? 'วันที่เลือกเป็นวันเสาร์–อาทิตย์ ไม่ใช่วันเรียน'
+			: selectedHoliday
+				? `วันที่เลือกเป็นวันหยุดโรงเรียน (${selectedHoliday.name})`
+				: ''
+	);
+
+	// Load sessions for a backdated day whenever room or selectedDate changes.
+	$effect(() => {
+		const targetRoomId = classroom?.id;
+		const date = selectedDate;
+		if (!targetRoomId || date === TODAY_KEY) {
+			backdateSessions = [];
+			isLoadingDateSessions = false;
+			return;
+		}
+		let isCurrent = true;
+		isLoadingDateSessions = true;
+		attendanceStore
+			.listForClassroomDate(targetRoomId, date)
+			.then((sessions) => {
+				if (isCurrent) {
+					backdateSessions = sessions;
+				}
+			})
+			.catch((error: Error) => {
+				if (isCurrent) {
+					toastStore.show(error.message, 'error');
+					backdateSessions = [];
+				}
+			})
+			.finally(() => {
+				if (isCurrent) {
+					isLoadingDateSessions = false;
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	});
+
+	function getSessionForDate(roomId: string, periodNumber: number) {
+		if (selectedDate === TODAY_KEY) {
+			return attendanceStore.getSession(roomId, periodNumber);
+		}
+		return backdateSessions.find((session) => session.classroomId === roomId && session.period === periodNumber);
+	}
+
+	function upsertBackdateSession(saved: AttendanceSession) {
+		if (selectedDate !== TODAY_KEY) {
+			backdateSessions = [...backdateSessions.filter((session) => session.id !== saved.id), saved];
+		}
+	}
 
 	// Default period (no ?period): the one running now, else the first not yet checked. Picked once so saving doesn't jump.
 	const defaultPeriodNumber = (() => {
@@ -67,19 +134,22 @@
 	const selectedPeriodIndex = $derived(sortedPeriods.findIndex((period) => period.number === selectedPeriodNumber));
 	const selectedPeriod = $derived(selectedPeriodIndex >= 0 ? sortedPeriods[selectedPeriodIndex] : academicStore.getPeriod(selectedPeriodNumber));
 	const nextPeriod = $derived(!isHomeroom && selectedPeriodIndex >= 0 ? sortedPeriods[selectedPeriodIndex + 1] : undefined);
-	const savedSession = $derived(classroom ? attendanceStore.getSession(classroom.id, selectedPeriodNumber) : undefined);
-	const nextSavedSession = $derived(classroom && nextPeriod ? attendanceStore.getSession(classroom.id, nextPeriod.number) : undefined);
+	const savedSession = $derived(classroom ? getSessionForDate(classroom.id, selectedPeriodNumber) : undefined);
+	const nextSavedSession = $derived(classroom && nextPeriod ? getSessionForDate(classroom.id, nextPeriod.number) : undefined);
 
 	let statusByStudentId = $state<Record<string, Status>>({});
 	let subjectCode = $state('');
+	let sessionNote = $state('');
 	let hasUnsavedChanges = $state(false);
 	let isDoublePeriod = $state(false);
 	let photoFile = $state<File | null>(null);
 	let removeSavedPhoto = $state(false);
 	let isSaving = $state(false);
 
-	// Load the saved session (or default everyone to present) whenever room/period changes.
+	// Load the saved session (or default everyone to present) whenever room/date/period changes.
 	$effect(() => {
+		const _date = selectedDate;
+		void _date;
 		const savedStatuses = savedSession?.records ?? {};
 		const nextStatuses: Record<string, Status> = {};
 		for (const student of roster) {
@@ -87,6 +157,7 @@
 		}
 		statusByStudentId = nextStatuses;
 		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
+		sessionNote = savedSession?.note ?? '';
 		hasUnsavedChanges = false;
 		isDoublePeriod = false;
 		// Saving updates the session before the photo goes up; keep the photo until saveAttendance is done with it.
@@ -137,14 +208,19 @@
 		if (!classroom) {
 			return;
 		}
+		if (nonSchoolDayReason) {
+			return toastStore.show(nonSchoolDayReason, 'error');
+		}
 		const effectiveSubjectCode = isHomeroom ? HOMEROOM_SUBJECT_CODE : subjectCode.trim();
 		if (!effectiveSubjectCode) {
 			return toastStore.show('กรุณากรอกรหัสวิชา', 'error');
 		}
 		const classroomToSave = classroom;
+		const targetDate = selectedDate;
 		const periodNumber = selectedPeriodNumber;
 		const pairedNextPeriod = isDoublePeriod && !isHomeroom ? nextPeriod : undefined;
 		const snapshotRecords = $state.snapshot(statusByStudentId);
+		const noteToSave = sessionNote.trim() || null;
 		const fileToUpload = photoFile;
 		const shouldRemovePhoto = removeSavedPhoto && !fileToUpload;
 		const periodLabel = pairedNextPeriod ? `คาบ ${periodNumber}–${pairedNextPeriod.number}` : formatPeriodLabel(periodNumber);
@@ -152,20 +228,34 @@
 		isSaving = true;
 		const isSaved = await toastStore.runAction(
 			async () => {
-				const primarySession = await attendanceStore.saveSession(classroomToSave.id, periodNumber, effectiveSubjectCode, snapshotRecords);
-				const nextSession = pairedNextPeriod
-					? await attendanceStore.saveSession(classroomToSave.id, pairedNextPeriod.number, effectiveSubjectCode, snapshotRecords)
+				let primarySession = await attendanceStore.saveSession(classroomToSave.id, periodNumber, effectiveSubjectCode, snapshotRecords, {
+					date: targetDate,
+					note: noteToSave
+				});
+				upsertBackdateSession(primarySession);
+				let nextSession = pairedNextPeriod
+					? await attendanceStore.saveSession(classroomToSave.id, pairedNextPeriod.number, effectiveSubjectCode, snapshotRecords, {
+							date: targetDate,
+							note: noteToSave
+						})
 					: null;
+				if (nextSession) {
+					upsertBackdateSession(nextSession);
+				}
 
 				if (fileToUpload) {
-					await attendanceStore.uploadPhoto(primarySession.id, fileToUpload);
+					primarySession = await attendanceStore.uploadPhoto(primarySession.id, fileToUpload);
+					upsertBackdateSession(primarySession);
 					if (nextSession) {
-						await attendanceStore.uploadPhoto(nextSession.id, fileToUpload);
+						nextSession = await attendanceStore.uploadPhoto(nextSession.id, fileToUpload);
+						upsertBackdateSession(nextSession);
 					}
 				} else if (shouldRemovePhoto) {
-					await attendanceStore.deletePhoto(primarySession.id);
+					primarySession = await attendanceStore.deletePhoto(primarySession.id);
+					upsertBackdateSession(primarySession);
 					if (nextSession) {
-						await attendanceStore.deletePhoto(nextSession.id);
+						nextSession = await attendanceStore.deletePhoto(nextSession.id);
+						upsertBackdateSession(nextSession);
 					}
 				}
 			},
@@ -199,20 +289,37 @@
 				<div class="min-w-0">
 					<h1 class="text-display leading-tight font-semibold">ห้อง {classroom.name}</h1>
 					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-faint">
-						<span>{formatThaiDate(TODAY)}</span>
+						<span>{formatThaiDate(selectedDateObj)}</span>
 						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
 						<span class="flex items-center gap-1"><Users size={13} />{roster.length} คน</span>
+						{#if isLoadingDateSessions}
+							<LoaderCircle size={13} class="animate-spin text-ink-faint" />
+						{/if}
 					</p>
 				</div>
-				{#if savedSession && !hasUnsavedChanges}
-					<Badge class="text-ink-soft"
-						><CircleCheck size={13} class="shrink-0 text-present" />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</Badge>
-				{:else if hasUnsavedChanges}
-					<Badge><CircleAlert size={13} class="shrink-0 text-late" />มีการแก้ไขที่ยังไม่บันทึก</Badge>
-				{:else}
-					<Badge class="text-ink-faint"><Clock size={13} class="shrink-0 text-ink-faint" />ยังไม่เช็คคาบนี้</Badge>
-				{/if}
+				<div class="flex flex-wrap items-center gap-2">
+					<DatePicker bind:value={selectedDate} min={earliestBackdateKey} max={TODAY_KEY} label="วันที่เช็คชื่อ" />
+					{#if isBackdate}
+						<Button variant="outline" onclick={() => (selectedDate = TODAY_KEY)}>กลับวันนี้</Button>
+					{/if}
+					{#if savedSession && !hasUnsavedChanges}
+						<Badge class="text-ink-soft"
+							><CircleCheck size={13} class="shrink-0 text-present" />บันทึกแล้ว · โดย {savedSession.recordedBy ?? '—'}</Badge>
+					{:else if hasUnsavedChanges}
+						<Badge><CircleAlert size={13} class="shrink-0 text-late" />มีการแก้ไขที่ยังไม่บันทึก</Badge>
+					{:else}
+						<Badge class="text-ink-faint"><Clock size={13} class="shrink-0 text-ink-faint" />ยังไม่เช็คคาบนี้</Badge>
+					{/if}
+				</div>
 			</div>
+
+			{#if nonSchoolDayReason}
+				<Alert class="mt-4">{nonSchoolDayReason} — ไม่ต้องเช็คชื่อในวันนี้</Alert>
+			{:else if isBackdate}
+				<div class="mt-3 rounded-lg border border-mark-300 bg-mark-50 px-3.5 py-2 text-small text-ink">
+					กำลังเช็คชื่อ/แก้ไขย้อนหลังสำหรับ <b>{formatThaiDate(selectedDateObj)}</b> (ย้อนหลังได้ไม่เกิน {MAX_BACKDATE_DAYS} วัน · ระบบบันทึกประวัติการแก้ไขไว้ทั้งหมด)
+				</div>
+			{/if}
 
 			<div class="mt-4 grid gap-4">
 				<div>
@@ -225,7 +332,7 @@
 						aria-label="เลือกคาบ"
 					>
 						{#each sortedPeriods as period, index}
-							{@const isChecked = !!attendanceStore.getSession(classroom.id, period.number)}
+							{@const isChecked = !!getSessionForDate(classroom.id, period.number)}
 							{@const isSelected = period.number === selectedPeriodNumber}
 							{@const isPairedNext = isDoublePeriod && nextPeriod?.number === period.number}
 							{@const isHighlighted = isSelected || isPairedNext}
@@ -246,7 +353,7 @@
 										class="absolute top-1 right-1 size-1.5 rounded-full {isHighlighted ? 'bg-white' : 'bg-present'}"
 										aria-hidden="true"
 									></span><span class="sr-only">เช็คแล้ว</span>{/if}
-								{#if period.number === currentPeriodNumber}<span
+								{#if !isBackdate && period.number === currentPeriodNumber}<span
 										class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-mark-400"
 										aria-hidden="true"
 									></span><span class="sr-only">คาบปัจจุบัน</span>{/if}
@@ -309,13 +416,28 @@
 					</div>
 				{/if}
 
+				<div>
+					<Label for="session-note">{isHomeroom ? 'บันทึกโฮมรูมประจำวัน' : 'หมายเหตุคาบเรียน'} <span class="font-normal text-ink-faint">(ไม่บังคับ · เห็นเฉพาะครูและผู้ดูแล)</span></Label>
+					<textarea
+						id="session-note"
+						rows="2"
+						maxlength="500"
+						placeholder={isHomeroom
+							? 'เช่น แจ้งกิจกรรมหน้าเสาธง นักเรียนขอลาล่วงหน้า หรือเรื่องที่ต้องติดตาม'
+							: 'เช่น งานที่มอบหมาย เหตุการณ์ในห้องเรียน หรือหมายเหตุเพิ่มเติม'}
+						class="input min-h-[72px] w-full resize-y py-2"
+						bind:value={sessionNote}
+						oninput={() => (hasUnsavedChanges = true)}
+					></textarea>
+				</div>
+
 				<PhotoAttachField
 					session={savedSession}
 					bind:file={photoFile}
 					bind:removeSaved={removeSavedPhoto}
 					onchange={() => (hasUnsavedChanges = true)}
 					modalTitle="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
-					modalSubtitle={formatThaiDate(TODAY)}
+					modalSubtitle={formatThaiDate(selectedDateObj)}
 				/>
 			</div>
 
@@ -422,7 +544,7 @@
 			<Button
 				class="w-full sm:w-auto"
 				onclick={saveAttendance}
-				disabled={isSaving || !roster.length || (!!savedSession && !hasUnsavedChanges && !isDoublePeriod)}
+				disabled={isSaving || isLoadingDateSessions || Boolean(nonSchoolDayReason) || !roster.length || (!!savedSession && !hasUnsavedChanges && !isDoublePeriod)}
 			>
 				<Save size={15} />{isDoublePeriod && nextPeriod ? `บันทึกการเช็คชื่อ (คาบ ${selectedPeriodNumber}–${nextPeriod.number})` : 'บันทึกการเช็คชื่อ'}
 			</Button>

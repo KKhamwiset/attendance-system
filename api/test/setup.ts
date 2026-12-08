@@ -14,6 +14,8 @@ const testUrl = process.env.TEST_DATABASE_URL ?? (() => {
 })();
 process.env.DATABASE_URL = testUrl;
 process.env.JWT_SECRET ??= 'test-secret-test-secret-test-secret';
+// Historical fixture dates (e.g. 2026-11-30) stay valid regardless of when tests run; backdate tests set this explicitly.
+process.env.MAX_BACKDATE_DAYS = '0';
 // Keep automated tests off the real Cloudflare R2 bucket (use the local fallback instead).
 delete process.env.R2_ACCOUNT_ID;
 delete process.env.R2_ENDPOINT;

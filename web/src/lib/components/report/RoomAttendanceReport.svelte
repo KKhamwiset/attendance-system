@@ -13,7 +13,7 @@
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import SessionPhotoModal from '#lib/components/report/SessionPhotoModal.svelte';
 	import * as Popover from '#lib/components/ui/popover/index.js';
-	import { Camera, ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, Users } from '@lucide/svelte';
+	import { Camera, ChevronLeft, ChevronRight, FileDown, LoaderCircle, MapPin, Maximize2, StickyNote, Users } from '@lucide/svelte';
 
 	let {
 		classroomId,
@@ -34,7 +34,9 @@
 
 	let selectedDate = $state(resolveInitialDate());
 	let report = $state<ClassroomReport | null>(null);
-	let staffPhotoSessions = $state<AttendanceSession[]>([]);
+	let staffSessions = $state<AttendanceSession[]>([]);
+	const staffPhotoSessions = $derived(staffSessions.filter((session) => session.hasPhoto));
+	const staffNoteSessions = $derived(staffSessions.filter((session) => Boolean(session.note?.trim())));
 	let viewingPhoto = $state<{ sessionId: string; title: string; subtitle: string } | null>(null);
 	let isPhotoModalOpen = $state(false);
 	let isLoading = $state(true);
@@ -43,7 +45,7 @@
 	$effect(() => {
 		const targetClassroomId = classroomId;
 		const date = selectedDate;
-		const isStaff = Boolean(authStore.user);
+		const isStaff = authStore.role === 'admin' || authStore.role === 'teacher';
 		let isCurrent = true;
 		isLoading = true;
 		errorMessage = '';
@@ -69,16 +71,16 @@
 				.listForClassroomDate(targetClassroomId, date)
 				.then((sessions) => {
 					if (isCurrent) {
-						staffPhotoSessions = sessions.filter((session) => session.hasPhoto);
+						staffSessions = sessions;
 					}
 				})
 				.catch(() => {
 					if (isCurrent) {
-						staffPhotoSessions = [];
+						staffSessions = [];
 					}
 				});
 		} else {
-			staffPhotoSessions = [];
+			staffSessions = [];
 		}
 		return () => {
 			isCurrent = false;
@@ -266,7 +268,7 @@
 				ผู้เช็คชื่อ: {report.sessions.map((session) => `${formatPeriodLabel(session.period)} ${session.recordedBy ?? '—'}`).join(' · ')}
 			</p>
 		{/if}
-		{#if authStore.user && staffPhotoSessions.length}
+		{#if (authStore.role === 'admin' || authStore.role === 'teacher') && staffPhotoSessions.length}
 			<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page/50 px-4 py-3">
 				<span class="flex items-center gap-1.5 text-small font-medium text-ink-soft">
 					<Camera size={15} class="text-brand-700" />รูปประกอบการเช็คชื่อ:
@@ -280,6 +282,24 @@
 						{formatPeriodLabel(session.period)}{#if !isHomeroomPeriod(session.period)} ({session.subjectCode}){/if}
 					</Button>
 				{/each}
+			</div>
+		{/if}
+		{#if (authStore.role === 'admin' || authStore.role === 'teacher') && staffNoteSessions.length}
+			<div class="mt-3 rounded-xl border border-line bg-page/50 px-4 py-3">
+				<p class="mb-2 flex items-center gap-1.5 text-small font-medium text-ink-soft">
+					<StickyNote size={15} class="text-brand-700" />บันทึกโฮมรูมและหมายเหตุคาบเรียน (เฉพาะครูและผู้ดูแล)
+				</p>
+				<ul class="space-y-1.5 text-small text-ink-soft">
+					{#each staffNoteSessions as session (session.id)}
+						<li>
+							<span class="font-medium text-ink">
+								{formatPeriodLabel(session.period)}{#if !isHomeroomPeriod(session.period)} ({session.subjectCode}){/if}:
+							</span>
+							{session.note}
+							{#if session.recordedBy}<span class="text-ink-faint"> — ครู{session.recordedBy}</span>{/if}
+						</li>
+					{/each}
+				</ul>
 			</div>
 		{/if}
 		{#if classroom.timetableUpdatedAt}

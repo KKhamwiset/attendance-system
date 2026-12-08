@@ -11,6 +11,7 @@ export const AttendanceModel = {
 		date: DateSchema,
 		period: t.Integer({ minimum: 0, maximum: 20 }),
 		subjectCode: t.String({ maxLength: 20 }),
+		note: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
 		records: t.Record(t.String(), StatusSchema)
 	}),
 	photoBody: t.Object({

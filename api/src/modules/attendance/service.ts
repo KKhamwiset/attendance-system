@@ -16,6 +16,29 @@ const PHOTO_EXT_BY_MIME: Record<'image/webp' | 'image/jpeg' | 'image/png', strin
 };
 
 const STATUS_WORDS: Record<AttendanceStatus, string> = { PRESENT: 'มา', LATE: 'สาย', ABSENT: 'ขาด', LEAVE: 'ลา' };
+const DEFAULT_MAX_BACKDATE_DAYS = 14;
+const ONE_DAY_MS = 24 * 60 * 60_000;
+
+function getBangkokTodayUtcDate() {
+	const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+	return toDbDate(key);
+}
+
+function assertAllowedAttendanceDate(date: Date) {
+	const rawLimit = process.env.MAX_BACKDATE_DAYS;
+	const maxBackdateDays = rawLimit !== undefined ? Number(rawLimit) : DEFAULT_MAX_BACKDATE_DAYS;
+	if (!Number.isFinite(maxBackdateDays) || maxBackdateDays <= 0) {
+		return;
+	}
+	const todayUtc = getBangkokTodayUtcDate();
+	if (date.getTime() > todayUtc.getTime()) {
+		throw new HttpError(400, 'ไม่สามารถเช็คชื่อล่วงหน้าได้');
+	}
+	const diffDays = Math.floor((todayUtc.getTime() - date.getTime()) / ONE_DAY_MS);
+	if (diffDays > maxBackdateDays) {
+		throw new HttpError(400, `ครูเช็คชื่อย้อนหลังได้ไม่เกิน ${maxBackdateDays} วัน`);
+	}
+}
 
 type RoomStudent = { id: string; number: number; prefix: string; firstName: string; lastName: string };
 
@@ -106,6 +129,8 @@ export abstract class AttendanceService {
 		if (holiday) {
 			throw new HttpError(400, `วันที่เลือกเป็นวันหยุดโรงเรียน (${holiday.name})`);
 		}
+		assertAllowedAttendanceDate(date);
+		const note = body.note?.trim() || null;
 		const isHomeroom = body.period === HOMEROOM_PERIOD;
 		const normalizedSubjectCode = normalizeSubjectCode(body.subjectCode);
 		const subjectCode = isHomeroom ? normalizedSubjectCode || HOMEROOM_SUBJECT_CODE : normalizedSubjectCode;
@@ -130,7 +155,7 @@ export abstract class AttendanceService {
 			throw new HttpError(400, 'มีนักเรียนที่ไม่อยู่ในห้องนี้ — ลองรีเฟรชหน้า');
 		}
 
-		const save = () => AttendanceService.writeSession(teacher, classroom, students, body, date, subjectCode);
+		const save = () => AttendanceService.writeSession(teacher, classroom, students, body, date, subjectCode, note);
 		try {
 			return await save();
 		} catch (error) {
@@ -149,30 +174,37 @@ export abstract class AttendanceService {
 		students: RoomStudent[],
 		body: SaveAttendanceInput,
 		date: Date,
-		subjectCode: string
+		subjectCode: string,
+		note: string | null
 	) {
 		const newStatusById = new Map(Object.entries(body.records).map(([studentId, status]) => [studentId, toDbStatus(status)]));
 		const savedSession = await prisma.$transaction(async (transaction) => {
 			// Lock the session row (if any) so a parallel save of the same class waits, and the "before" values below
 			// are exactly what this save replaces.
-			const [existing] = await transaction.$queryRaw<{ id: string; subjectCode: string }[]>`
-				SELECT "id", "subjectCode" FROM "AttendanceSession"
+			const [existing] = await transaction.$queryRaw<{ id: string; subjectCode: string; note: string | null }[]>`
+				SELECT "id", "subjectCode", "note" FROM "AttendanceSession"
 				WHERE "classroomId" = ${classroom.id} AND "date" = ${body.date}::date AND "period" = ${body.period}
 				FOR UPDATE`;
 
 			const previousStatusById = new Map<string, AttendanceStatus>();
 			let sessionId: string;
+			const nextNote = body.note !== undefined ? note : (existing?.note ?? null);
 			if (existing) {
 				sessionId = existing.id;
 				const previousRecords = await transaction.attendance.findMany({
 					where: { sessionId, studentId: { in: [...newStatusById.keys()] } },
 					select: { studentId: true, status: true }
 				});
-				for (const record of previousRecords) previousStatusById.set(record.studentId, record.status);
-				await transaction.attendanceSession.update({ where: { id: sessionId }, data: { subjectCode, recordedById: teacher.teacherId } });
+				for (const record of previousRecords) {
+					previousStatusById.set(record.studentId, record.status);
+				}
+				await transaction.attendanceSession.update({
+					where: { id: sessionId },
+					data: { subjectCode, note: nextNote, recordedById: teacher.teacherId }
+				});
 			} else {
 				const created = await transaction.attendanceSession.create({
-					data: { classroomId: classroom.id, date, period: body.period, subjectCode, recordedById: teacher.teacherId }
+					data: { classroomId: classroom.id, date, period: body.period, subjectCode, note: nextNote, recordedById: teacher.teacherId }
 				});
 				sessionId = created.id;
 			}
@@ -224,10 +256,12 @@ export abstract class AttendanceService {
 						};
 					});
 				const isSubjectChanged = existing.subjectCode !== subjectCode;
-				if (changes.length || isSubjectChanged) {
+				const isNoteChanged = (existing.note ?? null) !== nextNote;
+				if (changes.length || isSubjectChanged || isNoteChanged) {
 					const parts = [
 						...(changes.length ? [`เปลี่ยนสถานะ ${changes.length} คน`] : []),
-						...(isSubjectChanged ? [`รหัสวิชา ${existing.subjectCode} → ${subjectCode}`] : [])
+						...(isSubjectChanged ? [`รหัสวิชา ${existing.subjectCode} → ${subjectCode}`] : []),
+						...(isNoteChanged ? ['แก้ไขหมายเหตุ'] : [])
 					];
 					await writeAuditLog(
 						teacher,

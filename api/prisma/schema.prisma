@@ -149,6 +149,7 @@ model AttendanceSession {
   date          DateTime     @db.Date
   period        Int
   subjectCode   String
+  note          String?
   photoKey      String?
   photoMimeType String?
   recordedById  String?

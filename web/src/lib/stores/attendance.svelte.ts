@@ -36,12 +36,28 @@ class AttendanceStore {
 		return this.sessions.find((session) => session.classroomId === classroomId && session.period === period);
 	}
 
-	async saveSession(classroomId: string, period: number, subjectCode: string, records: Record<string, Status>) {
+	async saveSession(
+		classroomId: string,
+		period: number,
+		subjectCode: string,
+		records: Record<string, Status>,
+		options: { date?: string; note?: string | null } = {}
+	) {
+		const date = options.date ?? TODAY_KEY;
 		const savedSession = await apiClient.request<AttendanceSession>('/attendance', {
 			method: 'PUT',
-			body: { classroomId, date: TODAY_KEY, period, subjectCode, records }
+			body: {
+				classroomId,
+				date,
+				period,
+				subjectCode,
+				...(options.note !== undefined ? { note: options.note } : {}),
+				records
+			}
 		});
-		this.upsertLocal(savedSession);
+		if (date === TODAY_KEY) {
+			this.upsertLocal(savedSession);
+		}
 		return savedSession;
 	}
 

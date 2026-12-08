@@ -818,3 +818,50 @@ describe('academic terms, school holidays, and promotion', () => {
 		expect(activeStudents.some((student) => student.id === senior.id)).toBe(false);
 	});
 });
+
+describe('backdate attendance and session notes', () => {
+	test('saves homeroom/period notes for staff only and enforces teacher backdate limit', async () => {
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, select: { id: true } });
+		const statusMap = Object.fromEntries(m2Students.map((student) => [student.id, 'present']));
+
+		const saved = await call('PUT', '/attendance', {
+			token: homeroomToken,
+			body: {
+				classroomId: m2Room.id,
+				date: MONDAY,
+				period: 0,
+				subjectCode: '',
+				note: 'นักเรียนแจ้งลากิจล่วงหน้า 1 คน',
+				records: statusMap
+			}
+		});
+		expect(saved.status).toBe(200);
+		expect(saved.data.note).toBe('นักเรียนแจ้งลากิจล่วงหน้า 1 คน');
+
+		// Public classroom report hides staff-only session notes
+		const publicReport = await call('GET', `/public/classrooms/${m2Room.id}?date=${MONDAY}`);
+		expect(publicReport.status).toBe(200);
+		expect(publicReport.data.sessions.every((session: Record<string, unknown>) => !('note' in session))).toBe(true);
+
+		// Enforce 14-day backdate limit
+		process.env.MAX_BACKDATE_DAYS = '14';
+		try {
+			const tooOld = await call('PUT', '/attendance', {
+				token: homeroomToken,
+				body: { classroomId: m2Room.id, date: '2025-01-06', period: 1, subjectCode: 'ค22101', records: statusMap }
+			});
+			expect(tooOld.status).toBe(400);
+			expect(tooOld.data.message).toContain('ย้อนหลังได้ไม่เกิน 14 วัน');
+
+			const future = await call('PUT', '/attendance', {
+				token: homeroomToken,
+				body: { classroomId: m2Room.id, date: '2099-01-05', period: 1, subjectCode: 'ค22101', records: statusMap }
+			});
+			expect(future.status).toBe(400);
+			expect(future.data.message).toContain('ล่วงหน้า');
+		} finally {
+			process.env.MAX_BACKDATE_DAYS = '0';
+		}
+	});
+});
