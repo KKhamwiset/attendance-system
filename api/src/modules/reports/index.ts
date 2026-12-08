@@ -1,7 +1,20 @@
 import { Elysia } from 'elysia';
+import { auth, requireUser } from '../../shared/auth';
 import { ReportModel } from './model';
 import { ReportService } from './service';
 import { ClassroomService } from '../classrooms/service';
+
+// Staff-only analytical reports (at-risk / มส. monitoring).
+export const staffReportController = new Elysia({ prefix: '/reports' })
+	.use(auth)
+	.get(
+		'/at-risk',
+		({ user, query }) => {
+			requireUser(user);
+			return ReportService.getAtRiskReport(query);
+		},
+		{ query: ReportModel.atRiskQuery }
+	);
 
 // Public reports (no sign-in): search + overview + student / classroom attendance.
 export const reportController = new Elysia({ prefix: '/public' })

@@ -247,4 +247,276 @@ export abstract class ReportService {
 		});
 		return toPdfResponse(pdf, `สรุป-${toFileSafe(classroom.name)}-${fromDate}-${toDate}.pdf`);
 	}
+
+	/**
+	 * At-risk ("เสี่ยง มส.") report across non-homeroom subject periods (`period > 0`).
+	 * Flags each subject where attendance rate `(present + late) / total * 100` falls below
+	 * `riskThreshold` (default 80%) or `warnThreshold` (default 85%), plus overall student rate.
+	 */
+	static async getAtRiskReport(options: {
+		from?: string;
+		to?: string;
+		grade?: number;
+		classroomId?: string;
+		warnThreshold?: number;
+		riskThreshold?: number;
+		minSessions?: number;
+	}) {
+		const warnThreshold = options.warnThreshold ?? 85;
+		const riskThreshold = options.riskThreshold ?? 80;
+		const minSessions = options.minSessions ?? 1;
+		if (warnThreshold <= riskThreshold) {
+			throw new HttpError(400, 'เกณฑ์เฝ้าระวังต้องสูงกว่าเกณฑ์เสี่ยง มส.');
+		}
+		if ((options.from && !options.to) || (!options.from && options.to)) {
+			throw new HttpError(400, 'กรุณาระบุทั้งวันที่เริ่มต้นและวันที่สิ้นสุด');
+		}
+
+		let fromKey = options.from ?? '';
+		let toKey = options.to ?? '';
+		let termName: string | null = null;
+
+		if (fromKey && toKey) {
+			const matchingTerm = await prisma.academicTerm.findFirst({
+				where: { startDate: toDbDate(fromKey), endDate: toDbDate(toKey) },
+				select: { name: true }
+			});
+			termName = matchingTerm?.name ?? null;
+		} else {
+			const activeTerm = await prisma.academicTerm.findFirst({
+				where: { isActive: true },
+				select: { name: true, startDate: true, endDate: true }
+			});
+			if (activeTerm) {
+				fromKey = toDateKey(activeTerm.startDate);
+				toKey = toDateKey(activeTerm.endDate);
+				termName = activeTerm.name;
+			} else {
+				const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+				const start = toDbDate(todayKey);
+				start.setUTCDate(start.getUTCDate() - 89);
+				fromKey = toDateKey(start);
+				toKey = todayKey;
+			}
+		}
+
+		const { from, to } = toDbDateRange(fromKey, toKey);
+		const gradeFilter = options.grade ? Prisma.sql`AND c."grade" = ${options.grade}` : Prisma.empty;
+		const classroomFilter = options.classroomId ? Prisma.sql`AND st."classroomId" = ${options.classroomId}` : Prisma.empty;
+
+		const [rows, subjects] = await Promise.all([
+			prisma.$queryRaw<{ studentId: string; subjectCode: string; status: string; count: bigint }[]>`
+				SELECT a."studentId", s."subjectCode", a."status", COUNT(*) AS "count"
+				FROM "Attendance" a
+				JOIN "AttendanceSession" s ON s."id" = a."sessionId"
+				JOIN "Student" st ON st."id" = a."studentId"
+				JOIN "Classroom" c ON c."id" = st."classroomId"
+				WHERE s."date" BETWEEN ${from} AND ${to}
+					AND s."period" > 0
+					AND st."status" = 'ACTIVE'
+					${gradeFilter}
+					${classroomFilter}
+				GROUP BY 1, 2, 3
+			`,
+			prisma.subject.findMany({ select: { grade: true, code: true, name: true } })
+		]);
+
+		const subjectNameMap = new Map(subjects.map((subject) => [`${subject.grade}:${subject.code}`, subject.name]));
+
+		type Counts = { present: number; late: number; absent: number; leave: number };
+		const byStudent = new Map<string, Map<string, Counts>>();
+		for (const row of rows) {
+			let subjectMap = byStudent.get(row.studentId);
+			if (!subjectMap) {
+				subjectMap = new Map<string, Counts>();
+				byStudent.set(row.studentId, subjectMap);
+			}
+			let counts = subjectMap.get(row.subjectCode);
+			if (!counts) {
+				counts = { present: 0, late: 0, absent: 0, leave: 0 };
+				subjectMap.set(row.subjectCode, counts);
+			}
+			counts[toApiStatus(row.status as Parameters<typeof toApiStatus>[0])] += Number(row.count);
+		}
+
+		const checkedStudentIds = [...byStudent.keys()];
+		if (checkedStudentIds.length === 0) {
+			return {
+				from: fromKey,
+				to: toKey,
+				termName,
+				warnThreshold,
+				riskThreshold,
+				minSessions,
+				summary: {
+					totalStudentsChecked: 0,
+					totalRiskStudents: 0,
+					totalWarningStudents: 0,
+					totalRiskSubjects: 0,
+					totalWarningSubjects: 0
+				},
+				students: []
+			};
+		}
+
+		const studentRows = await prisma.student.findMany({
+			where: { id: { in: checkedStudentIds } },
+			select: { ...studentSelect, classroom: { select: { id: true, name: true, grade: true, room: true } } }
+		});
+		const studentMap = new Map(studentRows.map((student) => [student.id, student]));
+
+		type AtRiskSubject = {
+			subjectCode: string;
+			subjectName: string | null;
+			level: 'risk' | 'warning';
+			rate: number;
+			attended: number;
+			total: number;
+			late: number;
+			absent: number;
+			leave: number;
+		};
+
+		type AtRiskStudentEntry = {
+			student: ReturnType<typeof toStudentDto> & { classroom: { id: string; name: string; grade: number; room: string } };
+			level: 'risk' | 'warning';
+			overallRate: number;
+			worstRate: number;
+			totalSessions: number;
+			attendedSessions: number;
+			lateCount: number;
+			absentCount: number;
+			leaveCount: number;
+			subjects: AtRiskSubject[];
+		};
+
+		const flaggedStudents: AtRiskStudentEntry[] = [];
+		let totalRiskStudents = 0;
+		let totalWarningStudents = 0;
+		let totalRiskSubjects = 0;
+		let totalWarningSubjects = 0;
+
+		for (const [studentId, subjectMap] of byStudent) {
+			const student = studentMap.get(studentId);
+			if (!student) {
+				continue;
+			}
+			let totalSessions = 0;
+			let attendedSessions = 0;
+			let lateCount = 0;
+			let absentCount = 0;
+			let leaveCount = 0;
+			const flaggedSubjects: AtRiskSubject[] = [];
+
+			for (const [subjectCode, counts] of subjectMap) {
+				const total = counts.present + counts.late + counts.absent + counts.leave;
+				const attended = counts.present + counts.late;
+				totalSessions += total;
+				attendedSessions += attended;
+				lateCount += counts.late;
+				absentCount += counts.absent;
+				leaveCount += counts.leave;
+
+				if (total < minSessions) {
+					continue;
+				}
+				const exactRate = (attended / total) * 100;
+				const displayRate = Math.round(exactRate * 10) / 10;
+				if (exactRate < riskThreshold) {
+					flaggedSubjects.push({
+						subjectCode,
+						subjectName: subjectNameMap.get(`${student.classroom.grade}:${subjectCode}`) ?? null,
+						level: 'risk',
+						rate: displayRate,
+						attended,
+						total,
+						late: counts.late,
+						absent: counts.absent,
+						leave: counts.leave
+					});
+					totalRiskSubjects += 1;
+				} else if (exactRate < warnThreshold) {
+					flaggedSubjects.push({
+						subjectCode,
+						subjectName: subjectNameMap.get(`${student.classroom.grade}:${subjectCode}`) ?? null,
+						level: 'warning',
+						rate: displayRate,
+						attended,
+						total,
+						late: counts.late,
+						absent: counts.absent,
+						leave: counts.leave
+					});
+					totalWarningSubjects += 1;
+				}
+			}
+
+			if (totalSessions === 0) {
+				continue;
+			}
+			const exactOverall = (attendedSessions / totalSessions) * 100;
+			const overallRate = Math.round(exactOverall * 10) / 10;
+			const overallFlagged = totalSessions >= minSessions && exactOverall < warnThreshold;
+			if (flaggedSubjects.length === 0 && !overallFlagged) {
+				continue;
+			}
+
+			flaggedSubjects.sort((first, second) => first.rate - second.rate || first.subjectCode.localeCompare(second.subjectCode, 'th'));
+			const hasRisk = flaggedSubjects.some((subject) => subject.level === 'risk') || (totalSessions >= minSessions && exactOverall < riskThreshold);
+			const level: 'risk' | 'warning' = hasRisk ? 'risk' : 'warning';
+			if (level === 'risk') {
+				totalRiskStudents += 1;
+			} else {
+				totalWarningStudents += 1;
+			}
+
+			const worstRate = flaggedSubjects.length > 0 ? Math.min(overallRate, flaggedSubjects[0]!.rate) : overallRate;
+			const { classroom, ...studentFields } = student;
+			flaggedStudents.push({
+				student: { ...toStudentDto(studentFields), classroom },
+				level,
+				overallRate,
+				worstRate,
+				totalSessions,
+				attendedSessions,
+				lateCount,
+				absentCount,
+				leaveCount,
+				subjects: flaggedSubjects
+			});
+		}
+
+		flaggedStudents.sort((first, second) => {
+			if (first.level !== second.level) {
+				return first.level === 'risk' ? -1 : 1;
+			}
+			if (first.worstRate !== second.worstRate) {
+				return first.worstRate - second.worstRate;
+			}
+			if (first.student.classroom.grade !== second.student.classroom.grade) {
+				return first.student.classroom.grade - second.student.classroom.grade;
+			}
+			if (first.student.classroom.room !== second.student.classroom.room) {
+				return first.student.classroom.room.localeCompare(second.student.classroom.room, 'th', { numeric: true });
+			}
+			return first.student.number - second.student.number;
+		});
+
+		return {
+			from: fromKey,
+			to: toKey,
+			termName,
+			warnThreshold,
+			riskThreshold,
+			minSessions,
+			summary: {
+				totalStudentsChecked: checkedStudentIds.length,
+				totalRiskStudents,
+				totalWarningStudents,
+				totalRiskSubjects,
+				totalWarningSubjects
+			},
+			students: flaggedStudents
+		};
+	}
 }

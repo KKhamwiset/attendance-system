@@ -38,7 +38,10 @@ const FIELD_LABELS: Record<string, string> = {
 	semester: 'ภาคเรียน',
 	startDate: 'วันเปิดภาคเรียน',
 	endDate: 'วันปิดภาคเรียน',
-	academicYear: 'ปีการศึกษาที่จบ'
+	academicYear: 'ปีการศึกษาที่จบ',
+	warnThreshold: 'เกณฑ์เฝ้าระวัง',
+	riskThreshold: 'เกณฑ์เสี่ยง มส.',
+	minSessions: 'จำนวนคาบขั้นต่ำ'
 };
 
 type SchemaHints = { minLength?: number; maxLength?: number; minimum?: number; maximum?: number; minItems?: number; maxItems?: number; pattern?: string };

@@ -865,3 +865,85 @@ describe('backdate attendance and session notes', () => {
 		}
 	});
 });
+
+describe('at-risk (มส.) attendance report', () => {
+	test('requires staff sign-in and flags students below 80% (risk) and 85% (warning) by subject', async () => {
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
+		expect(m2Students.length).toBeGreaterThanOrEqual(2);
+		const riskStudent = m2Students[0]!;
+		const warningStudent = m2Students[1]!;
+
+		// Ensure a 3rd student exists for 100% control
+		const controlStudent = await prisma.student.create({
+			data: {
+				code: '99103',
+				number: 99,
+				prefix: 'เด็กชาย',
+				firstName: 'มาครบ',
+				lastName: 'ตลอด',
+				classroomId: m2Room.id
+			}
+		});
+		const allIds = [...m2Students.map((s) => s.id), controlStudent.id];
+
+		// Save 6 subject sessions (period 1 across 6 weekdays) + 1 homeroom session (period 0) where riskStudent is absent
+		const dates = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-12'];
+		for (let i = 0; i < dates.length; i += 1) {
+			const records: Record<string, 'present' | 'late' | 'absent' | 'leave'> = Object.fromEntries(allIds.map((id) => [id, 'present']));
+			// riskStudent: absent 2 of 6 => 66.7% (< 80% risk)
+			if (i < 2) {
+				records[riskStudent.id] = 'absent';
+			}
+			// warningStudent: leave 1 of 6 => 83.3% (< 85% warning)
+			if (i === 0) {
+				records[warningStudent.id] = 'leave';
+			}
+			const res = await call('PUT', '/attendance', {
+				token: homeroomToken,
+				body: { classroomId: m2Room.id, date: dates[i], period: 1, subjectCode: 'ค22101', records }
+			});
+			expect(res.status).toBe(200);
+		}
+
+		// Homeroom absence must not appear as a subject code in at-risk subjects
+		const homeroomRecords: Record<string, 'present' | 'absent'> = Object.fromEntries(allIds.map((id) => [id, 'present']));
+		homeroomRecords[controlStudent.id] = 'absent';
+		await call('PUT', '/attendance', {
+			token: homeroomToken,
+			body: { classroomId: m2Room.id, date: dates[0], period: 0, subjectCode: '', records: homeroomRecords }
+		});
+
+		// Unauthenticated rejected
+		expect((await call('GET', '/reports/at-risk')).status).toBe(401);
+
+		// Student rejected
+		const studentLogin = await call('POST', '/auth/student', {
+			body: { code: riskStudent.code, password: `${riskStudent.code}${riskStudent.number}` }
+		});
+		expect(studentLogin.status).toBe(200);
+		expect((await call('GET', '/reports/at-risk', { token: studentLogin.data.token })).status).toBe(403);
+
+		// Teacher & admin can query
+		const report = await call('GET', `/reports/at-risk?from=2026-10-05&to=2026-10-12&classroomId=${m2Room.id}`, { token: homeroomToken });
+		expect(report.status).toBe(200);
+		expect(report.data.summary.totalRiskStudents).toBe(1);
+		expect(report.data.summary.totalWarningStudents).toBe(1);
+		expect(report.data.students).toHaveLength(2);
+
+		const first = report.data.students[0];
+		expect(first.student.id).toBe(riskStudent.id);
+		expect(first.level).toBe('risk');
+		expect(first.subjects[0].subjectCode).toBe('ค22101');
+		expect(first.subjects[0].level).toBe('risk');
+		expect(first.subjects[0].absent).toBe(2);
+
+		const second = report.data.students[1];
+		expect(second.student.id).toBe(warningStudent.id);
+		expect(second.level).toBe('warning');
+		expect(second.subjects[0].leave).toBe(1);
+
+		// Control student (100% subject attendance, 1 homeroom absence) is NOT flagged
+		expect(report.data.students.some((entry: { student: { id: string } }) => entry.student.id === controlStudent.id)).toBe(false);
+	});
+});

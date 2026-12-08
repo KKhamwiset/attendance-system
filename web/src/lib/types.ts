@@ -151,3 +151,45 @@ export interface PublicOverview {
 	checkedOnDate: { classroomId: string; period: number; subjectCode: string; recordedBy: string | null }[];
 }
 
+export interface AtRiskSubject {
+	subjectCode: string;
+	subjectName: string | null;
+	level: 'risk' | 'warning';
+	rate: number;
+	attended: number;
+	total: number;
+	late: number;
+	absent: number;
+	leave: number;
+}
+
+export interface AtRiskStudentEntry {
+	student: Student & { classroom: { id: string; name: string; grade: number; room: string } };
+	level: 'risk' | 'warning';
+	overallRate: number;
+	worstRate: number;
+	totalSessions: number;
+	attendedSessions: number;
+	lateCount: number;
+	absentCount: number;
+	leaveCount: number;
+	subjects: AtRiskSubject[];
+}
+
+export interface AtRiskReport {
+	from: string;
+	to: string;
+	termName: string | null;
+	warnThreshold: number;
+	riskThreshold: number;
+	minSessions: number;
+	summary: {
+		totalStudentsChecked: number;
+		totalRiskStudents: number;
+		totalWarningStudents: number;
+		totalRiskSubjects: number;
+		totalWarningSubjects: number;
+	};
+	students: AtRiskStudentEntry[];
+}
+

@@ -79,6 +79,7 @@
 	subtitle={currentPeriod ? `${formatThaiDate(TODAY)} · ${formatPeriodLabel(currentPeriod.number)} (${currentPeriod.start}–${currentPeriod.end})` : formatThaiDate(TODAY)}
 >
 	{#snippet actions()}
+		<Button variant="outline" href="/at-risk"><AlertTriangle size={16} />นักเรียนเสี่ยง มส.</Button>
 		<Button variant="outline" href="/search"><ExternalLink size={16} />รายงานสาธารณะ</Button>
 		<Button href="/admin/import"><FileSpreadsheet size={16} />นำเข้าจาก Excel</Button>
 	{/snippet}

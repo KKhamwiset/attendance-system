@@ -12,7 +12,7 @@ import { teacherController } from './modules/teachers';
 import { periodController } from './modules/periods';
 import { subjectController } from './modules/subjects';
 import { importController } from './modules/imports';
-import { reportController } from './modules/reports';
+import { reportController, staffReportController } from './modules/reports';
 import { attendanceController } from './modules/attendance';
 import { schoolController } from './modules/school';
 import { profileController } from './modules/profile';
@@ -68,6 +68,7 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(subjectController)
 	.use(importController)
 	.use(reportController)
+	.use(staffReportController)
 	.use(attendanceController)
 	.use(schoolController)
 	.use(profileController)
