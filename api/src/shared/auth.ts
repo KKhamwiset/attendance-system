@@ -13,9 +13,10 @@ export interface AuthUser {
 	/** Admin login email; empty for teachers (PIN) and students (student code + เลขที่). */
 	email: string;
 	hasAvatar: boolean;
-	/** Students only: their room and the nickname they chose. */
+	/** Students only: their room, nickname, and whether they replaced the default password. */
 	classroomId?: string;
 	nickname?: string | null;
+	hasCustomPassword?: boolean;
 }
 
 export { HttpError };
@@ -72,12 +73,14 @@ export const studentAccountSelect = {
 	firstName: true,
 	lastName: true,
 	nickname: true,
+	passwordHash: true,
 	classroomId: true,
 	avatarMimeType: true
 } as const;
 
-/** What a student's password is made from, and so what their token's signature is made from. */
-export const studentCredential = (student: { code: string; number: number }) => `student:${student.code}:${student.number}`;
+/** What a student's token signature is derived from: custom passwordHash if set, else code + เลขที่. */
+export const studentCredential = (student: { code: string; number: number; passwordHash?: string | null }) =>
+	student.passwordHash ? `student-pw:${student.passwordHash}` : `student:${student.code}:${student.number}`;
 
 export const toStudentUser = (student: {
 	id: string;
@@ -85,6 +88,7 @@ export const toStudentUser = (student: {
 	firstName: string;
 	lastName: string;
 	nickname: string | null;
+	passwordHash?: string | null;
 	classroomId: string;
 	avatarMimeType: string | null;
 }): AuthUser => ({
@@ -95,7 +99,8 @@ export const toStudentUser = (student: {
 	email: '',
 	hasAvatar: Boolean(student.avatarMimeType),
 	classroomId: student.classroomId,
-	nickname: student.nickname
+	nickname: student.nickname,
+	hasCustomPassword: Boolean(student.passwordHash)
 });
 
 /** Adds `jwt` and the current `user` (or null) to every request context; the token's signature must match. */

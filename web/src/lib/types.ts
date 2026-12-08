@@ -70,6 +70,7 @@ export interface AuthUser {
 	/** Students only. */
 	classroomId?: string;
 	nickname?: string | null;
+	hasCustomPassword?: boolean;
 }
 
 export type ToastKind = 'success' | 'info' | 'warning' | 'error';

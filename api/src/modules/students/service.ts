@@ -4,6 +4,7 @@ import { requireManage, requireUser, type AuthUser } from '../../shared/auth';
 import { writeAuditLog } from '../../shared/audit';
 import { normalizeNickname, studentFullName } from '../../shared/format';
 import { readImageUpload } from '../../shared/images';
+import { deleteObject } from '../../shared/object-storage';
 import { rosterStudentSelect, toRosterStudentDto } from '../../shared/mappers';
 import type { CreateStudentInput, UpdateStudentInput } from './model';
 
@@ -100,12 +101,37 @@ export abstract class StudentService {
 		return toRosterStudentDto(updated);
 	}
 
-	/** Deleting a student also deletes their attendance history, so only the admin may delete one who has any. */
+	/** Reset a student's custom password back to the default (student code + เลขที่), invalidating active tokens. */
+	static async resetPassword(user: AuthUser | null, id: string) {
+		requireUser(user);
+		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: rosterStudentSelect });
+		const actor = await requireManage(user, student.classroomId);
+		await prisma.$transaction(async (transaction) => {
+			await transaction.student.update({ where: { id }, data: { passwordHash: null } });
+			await writeAuditLog(
+				actor,
+				{
+					action: 'student.update',
+					summary: `รีเซ็ตรหัสผ่านนักเรียน ${studentFullName(student)} (รหัส ${student.code}) กลับเป็นค่าเริ่มต้น`,
+					classroomId: student.classroomId,
+					details: { studentId: id, resetPassword: true }
+				},
+				transaction
+			);
+		});
+		return { ok: true };
+	}
+
+	/** Deleting a student also deletes their attendance history and private R2 files, so only the admin may delete one with attendance. */
 	static async remove(user: AuthUser | null, id: string) {
 		requireUser(user);
 		const student = await prisma.student.findUniqueOrThrow({ where: { id }, select: rosterStudentSelect });
 		const actor = await requireManage(user, student.classroomId);
-		const attendanceCount = await prisma.attendance.count({ where: { studentId: id } });
+		const [attendanceCount, leaveAttachments, behaviorPhotos] = await Promise.all([
+			prisma.attendance.count({ where: { studentId: id } }),
+			prisma.leaveRequest.findMany({ where: { studentId: id, attachmentKey: { not: null } }, select: { attachmentKey: true } }),
+			prisma.behaviorRecord.findMany({ where: { studentId: id, photoKey: { not: null } }, select: { photoKey: true } })
+		]);
 		if (attendanceCount > 0 && actor.role !== 'ADMIN') {
 			throw new HttpError(
 				409,
@@ -125,6 +151,10 @@ export abstract class StudentService {
 				transaction
 			);
 		});
+		await Promise.all([
+			...leaveAttachments.map((leave) => deleteObject(leave.attachmentKey!)),
+			...behaviorPhotos.map((record) => deleteObject(record.photoKey!))
+		]);
 		return { ok: true };
 	}
 }

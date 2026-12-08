@@ -55,18 +55,63 @@ export abstract class AuthService {
 		}
 	}
 
-	/** Student: student code, and as password the student code followed by เลขที่ (64001 + เลขที่ 5 -> "640015" or "6400105"). */
+	/**
+	 * Student login: uses custom `passwordHash` when the student has set one;
+	 * otherwise falls back to the school's default `code + เลขที่` (64001 + เลขที่ 5 -> "640015" or "6400105").
+	 */
 	static async authenticateStudent(code: string, password: string, ip: string) {
 		const ipKey = studentIpKey(ip);
 		assertIpAllowed(ipKey);
-		const student = await prisma.student.findUnique({ where: { code: code.trim() }, select: { id: true, code: true, number: true } });
-		// เลขที่ 1–9 may be typed with or without a leading zero
-		const isValid = !!student && [`${student.code}${student.number}`, `${student.code}${String(student.number).padStart(2, '0')}`].includes(password.trim());
+		const student = await prisma.student.findUnique({
+			where: { code: code.trim() },
+			select: { id: true, code: true, number: true, passwordHash: true }
+		});
+		const trimmedPassword = password.trim();
+		let isValid = false;
+		if (student) {
+			if (student.passwordHash) {
+				isValid = await Bun.password.verify(trimmedPassword, student.passwordHash);
+			} else {
+				isValid = [`${student.code}${student.number}`, `${student.code}${String(student.number).padStart(2, '0')}`].includes(trimmedPassword);
+			}
+		}
 		if (!student || !isValid) {
 			recordFailedSignIn(ipKey);
 			throw new HttpError(401, 'รหัสนักเรียนหรือรหัสผ่านไม่ถูกต้อง');
 		}
 		return { ...createTokenClaims('student', student.id, studentCredential(student)), exp: STUDENT_TOKEN_EXPIRY };
+	}
+
+	/** Student sets or updates their own personal password (min 6 chars); invalidates every older session. */
+	static async changeStudentPassword(studentId: string, currentPassword: string, newPassword: string) {
+		const trimmedNew = newPassword.trim();
+		if (trimmedNew.length < 6) {
+			throw new HttpError(400, 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+		}
+		const student = await prisma.student.findUniqueOrThrow({
+			where: { id: studentId },
+			select: { id: true, code: true, number: true, passwordHash: true }
+		});
+		const trimmedCurrent = currentPassword.trim();
+		let isCurrentValid = false;
+		if (student.passwordHash) {
+			isCurrentValid = await Bun.password.verify(trimmedCurrent, student.passwordHash);
+		} else {
+			isCurrentValid = [`${student.code}${student.number}`, `${student.code}${String(student.number).padStart(2, '0')}`].includes(trimmedCurrent);
+		}
+		if (!isCurrentValid) {
+			throw new HttpError(401, 'รหัสผ่านเดิมไม่ถูกต้อง');
+		}
+		if ([`${student.code}${student.number}`, `${student.code}${String(student.number).padStart(2, '0')}`].includes(trimmedNew)) {
+			throw new HttpError(400, 'กรุณาตั้งรหัสผ่านใหม่ที่ไม่ซ้ำกับรหัสนักเรียน+เลขที่');
+		}
+		const passwordHash = await Bun.password.hash(trimmedNew);
+		const updated = await prisma.student.update({
+			where: { id: student.id },
+			data: { passwordHash },
+			select: { id: true, code: true, number: true, passwordHash: true }
+		});
+		return { ...createTokenClaims('student', updated.id, studentCredential(updated)), exp: STUDENT_TOKEN_EXPIRY };
 	}
 
 	static async changeTeacherPin(teacherId: string, currentPin: string, newPin: string) {

@@ -129,6 +129,46 @@
 	// ----- security modals -----
 	let isChangePinOpen = $state(false);
 	let isChangePasswordOpen = $state(false);
+	let isStudentPasswordOpen = $state(false);
+	let studentCurrentPassword = $state('');
+	let studentNewPassword = $state('');
+	let studentConfirmPassword = $state('');
+	let studentPasswordError = $state('');
+	let isSavingStudentPassword = $state(false);
+
+	function openStudentPasswordModal() {
+		studentCurrentPassword = '';
+		studentNewPassword = '';
+		studentConfirmPassword = '';
+		studentPasswordError = '';
+		isStudentPasswordOpen = true;
+	}
+
+	async function submitStudentPassword(event: SubmitEvent) {
+		event.preventDefault();
+		studentPasswordError = '';
+		if (studentNewPassword.trim().length < 6) {
+			studentPasswordError = 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร';
+			return;
+		}
+		if (studentNewPassword !== studentConfirmPassword) {
+			studentPasswordError = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน';
+			return;
+		}
+		if (isSavingStudentPassword) {
+			return;
+		}
+		isSavingStudentPassword = true;
+		try {
+			await authStore.changeStudentPassword(studentCurrentPassword, studentNewPassword);
+			isStudentPasswordOpen = false;
+			toastStore.show('ตั้งรหัสผ่านส่วนตัวเรียบร้อยแล้ว');
+		} catch (error) {
+			studentPasswordError = (error as Error).message;
+		} finally {
+			isSavingStudentPassword = false;
+		}
+	}
 </script>
 
 <svelte:head><title>โปรไฟล์ส่วนตัว · ระบบเช็คชื่อนักเรียน</title></svelte:head>
@@ -307,8 +347,6 @@
 				{/if}
 			</section>
 
-			<!-- students' password is their student code + เลขที่, so there is nothing for them to change here -->
-			{#if authStore.role !== 'student'}
 			<section class="card p-6">
 				<div class="flex items-center gap-2 text-title font-semibold text-ink">
 					<ShieldCheck size={19} class="text-mark-700" />ความปลอดภัย
@@ -316,12 +354,20 @@
 				<p class="mt-1 text-small text-ink-faint">
 					{authStore.role === 'teacher'
 						? 'เมื่อเปลี่ยน PIN เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบทันที'
-						: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
+						: authStore.role === 'student'
+							? authStore.user.hasCustomPassword
+								? 'บัญชีของคุณตั้งรหัสผ่านส่วนตัวแล้ว เพื่อปกป้องข้อมูลใบลาและคะแนนความประพฤติ (หากลืมรหัส ให้แจ้งครูที่ปรึกษารีเซ็ตได้)'
+								: 'แนะนำให้ตั้งรหัสผ่านส่วนตัวแทนรหัสเริ่มต้น (รหัสนักเรียน+เลขที่) เพื่อปกป้องเอกสารใบลาและคะแนนความประพฤติของคุณ'
+							: 'เมื่อเปลี่ยนรหัสผ่าน เครื่องอื่นที่เข้าสู่ระบบผู้ดูแลไว้จะถูกออกจากระบบทันที'}
 				</p>
 				<div class="mt-4">
 					{#if authStore.role === 'teacher'}
 						<Button variant="outline" class="w-full" onclick={() => (isChangePinOpen = true)}>
 							<KeyRound size={16} />เปลี่ยน PIN
+						</Button>
+					{:else if authStore.role === 'student'}
+						<Button variant="outline" class="w-full" onclick={openStudentPasswordModal}>
+							<KeyRound size={16} />{authStore.user.hasCustomPassword ? 'เปลี่ยนรหัสผ่านส่วนตัว' : 'ตั้งรหัสผ่านส่วนตัว'}
 						</Button>
 					{:else}
 						<Button variant="outline" class="w-full" onclick={() => (isChangePasswordOpen = true)}>
@@ -330,7 +376,6 @@
 					{/if}
 				</div>
 			</section>
-			{/if}
 		</aside>
 	</div>
 
@@ -348,4 +393,31 @@
 
 	{#if authStore.role === 'teacher'}<ChangePinModal bind:open={isChangePinOpen} />{/if}
 	{#if authStore.role === 'admin'}<ChangePasswordModal bind:open={isChangePasswordOpen} />{/if}
+	{#if authStore.role === 'student'}
+		<Modal bind:open={isStudentPasswordOpen} title={authStore.user.hasCustomPassword ? 'เปลี่ยนรหัสผ่านส่วนตัว' : 'ตั้งรหัสผ่านส่วนตัว'}>
+			<form id="student-password-form" class="space-y-4" onsubmit={submitStudentPassword}>
+				<div>
+					<Label for="student-current-pw">{authStore.user.hasCustomPassword ? 'รหัสผ่านเดิม' : 'รหัสผ่านเริ่มต้น (รหัสนักเรียน+เลขที่)'}</Label>
+					<Input id="student-current-pw" type="password" required autocomplete="current-password" bind:value={studentCurrentPassword} />
+				</div>
+				<div>
+					<Label for="student-new-pw">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</Label>
+					<Input id="student-new-pw" type="password" required minlength={6} autocomplete="new-password" bind:value={studentNewPassword} />
+				</div>
+				<div>
+					<Label for="student-confirm-pw">ยืนยันรหัสผ่านใหม่</Label>
+					<Input id="student-confirm-pw" type="password" required minlength={6} autocomplete="new-password" bind:value={studentConfirmPassword} />
+				</div>
+				{#if studentPasswordError}
+					<Alert>{studentPasswordError}</Alert>
+				{/if}
+			</form>
+			{#snippet footer()}
+				<Button variant="outline" onclick={() => (isStudentPasswordOpen = false)} disabled={isSavingStudentPassword}>ยกเลิก</Button>
+				<Button type="submit" form="student-password-form" disabled={isSavingStudentPassword}>
+					{#if isSavingStudentPassword}<LoaderCircle size={15} class="animate-spin" />{/if}บันทึกรหัสผ่าน
+				</Button>
+			{/snippet}
+		</Modal>
+	{/if}
 {/if}

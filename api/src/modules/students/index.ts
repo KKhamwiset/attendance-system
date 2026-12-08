@@ -20,4 +20,5 @@ export const studentController = new Elysia({ prefix: '/students' })
 		body: StudentModel.uploadAvatarBody
 	})
 	.delete('/:id/avatar', ({ user, params }) => StudentService.removeAvatar(user, params.id))
+	.post('/:id/reset-password', ({ user, params }) => StudentService.resetPassword(user, params.id))
 	.delete('/:id', ({ user, params }) => StudentService.remove(user, params.id));

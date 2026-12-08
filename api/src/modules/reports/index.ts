@@ -1,8 +1,36 @@
 import { Elysia } from 'elysia';
-import { auth, requireUser } from '../../shared/auth';
+import { auth, getClientIp, HttpError, requireUser } from '../../shared/auth';
 import { ReportModel } from './model';
 import { ReportService } from './service';
 import { ClassroomService } from '../classrooms/service';
+
+const MAX_PUBLIC_PDF_PER_MINUTE = 20;
+const PDF_WINDOW_MS = 60_000;
+const pdfHitsByIp = new Map<string, { count: number; expiresAt: number }>();
+
+function assertPublicPdfRateAllowed(headers: Record<string, string | undefined>, fallbackIp?: string) {
+	if (process.env.NODE_ENV === 'test') {
+		return;
+	}
+	const ip = getClientIp(headers, fallbackIp);
+	const now = Date.now();
+	if (pdfHitsByIp.size > 5000) {
+		for (const [key, entry] of pdfHitsByIp) {
+			if (entry.expiresAt <= now) {
+				pdfHitsByIp.delete(key);
+			}
+		}
+	}
+	const entry = pdfHitsByIp.get(ip);
+	if (!entry || entry.expiresAt <= now) {
+		pdfHitsByIp.set(ip, { count: 1, expiresAt: now + PDF_WINDOW_MS });
+		return;
+	}
+	if (entry.count >= MAX_PUBLIC_PDF_PER_MINUTE) {
+		throw new HttpError(429, 'ขอสร้างเอกสาร PDF บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่');
+	}
+	entry.count += 1;
+}
 
 // Staff-only analytical reports (at-risk / มส. monitoring).
 export const staffReportController = new Elysia({ prefix: '/reports' })
@@ -32,22 +60,42 @@ export const reportController = new Elysia({ prefix: '/public' })
 		async ({ params }) =>
 			new Response(await ClassroomService.getTimetable(params.id), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
 	)
-	// PDFs, opened inline in the browser
-	.get('/students/:id/pdf', ({ params, query }) => ReportService.getStudentReportPdf(params.id, query.from, query.to), {
-		query: ReportModel.studentQuery
-	})
-	.get('/classrooms/:id/pdf', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-daily-letter'), {
-		query: ReportModel.classroomQuery
-	})
+	// PDFs, opened inline in the browser (rate-limited per IP to guard WeasyPrint CPU)
+	.get(
+		'/students/:id/pdf',
+		({ params, query, headers, server, request }) => {
+			assertPublicPdfRateAllowed(headers, server?.requestIP(request)?.address);
+			return ReportService.getStudentReportPdf(params.id, query.from, query.to);
+		},
+		{ query: ReportModel.studentQuery }
+	)
+	.get(
+		'/classrooms/:id/pdf',
+		({ params, query, headers, server, request }) => {
+			assertPublicPdfRateAllowed(headers, server?.requestIP(request)?.address);
+			return ReportService.getClassroomReportPdf(params.id, query.date, 'room-daily-letter');
+		},
+		{ query: ReportModel.classroomQuery }
+	)
 	// one page of the daily letter as a picture, for the LINE bot (LINE fetches images by URL); ?v= is set per send
 	.get(
 		'/classrooms/:id/report-image',
 		({ params, query }) => ReportService.getClassroomReportImage(params.id, query.date, query.v, query.page, query.preview === '1'),
 		{ query: ReportModel.classroomImageQuery }
 	)
-	.get('/classrooms/:id/survey', ({ params, query }) => ReportService.getClassroomReportPdf(params.id, query.date, 'room-teaching-survey'), {
-		query: ReportModel.classroomQuery
-	})
-	.get('/classrooms/:id/summary', ({ params, query }) => ReportService.getClassroomSummaryPdf(params.id, query.from, query.to), {
-		query: ReportModel.studentQuery
-	});
+	.get(
+		'/classrooms/:id/survey',
+		({ params, query, headers, server, request }) => {
+			assertPublicPdfRateAllowed(headers, server?.requestIP(request)?.address);
+			return ReportService.getClassroomReportPdf(params.id, query.date, 'room-teaching-survey');
+		},
+		{ query: ReportModel.classroomQuery }
+	)
+	.get(
+		'/classrooms/:id/summary',
+		({ params, query, headers, server, request }) => {
+			assertPublicPdfRateAllowed(headers, server?.requestIP(request)?.address);
+			return ReportService.getClassroomSummaryPdf(params.id, query.from, query.to);
+		},
+		{ query: ReportModel.studentQuery }
+	);

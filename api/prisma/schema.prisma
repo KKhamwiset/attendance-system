@@ -107,6 +107,8 @@ model Student {
   lastName       String
   /// Set by the student on their profile page (or cleared by their homeroom teacher); never on official reports.
   nickname       String?
+  /// Optional custom password hash set by the student; when null, login falls back to code + number.
+  passwordHash   String?
   avatar         Bytes?
   avatarMimeType String?
   status         StudentStatus @default(ACTIVE)

@@ -2,7 +2,7 @@ import axios, { type AxiosInstance } from 'axios';
 import { prepareImage } from '#lib/utils/image.js';
 
 /** Endpoints where a 401 means "wrong password/PIN", not "your saved token expired". */
-const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change', '/auth/password/change'];
+const SIGN_IN_PATHS = ['/auth/login', '/auth/pin', '/auth/pin/change', '/auth/password/change', '/auth/student/password/change'];
 
 export class ApiError extends Error {
 	constructor(

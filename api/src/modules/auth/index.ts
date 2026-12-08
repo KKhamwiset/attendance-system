@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { auth, requireAdmin, requireSignedIn, requireTeacher, getClientIp } from '../../shared/auth';
+import { auth, requireAdmin, requireSignedIn, requireTeacher, getClientIp, HttpError } from '../../shared/auth';
 import { AuthModel } from './model';
 import { AuthService } from './service';
 
@@ -35,7 +35,7 @@ export const authController = new Elysia({ prefix: '/auth' })
 		},
 		{ body: AuthModel.pinLoginBody }
 	)
-	// Student: student code + password (student code followed by เลขที่); the device then stays signed in for about a term.
+	// Student: student code + password (custom password if set, else student code followed by เลขที่).
 	.post(
 		'/student',
 		async ({ body, jwt, headers, server, request }) => {
@@ -44,6 +44,19 @@ export const authController = new Elysia({ prefix: '/auth' })
 			return { token: await jwt.sign(payload) };
 		},
 		{ body: AuthModel.studentLoginBody }
+	)
+	// Student sets/changes their own personal password; older tokens are invalidated, returns fresh token.
+	.post(
+		'/student/password/change',
+		async ({ user, body, jwt }) => {
+			const signedInUser = requireSignedIn(user);
+			if (signedInUser.role !== 'STUDENT') {
+				throw new HttpError(403, 'เฉพาะนักเรียน');
+			}
+			const payload = await AuthService.changeStudentPassword(signedInUser.id, body.currentPassword, body.newPassword);
+			return { token: await jwt.sign(payload) };
+		},
+		{ body: AuthModel.changePasswordBody }
 	)
 	// Teacher changes their own PIN; other devices are signed out, this one gets a fresh token.
 	.post(

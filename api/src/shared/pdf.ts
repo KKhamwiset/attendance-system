@@ -4,28 +4,38 @@ import { HttpError } from './errors';
 // The Docker image installs WeasyPrint and PyMuPDF in their own venv; elsewhere point PDF_PYTHON at a Python that has them.
 const PDF_PYTHON = process.env.PDF_PYTHON ?? '/opt/pdf/bin/python';
 const PDF_DIR = join(import.meta.dir, '../../pdf');
+const MAX_CONCURRENT_PDF_JOBS = 3;
+let activePdfJobs = 0;
 
-/** Run a script in api/pdf with `input` on stdin; returns its stdout. */
+/** Run a script in api/pdf with `input` on stdin; returns its stdout. Caps concurrency to prevent CPU/RAM spikes. */
 async function runPdfScript(scriptName: string, args: string[], input: Blob, failMessage: string): Promise<ArrayBuffer> {
-	let proc;
+	if (activePdfJobs >= MAX_CONCURRENT_PDF_JOBS) {
+		throw new HttpError(429, 'ระบบกำลังสร้างเอกสารจำนวนมาก กรุณารอสักครู่แล้วลองใหม่');
+	}
+	activePdfJobs += 1;
 	try {
-		proc = Bun.spawn([PDF_PYTHON, join(PDF_DIR, scriptName), ...args], { stdin: input, stdout: 'pipe', stderr: 'pipe' });
-	} catch {
-		// no Python at that path, as on a dev machine without Docker
-		throw new HttpError(503, 'ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
+		let proc;
+		try {
+			proc = Bun.spawn([PDF_PYTHON, join(PDF_DIR, scriptName), ...args], { stdin: input, stdout: 'pipe', stderr: 'pipe' });
+		} catch {
+			// no Python at that path, as on a dev machine without Docker
+			throw new HttpError(503, 'ใช้งานส่วนนี้ได้เฉพาะบนเซิร์ฟเวอร์');
+		}
+		// read both pipes while waiting for the exit: a full pipe would otherwise stall Python and us with it
+		const [output, errorText, exitCode] = await Promise.all([
+			new Response(proc.stdout).arrayBuffer(),
+			new Response(proc.stderr).text(),
+			proc.exited
+		]);
+		if (exitCode !== 0) {
+			// the traceback goes to the server log, not to the user
+			console.error(`${scriptName} ${args.join(' ')} exited with ${exitCode}:\n${errorText}`);
+			throw new HttpError(500, failMessage);
+		}
+		return output;
+	} finally {
+		activePdfJobs -= 1;
 	}
-	// read both pipes while waiting for the exit: a full pipe would otherwise stall Python and us with it
-	const [output, errorText, exitCode] = await Promise.all([
-		new Response(proc.stdout).arrayBuffer(),
-		new Response(proc.stderr).text(),
-		proc.exited
-	]);
-	if (exitCode !== 0) {
-		// the traceback goes to the server log, not to the user
-		console.error(`${scriptName} ${args.join(' ')} exited with ${exitCode}:\n${errorText}`);
-		throw new HttpError(500, failMessage);
-	}
-	return output;
 }
 
 /**

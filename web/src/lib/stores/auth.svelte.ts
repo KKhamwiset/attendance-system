@@ -101,6 +101,18 @@ class AuthStore {
 		apiClient.setToken(token);
 	}
 
+	/** Student sets or changes own personal password; invalidates older sessions and refreshes user flags. */
+	async changeStudentPassword(currentPassword: string, newPassword: string) {
+		const { token } = await apiClient.request<{ token: string }>('/auth/student/password/change', {
+			method: 'POST',
+			body: { currentPassword, newPassword }
+		});
+		apiClient.setToken(token);
+		if (this.user) {
+			this.user = { ...this.user, hasCustomPassword: true };
+		}
+	}
+
 	async logout() {
 		apiClient.setToken(null);
 		await loadAppData(false);

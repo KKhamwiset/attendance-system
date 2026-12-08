@@ -25,9 +25,24 @@ import { LineService } from './modules/line/service';
 
 const INTERNAL_ERROR_MESSAGE = 'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่อีกครั้ง — ถ้ายังไม่ได้ ให้แจ้งผู้ดูแลระบบ';
 
+/** Defense-in-depth HTTP security headers attached to every API and SPA response. */
+function applySecurityHeaders(headers: Record<string, string | number | undefined>) {
+	headers['x-content-type-options'] = 'nosniff';
+	headers['x-frame-options'] = 'DENY';
+	headers['referrer-policy'] = 'strict-origin-when-cross-origin';
+	headers['permissions-policy'] = 'camera=(self), microphone=(), geolocation=()';
+	if (process.env.NODE_ENV === 'production') {
+		headers['strict-transport-security'] = 'max-age=31536000; includeSubDomains';
+	}
+}
+
 // Every error reaches the browser as { message } in Thai. Unexpected errors are logged here and never sent as-is,
 // so database/query details stay on the server.
 export const app = new Elysia({ prefix: '/api' })
+	.onAfterHandle({ as: 'global' }, ({ set }) => {
+		applySecurityHeaders(set.headers);
+	})
+	.get('/health', () => ({ ok: true }))
 	.onError({ as: 'global' }, ({ code, error, status, request }) => {
 		if (error instanceof HttpError) {
 			return status(error.code, { message: error.message });
@@ -108,6 +123,7 @@ async function withWebApp(webDir: string) {
 	const indexPath = join(rootDir, 'index.html');
 	const contentSecurityPolicy = await buildContentSecurityPolicy(await Bun.file(indexPath).text());
 	return new Elysia().use(app).get('/*', async ({ params, set }) => {
+		applySecurityHeaders(set.headers);
 		const filePath = resolve(rootDir, normalize(params['*'] || 'index.html'));
 		if (filePath.startsWith(rootDir + sep) && (await Bun.file(filePath).exists())) {
 			if (filePath.includes(`${sep}_app${sep}immutable${sep}`)) {

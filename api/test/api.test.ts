@@ -1112,3 +1112,85 @@ describe('student behavior points', () => {
 		expect((await call('GET', `/behavior/${recordId}/photo`, { token: adminToken })).status).toBe(404);
 	});
 });
+
+describe('security hardening', () => {
+	test('sets defense-in-depth security headers and exposes /health', async () => {
+		const health = await call('GET', '/health');
+		expect(health.status).toBe(200);
+		expect(health.data).toEqual({ ok: true });
+		expect(health.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(health.headers.get('x-frame-options')).toBe('DENY');
+		expect(health.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+		expect(health.headers.get('permissions-policy')).toContain('camera=(self)');
+	});
+
+	test('student can set a personal password, invalidating old tokens, and homeroom teacher can reset it', async () => {
+		const room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const student = await prisma.student.create({
+			data: { code: 'SEC901', number: 88, prefix: 'ด.ช.', firstName: 'รหัส', lastName: 'ส่วนตัว', classroomId: room.id }
+		});
+		const defaultPassword = `${student.code}${student.number}`;
+
+		const firstLogin = await call('POST', '/auth/student', { body: { code: student.code, password: defaultPassword } });
+		expect(firstLogin.status).toBe(200);
+		const oldToken = firstLogin.data.token as string;
+
+		const meBefore = await call('GET', '/auth/me', { token: oldToken });
+		expect(meBefore.data.hasCustomPassword).toBe(false);
+
+		const changed = await call('POST', '/auth/student/password/change', {
+			token: oldToken,
+			body: { currentPassword: defaultPassword, newPassword: 'MySecret99!' }
+		});
+		expect(changed.status).toBe(200);
+		const freshToken = changed.data.token as string;
+
+		// Old token invalidated immediately; default password rejected; new password accepted
+		expect((await call('GET', '/auth/me', { token: oldToken })).status).toBe(401);
+		expect((await call('POST', '/auth/student', { body: { code: student.code, password: defaultPassword } })).status).toBe(401);
+		expect((await call('POST', '/auth/student', { body: { code: student.code, password: 'MySecret99!' } })).status).toBe(200);
+		expect((await call('GET', '/auth/me', { token: freshToken })).data.hasCustomPassword).toBe(true);
+
+		// Homeroom teacher resets password back to default
+		expect((await call('POST', `/students/${student.id}/reset-password`, { token: homeroomToken })).status).toBe(200);
+		expect((await call('GET', '/auth/me', { token: freshToken })).status).toBe(401);
+		expect((await call('POST', '/auth/student', { body: { code: student.code, password: defaultPassword } })).status).toBe(200);
+	});
+
+	test('deleting an individual student also cleans up their R2 leave attachment and behavior photo', async () => {
+		const room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const student = await prisma.student.create({
+			data: { code: 'SEC902', number: 89, prefix: 'ด.ญ.', firstName: 'ลบ', lastName: 'ไฟล์แนบ', classroomId: room.id }
+		});
+		const studentToken = (
+			await call('POST', '/auth/student', { body: { code: student.code, password: `${student.code}${student.number}` } })
+		).data.token as string;
+
+		const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+		const leave = await call('POST', '/leaves', {
+			token: studentToken,
+			body: { type: 'SICK', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'ทดสอบลบ R2' }
+		});
+		const leaveForm = new FormData();
+		leaveForm.append('file', new File([pngBytes], 'leave.png', { type: 'image/png' }));
+		await call('PUT', `/leaves/${leave.data.id}/attachment`, { token: studentToken, form: leaveForm });
+
+		const behavior = await call('POST', '/behavior', {
+			token: homeroomToken,
+			body: { studentId: student.id, date: '2026-12-09', points: -5, category: 'ความประพฤติ', reason: 'ทดสอบลบ R2' }
+		});
+		const behForm = new FormData();
+		behForm.append('file', new File([pngBytes], 'beh.png', { type: 'image/png' }));
+		await call('PUT', `/behavior/${behavior.data.id}/photo`, { token: homeroomToken, form: behForm });
+
+		const leaveRow = await prisma.leaveRequest.findUniqueOrThrow({ where: { id: leave.data.id }, select: { attachmentKey: true } });
+		const behRow = await prisma.behaviorRecord.findUniqueOrThrow({ where: { id: behavior.data.id }, select: { photoKey: true } });
+		expect(await getObject(leaveRow.attachmentKey!)).not.toBeNull();
+		expect(await getObject(behRow.photoKey!)).not.toBeNull();
+
+		// Delete student and confirm both R2 files are deleted
+		expect((await call('DELETE', `/students/${student.id}`, { token: adminToken })).status).toBe(200);
+		expect(await getObject(leaveRow.attachmentKey!)).toBeNull();
+		expect(await getObject(behRow.photoKey!)).toBeNull();
+	});
+});

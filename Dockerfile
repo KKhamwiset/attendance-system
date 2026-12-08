@@ -23,7 +23,12 @@ COPY api/package.json api/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY api/ ./
 # prisma.config.ts reads DATABASE_URL; generate does not connect, so a placeholder is enough here.
-RUN DATABASE_URL=postgresql://build:build@localhost:5432/build bunx prisma generate
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build bunx prisma generate \
+	&& groupadd --system app && useradd --system --gid app --home-dir /app app \
+	&& chown -R app:app /app
 
+USER app
 ENV NODE_ENV=production WEB_DIR=/app/web/build
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+	CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 CMD ["sh", "-c", "bunx prisma migrate deploy && bun prisma/seed-if-empty.ts && bun src/index.ts"]
