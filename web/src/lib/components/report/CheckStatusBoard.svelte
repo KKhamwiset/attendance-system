@@ -45,7 +45,8 @@
 	}
 
 	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
-	const currentPeriodNumber = $derived(boardDate === TODAY_KEY ? academicStore.getCurrentPeriod() : undefined);
+	const boardHoliday = $derived(academicStore.getHoliday(boardDate));
+	const currentPeriodNumber = $derived(boardDate === TODAY_KEY && !boardHoliday ? academicStore.getCurrentPeriod() : undefined);
 	/** classroomId -> period -> session. */
 	const sessionsByRoom = $derived.by(() => {
 		const map = new Map<string, Map<number, PublicOverview['checkedOnDate'][number]>>();
@@ -66,10 +67,10 @@
 	});
 	/** Periods that have started on this day (all of them for a past day) — a room "should" have checked these. */
 	const duePeriodNumbers = $derived(
-		boardDate < TODAY_KEY
-			? sortedPeriods.map((period) => period.number)
-			: boardDate > TODAY_KEY
-				? []
+		boardHoliday || boardDate > TODAY_KEY
+			? []
+			: boardDate < TODAY_KEY
+				? sortedPeriods.map((period) => period.number)
 				: sortedPeriods.filter((period) => period.start <= new Date().toTimeString().slice(0, 5)).map((period) => period.number)
 	);
 	/** Periods that are past due but not checked, per room. */
@@ -207,9 +208,13 @@
 
 	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-body">
 		<span class="font-medium text-ink">{formatThaiDate(fromDateKey(boardDate))}</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-present"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-late"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
-		<span class="flex items-center gap-2"><span class="size-3 rounded-sm border-2 border-line-strong bg-white"></span>ยังไม่เช็คเลย <b class="figure">{roomSummary.none}</b> ห้อง</span>
+		{#if boardHoliday}
+			<Badge>วันหยุดโรงเรียน · {boardHoliday.name}</Badge>
+		{:else}
+			<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-present"></span>ครบทุกคาบที่ถึงเวลา <b class="figure">{roomSummary.complete}</b> ห้อง</span>
+			<span class="flex items-center gap-2"><span class="size-3 rounded-sm bg-late"></span>เช็คบางคาบ <b class="figure">{roomSummary.partial}</b> ห้อง</span>
+			<span class="flex items-center gap-2"><span class="size-3 rounded-sm border-2 border-line-strong bg-white"></span>ยังไม่เช็คเลย <b class="figure">{roomSummary.none}</b> ห้อง</span>
+		{/if}
 		{#if isLoading}<LoaderCircle size={16} class="animate-spin text-ink-faint" />{/if}
 	</div>
 

@@ -14,7 +14,7 @@ const classroomName = async (id: string) => (await prisma.classroom.findUnique({
 export abstract class StudentService {
 	static async list(classroomId?: string) {
 		const students = await prisma.student.findMany({
-			where: classroomId ? { classroomId } : undefined,
+			where: { status: 'ACTIVE', ...(classroomId ? { classroomId } : {}) },
 			select: rosterStudentSelect,
 			orderBy: [{ classroomId: 'asc' }, { number: 'asc' }]
 		});

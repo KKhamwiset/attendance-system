@@ -35,6 +35,7 @@
 		LogOut,
 		Clock,
 		CalendarDays,
+		CalendarRange,
 		History,
 		LoaderCircle
 	} from '@lucide/svelte';
@@ -100,6 +101,7 @@
 					items: [
 						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: academicStore.subjects.length },
 						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length },
+						{ href: '/admin/calendar', label: 'ภาคเรียนและวันหยุด', icon: CalendarRange, count: academicStore.holidays.length || undefined },
 						{
 							href: '/admin/timetable',
 							label: 'ตารางเรียน',

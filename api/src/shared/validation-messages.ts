@@ -33,7 +33,12 @@ const FIELD_LABELS: Record<string, string> = {
 	homeroomClassroomIds: 'ห้องที่เป็นที่ปรึกษา',
 	homeroomTeacherIds: 'ครูที่ปรึกษา',
 	category: 'ประเภท',
-	before: 'ตำแหน่งหน้า'
+	before: 'ตำแหน่งหน้า',
+	year: 'ปีการศึกษา',
+	semester: 'ภาคเรียน',
+	startDate: 'วันเปิดภาคเรียน',
+	endDate: 'วันปิดภาคเรียน',
+	academicYear: 'ปีการศึกษาที่จบ'
 };
 
 type SchemaHints = { minLength?: number; maxLength?: number; minimum?: number; maximum?: number; minItems?: number; maxItems?: number; pattern?: string };

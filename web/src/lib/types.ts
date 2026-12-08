@@ -85,6 +85,29 @@ export interface Period {
 	end: string;
 }
 
+export interface AcademicTerm {
+	id: string;
+	year: number;
+	semester: number;
+	name: string;
+	startDate: string;
+	endDate: string;
+	isActive: boolean;
+}
+
+export interface SchoolHoliday {
+	id: string;
+	date: string;
+	name: string;
+}
+
+export interface PromotionPreview {
+	byGrade: { fromGrade: number; toGrade: number | null; studentCount: number; roomCount: number }[];
+	promotingCount: number;
+	graduatingCount: number;
+	roomsToCreate: string[];
+}
+
 /** One change-history entry (admin log page); see api/src/shared/audit.ts. */
 export interface AuditLogEntry {
 	id: string;

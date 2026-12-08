@@ -1,14 +1,28 @@
-import type { Period, Subject } from '#lib/types.js';
+import type { AcademicTerm, Period, PromotionPreview, SchoolHoliday, Subject } from '#lib/types.js';
 import { normalizeSubjectCode } from '#lib/utils/attendance.js';
 import { apiClient } from './api.svelte.js';
 
 class AcademicStore {
 	/** The school day's periods, loaded for everyone (public). */
 	periods = $state<Period[]>([]);
+	terms = $state<AcademicTerm[]>([]);
+	holidays = $state<SchoolHoliday[]>([]);
 	subjects = $state<Subject[]>([]);
 
 	async loadPublic() {
-		this.periods = await apiClient.request<Period[]>('/periods');
+		const [periods, calendar] = await Promise.all([
+			apiClient.request<Period[]>('/periods'),
+			apiClient.request<{ terms: AcademicTerm[]; holidays: SchoolHoliday[] }>('/calendar')
+		]);
+		this.periods = periods;
+		this.terms = calendar.terms;
+		this.holidays = calendar.holidays;
+	}
+
+	async loadCalendar() {
+		const calendar = await apiClient.request<{ terms: AcademicTerm[]; holidays: SchoolHoliday[] }>('/calendar');
+		this.terms = calendar.terms;
+		this.holidays = calendar.holidays;
 	}
 
 	async loadPrivate() {
@@ -17,6 +31,14 @@ class AcademicStore {
 
 	clearPrivate() {
 		this.subjects = [];
+	}
+
+	get activeTerm(): AcademicTerm | undefined {
+		return this.terms.find((term) => term.isActive) ?? this.terms[0];
+	}
+
+	getHoliday(dateKey: string): SchoolHoliday | undefined {
+		return this.holidays.find((holiday) => holiday.date === dateKey);
 	}
 
 	/** The period's times; a period removed from the timetable shows "–" instead of breaking old records. */
@@ -42,7 +64,7 @@ class AcademicStore {
 
 	async savePeriod(period: Period) {
 		await apiClient.request(`/periods/${period.number}`, { method: 'PUT', body: { start: period.start, end: period.end } });
-		await this.loadPublic();
+		this.periods = await apiClient.request<Period[]>('/periods');
 	}
 
 	async deletePeriod(periodNumber: number) {
@@ -55,7 +77,7 @@ class AcademicStore {
 			method: 'POST',
 			body: { rows, ...(skipped?.length ? { skipped } : {}) }
 		});
-		await this.loadPublic();
+		this.periods = await apiClient.request<Period[]>('/periods');
 		return result;
 	}
 
@@ -79,6 +101,46 @@ class AcademicStore {
 		});
 		await this.loadPrivate();
 		return result;
+	}
+
+	// ---------- academic terms & school holidays ----------
+	async createTerm(payload: { year: number; semester: number; name?: string; startDate: string; endDate: string; isActive?: boolean }) {
+		await apiClient.request<AcademicTerm>('/calendar/terms', { method: 'POST', body: payload });
+		await this.loadCalendar();
+	}
+
+	async updateTerm(
+		id: string,
+		payload: Partial<{ year: number; semester: number; name: string; startDate: string; endDate: string; isActive: boolean }>
+	) {
+		await apiClient.request<AcademicTerm>(`/calendar/terms/${id}`, { method: 'PATCH', body: payload });
+		await this.loadCalendar();
+	}
+
+	async deleteTerm(id: string) {
+		await apiClient.request(`/calendar/terms/${id}`, { method: 'DELETE' });
+		this.terms = this.terms.filter((term) => term.id !== id);
+	}
+
+	async addHoliday(date: string, name: string) {
+		await apiClient.request<SchoolHoliday>('/calendar/holidays', { method: 'POST', body: { date, name } });
+		await this.loadCalendar();
+	}
+
+	async deleteHoliday(id: string) {
+		await apiClient.request(`/calendar/holidays/${id}`, { method: 'DELETE' });
+		this.holidays = this.holidays.filter((holiday) => holiday.id !== id);
+	}
+
+	previewPromotion() {
+		return apiClient.request<PromotionPreview>('/calendar/promote/preview');
+	}
+
+	runPromotion(academicYear: number) {
+		return apiClient.request<{ promotedCount: number; graduatedCount: number; createdRooms: string[] }>('/calendar/promote', {
+			method: 'POST',
+			body: { academicYear }
+		});
 	}
 }
 

@@ -102,6 +102,10 @@ export abstract class AttendanceService {
 		if (weekday === 0 || weekday === 6) {
 			throw new HttpError(400, 'วันที่เลือกไม่ใช่วันเรียน');
 		}
+		const holiday = await prisma.schoolHoliday.findUnique({ where: { date }, select: { name: true } });
+		if (holiday) {
+			throw new HttpError(400, `วันที่เลือกเป็นวันหยุดโรงเรียน (${holiday.name})`);
+		}
 		const isHomeroom = body.period === HOMEROOM_PERIOD;
 		const normalizedSubjectCode = normalizeSubjectCode(body.subjectCode);
 		const subjectCode = isHomeroom ? normalizedSubjectCode || HOMEROOM_SUBJECT_CODE : normalizedSubjectCode;
@@ -118,7 +122,7 @@ export abstract class AttendanceService {
 
 		const studentIds = Object.keys(body.records);
 		const students = await prisma.student.findMany({
-			where: { id: { in: studentIds }, classroomId: classroom.id },
+			where: { id: { in: studentIds }, classroomId: classroom.id, status: 'ACTIVE' },
 			select: { id: true, number: true, prefix: true, firstName: true, lastName: true },
 			orderBy: { number: 'asc' }
 		});

@@ -35,7 +35,7 @@ const { prisma } = await import('../src/shared/db');
 
 export async function resetDatabase() {
 	await prisma.$executeRawUnsafe(
-		'TRUNCATE "AuditLog", "Attendance", "AttendanceSession", "ScheduleSlot", "Student", "Classroom", "Teacher", "User", "Subject", "School" CASCADE'
+		'TRUNCATE "AuditLog", "Attendance", "AttendanceSession", "ScheduleSlot", "Student", "Classroom", "Teacher", "User", "Subject", "School", "AcademicTerm", "SchoolHoliday" CASCADE'
 	);
 }
 

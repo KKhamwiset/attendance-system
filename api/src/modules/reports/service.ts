@@ -146,7 +146,7 @@ export abstract class ReportService {
 		const date = toDbDate(dateKey);
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId } });
 		const [students, sessions] = await Promise.all([
-			prisma.student.findMany({ where: { classroomId: classroom.id }, select: studentSelect, orderBy: { number: 'asc' } }),
+			prisma.student.findMany({ where: { classroomId: classroom.id, status: 'ACTIVE' }, select: studentSelect, orderBy: { number: 'asc' } }),
 			prisma.attendanceSession.findMany({
 				where: { classroomId: classroom.id, date },
 				select: sessionSelect,
@@ -222,7 +222,7 @@ export abstract class ReportService {
 		const { from, to } = toDbDateRange(fromDate, toDate);
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id: classroomId }, select: { name: true } });
 		const [students, groups, school] = await Promise.all([
-			prisma.student.findMany({ where: { classroomId }, select: studentSelect, orderBy: { number: 'asc' } }),
+			prisma.student.findMany({ where: { classroomId, status: 'ACTIVE' }, select: studentSelect, orderBy: { number: 'asc' } }),
 			prisma.attendance.groupBy({
 				by: ['studentId', 'status'],
 				where: { session: { classroomId, date: { gte: from, lte: to } } },

@@ -17,6 +17,10 @@
 	const sortedPeriods = $derived([...academicStore.periods].sort((first, second) => first.start.localeCompare(second.start)));
 	/** What the school day is doing at this minute. */
 	const dayState = $derived.by(() => {
+		const todayHoliday = academicStore.getHoliday(toDateKey(TODAY));
+		if (todayHoliday) {
+			return { tone: 'quiet', text: `วันหยุดโรงเรียน · ${todayHoliday.name}` } as const;
+		}
 		if (toDateKey(now) !== toDateKey(TODAY)) {
 			return { tone: 'quiet', text: 'วันหยุด · แสดงข้อมูลวันเรียนถัดไป' } as const;
 		}

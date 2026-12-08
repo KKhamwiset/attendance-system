@@ -21,6 +21,7 @@
 		{ value: 'teacher', label: 'ครู' },
 		{ value: 'subject', label: 'รายวิชา' },
 		{ value: 'period', label: 'คาบเรียน' },
+		{ value: 'calendar', label: 'ภาคเรียน / วันหยุด' },
 		{ value: 'import', label: 'นำเข้าจาก Excel' },
 		{ value: 'school', label: 'ข้อมูลโรงเรียน' }
 	];

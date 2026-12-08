@@ -756,3 +756,65 @@ describe('LINE bot', () => {
 		expect(await prisma.lineGroup.findUnique({ where: { groupId: GROUP } })).toBeNull();
 	});
 });
+
+describe('academic terms, school holidays, and promotion', () => {
+	test('admin manages terms and holidays, and holidays block attendance saving', async () => {
+		const createdTerm = await call('POST', '/calendar/terms', {
+			token: adminToken,
+			body: { year: 2569, semester: 2, startDate: '2026-11-01', endDate: '2027-03-31', isActive: true }
+		});
+		expect(createdTerm.status).toBe(200);
+		expect(createdTerm.data.name).toBe('ภาคเรียนที่ 2/2569');
+		expect(createdTerm.data.isActive).toBe(true);
+
+		const holidayDate = '2026-12-07';
+		const createdHoliday = await call('POST', '/calendar/holidays', {
+			token: adminToken,
+			body: { date: holidayDate, name: 'วันหยุดชดเชยวันพ่อแห่งชาติ' }
+		});
+		expect(createdHoliday.status).toBe(200);
+
+		const remainingStudents = await prisma.student.findMany({ where: { classroomId, status: 'ACTIVE' }, select: { id: true } });
+		const blockedSave = await call('PUT', '/attendance', {
+			token: homeroomToken,
+			body: {
+				classroomId,
+				date: holidayDate,
+				period: 1,
+				subjectCode: 'ค21101',
+				records: Object.fromEntries(remainingStudents.map((student) => [student.id, 'present']))
+			}
+		});
+		expect(blockedSave.status).toBe(400);
+		expect(blockedSave.data.message).toContain('วันหยุดโรงเรียน');
+
+		const calendar = (await call('GET', '/calendar')).data;
+		expect(calendar.terms).toHaveLength(1);
+		expect(calendar.holidays).toHaveLength(1);
+	});
+
+	test('promotion preview and execution moves ม.1->ม.2 and graduates ม.6 without losing history', async () => {
+		const m6Room = await prisma.classroom.create({ data: { name: 'ม.6/1', grade: 6, room: 'ห้อง 601' } });
+		const senior = await prisma.student.create({
+			data: { code: 'G601', number: 1, prefix: 'นาย', firstName: 'จบ', lastName: 'มอหก', classroomId: m6Room.id }
+		});
+
+		const preview = await call('GET', '/calendar/promote/preview', { token: adminToken });
+		expect(preview.status).toBe(200);
+		expect(preview.data.graduatingCount).toBe(1);
+		expect(preview.data.promotingCount).toBeGreaterThan(0);
+
+		const promoted = await call('POST', '/calendar/promote', { token: adminToken, body: { academicYear: 2569 } });
+		expect(promoted.status).toBe(200);
+		expect(promoted.data.graduatedCount).toBe(1);
+		expect(promoted.data.promotedCount).toBeGreaterThan(0);
+
+		const updatedSenior = await prisma.student.findUniqueOrThrow({ where: { id: senior.id } });
+		expect(updatedSenior.status).toBe('GRADUATED');
+		expect(updatedSenior.graduatedYear).toBe(2569);
+
+		// Active students list excludes graduated ม.6
+		const activeStudents = (await call('GET', '/students', { token: adminToken })).data as { id: string }[];
+		expect(activeStudents.some((student) => student.id === senior.id)).toBe(false);
+	});
+});

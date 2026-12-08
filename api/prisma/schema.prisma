@@ -20,6 +20,11 @@ enum AttendanceStatus {
   LEAVE
 }
 
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+}
+
 /// Admin login account (email + password). Teachers sign in with a PIN instead.
 model User {
   id             String   @id @default(cuid())
@@ -90,11 +95,14 @@ model Student {
   nickname       String?
   avatar         Bytes?
   avatarMimeType String?
+  status         StudentStatus @default(ACTIVE)
+  graduatedYear  Int?
   classroomId    String
-  classroom      Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroom      Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   attendance     Attendance[]
 
   @@index([classroomId])
+  @@index([status])
 }
 
 /// The school day's periods (same every weekday). Times are "HH:MM", 24-hour; the admin edits them.
@@ -192,4 +200,27 @@ model AuditLog {
   @@index([createdAt])
   @@index([action, createdAt])
   @@index([classroomId, createdAt])
+}
+
+/// A school semester (e.g. ภาคเรียนที่ 1/2569). One term can be active as the default date range.
+model AcademicTerm {
+  id        String   @id @default(cuid())
+  year      Int
+  semester  Int
+  name      String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  isActive  Boolean  @default(false)
+
+  @@unique([year, semester])
+  @@index([isActive])
+}
+
+/// Official school holiday (public holiday / break). Attendance isn't due or allowed on these dates.
+model SchoolHoliday {
+  id   String   @id @default(cuid())
+  date DateTime @unique @db.Date
+  name String
+
+  @@index([date])
 }
