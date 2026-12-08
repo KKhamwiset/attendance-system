@@ -79,10 +79,11 @@ export abstract class ClassroomService {
 	 */
 	static async remove(actor: AuditActor, id: string) {
 		const classroom = await prisma.classroom.findUniqueOrThrow({ where: { id } });
-		const [studentCount, sessionCount, photoSessions] = await Promise.all([
+		const [studentCount, sessionCount, photoSessions, leaveAttachments] = await Promise.all([
 			prisma.student.count({ where: { classroomId: id } }),
 			prisma.attendanceSession.count({ where: { classroomId: id } }),
-			prisma.attendanceSession.findMany({ where: { classroomId: id, photoKey: { not: null } }, select: { photoKey: true } })
+			prisma.attendanceSession.findMany({ where: { classroomId: id, photoKey: { not: null } }, select: { photoKey: true } }),
+			prisma.leaveRequest.findMany({ where: { classroomId: id, attachmentKey: { not: null } }, select: { attachmentKey: true } })
 		]);
 		await prisma.$transaction(async (transaction) => {
 			await transaction.classroom.delete({ where: { id } });
@@ -97,7 +98,10 @@ export abstract class ClassroomService {
 				transaction
 			);
 		});
-		await Promise.all(photoSessions.map((session) => deleteObject(session.photoKey!)));
+		await Promise.all([
+			...photoSessions.map((session) => deleteObject(session.photoKey!)),
+			...leaveAttachments.map((leave) => deleteObject(leave.attachmentKey!))
+		]);
 		return { ok: true };
 	}
 

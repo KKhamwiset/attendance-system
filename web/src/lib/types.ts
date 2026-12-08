@@ -193,3 +193,27 @@ export interface AtRiskReport {
 	students: AtRiskStudentEntry[];
 }
 
+export type LeaveType = 'SICK' | 'PERSONAL' | 'OTHER';
+export type LeaveRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface LeaveRequest {
+	id: string;
+	studentId: string;
+	classroomId: string;
+	student: Student;
+	classroom: { id: string; name: string; grade: number; room: string };
+	type: LeaveType;
+	startDate: string;
+	endDate: string;
+	reason: string;
+	hasAttachment: boolean;
+	status: LeaveRequestStatus;
+	reviewedByRole: 'ADMIN' | 'TEACHER' | 'STUDENT' | null;
+	reviewedById: string | null;
+	reviewedByName: string | null;
+	reviewNote: string | null;
+	reviewedAt: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
+

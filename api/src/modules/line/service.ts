@@ -385,6 +385,24 @@ export abstract class LineService {
 		return { sent };
 	}
 
+	/** Best-effort text notification to every LINE group bound to `classroomId`. Silent no-op when LINE isn't configured. */
+	static async notifyClassroomGroups(classroomId: string, messageText: string) {
+		if (!LineService.isEnabled()) {
+			return { sent: 0 };
+		}
+		const groups = await prisma.lineGroup.findMany({ where: { classroomId }, select: { groupId: true } });
+		if (groups.length === 0) {
+			return { sent: 0 };
+		}
+		let sent = 0;
+		for (const group of groups) {
+			if (await push(group.groupId, [text(messageText)])) {
+				sent++;
+			}
+		}
+		return { sent };
+	}
+
 	/** Start the daily push when LINE_DAILY_PUSH_AT is set (checked twice a minute, Monday–Friday, once a day). */
 	static startDailyPush() {
 		const { dailyPushAt } = config();

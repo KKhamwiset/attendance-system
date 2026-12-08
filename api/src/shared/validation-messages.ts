@@ -41,7 +41,11 @@ const FIELD_LABELS: Record<string, string> = {
 	academicYear: 'ปีการศึกษาที่จบ',
 	warnThreshold: 'เกณฑ์เฝ้าระวัง',
 	riskThreshold: 'เกณฑ์เสี่ยง มส.',
-	minSessions: 'จำนวนคาบขั้นต่ำ'
+	minSessions: 'จำนวนคาบขั้นต่ำ',
+	studentId: 'นักเรียน',
+	type: 'ประเภทการลา',
+	reason: 'เหตุผล',
+	reviewNote: 'หมายเหตุการพิจารณา'
 };
 
 type SchemaHints = { minLength?: number; maxLength?: number; minimum?: number; maximum?: number; minItems?: number; maxItems?: number; pattern?: string };

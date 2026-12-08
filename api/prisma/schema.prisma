@@ -25,6 +25,18 @@ enum StudentStatus {
   GRADUATED
 }
 
+enum LeaveType {
+  SICK
+  PERSONAL
+  OTHER
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 /// Admin login account (email + password). Teachers sign in with a PIN instead.
 model User {
   id             String   @id @default(cuid())
@@ -67,6 +79,7 @@ model Classroom {
   timetable          Bytes?
   timetableUpdatedAt DateTime?
   lineGroups         LineGroup[]
+  leaveRequests      LeaveRequest[]
 }
 
 /// A LINE group the school's LINE bot was invited to (e.g. a room's parents' group). Saved when the bot joins,
@@ -98,8 +111,9 @@ model Student {
   status         StudentStatus @default(ACTIVE)
   graduatedYear  Int?
   classroomId    String
-  classroom      Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroom      Classroom      @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   attendance     Attendance[]
+  leaveRequests  LeaveRequest[]
 
   @@index([classroomId])
   @@index([status])
@@ -224,4 +238,31 @@ model SchoolHoliday {
   name String
 
   @@index([date])
+}
+
+/// Online student leave request; approved leaves pre-fill "LEAVE" on attendance sheets.
+model LeaveRequest {
+  id                 String             @id @default(cuid())
+  studentId          String
+  student            Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classroomId        String
+  classroom          Classroom          @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  type               LeaveType
+  startDate          DateTime           @db.Date
+  endDate            DateTime           @db.Date
+  reason             String
+  attachmentKey      String?
+  attachmentMimeType String?
+  status             LeaveRequestStatus @default(PENDING)
+  reviewedByRole     Role?
+  reviewedById       String?
+  reviewedByName     String?
+  reviewNote         String?
+  reviewedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([studentId, createdAt])
+  @@index([classroomId, status, startDate, endDate])
+  @@index([status, startDate, endDate])
 }

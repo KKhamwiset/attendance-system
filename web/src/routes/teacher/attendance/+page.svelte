@@ -9,11 +9,12 @@
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import type { AttendanceSession, Status } from '#lib/types.js';
+	import type { AttendanceSession, LeaveRequest, LeaveType, Status } from '#lib/types.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
+	import { leaveStore } from '#lib/stores/leaves.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import {
 		HOMEROOM_SUBJECT_CODE,
@@ -38,6 +39,7 @@
 		leave: 'bg-leave-100 text-leave-ink ring-2 ring-leave ring-inset font-semibold'
 	};
 	const ROW_TINT_CLASS: Partial<Record<Status, string>> = { absent: 'bg-absent-50/70', late: 'bg-late-50/70', leave: 'bg-leave-50/70' };
+	const LEAVE_TYPE_LABELS: Record<LeaveType, string> = { SICK: 'ลาป่วย', PERSONAL: 'ลากิจ', OTHER: 'ลาอื่นๆ' };
 	const MAX_BACKDATE_DAYS = 14;
 	const earliestBackdateKey = addDaysToDateKey(TODAY_KEY, -MAX_BACKDATE_DAYS);
 	const currentPeriodNumber = academicStore.getCurrentPeriod();
@@ -49,6 +51,8 @@
 	let selectedDate = $state(TODAY_KEY);
 	let backdateSessions = $state<AttendanceSession[]>([]);
 	let isLoadingDateSessions = $state(false);
+	let approvedLeavesByStudentId = $state<Record<string, LeaveRequest>>({});
+	const approvedLeaveCount = $derived(Object.keys(approvedLeavesByStudentId).length);
 
 	const isBackdate = $derived(selectedDate !== TODAY_KEY);
 	const selectedDateObj = $derived(fromDateKey(selectedDate));
@@ -89,6 +93,37 @@
 			.finally(() => {
 				if (isCurrent) {
 					isLoadingDateSessions = false;
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	});
+
+	// Load approved online leave requests for this room + date to pre-fill "leave" on unsaved periods.
+	$effect(() => {
+		const targetRoomId = classroom?.id;
+		const date = selectedDate;
+		if (!targetRoomId || !date) {
+			approvedLeavesByStudentId = {};
+			return;
+		}
+		let isCurrent = true;
+		leaveStore
+			.listApprovedForClassroomDate(targetRoomId, date)
+			.then((approved) => {
+				if (!isCurrent) {
+					return;
+				}
+				const nextMap: Record<string, LeaveRequest> = {};
+				for (const item of approved) {
+					nextMap[item.studentId] = item;
+				}
+				approvedLeavesByStudentId = nextMap;
+			})
+			.catch(() => {
+				if (isCurrent) {
+					approvedLeavesByStudentId = {};
 				}
 			});
 		return () => {
@@ -146,14 +181,21 @@
 	let removeSavedPhoto = $state(false);
 	let isSaving = $state(false);
 
-	// Load the saved session (or default everyone to present) whenever room/date/period changes.
+	// Load the saved session (or default everyone to present, pre-filling approved leaves) whenever room/date/period changes.
 	$effect(() => {
 		const _date = selectedDate;
 		void _date;
 		const savedStatuses = savedSession?.records ?? {};
+		const approvedLeaves = approvedLeavesByStudentId;
 		const nextStatuses: Record<string, Status> = {};
 		for (const student of roster) {
-			nextStatuses[student.id] = savedStatuses[student.id] ?? 'present';
+			if (savedSession) {
+				nextStatuses[student.id] = savedStatuses[student.id] ?? 'present';
+			} else if (approvedLeaves[student.id]) {
+				nextStatuses[student.id] = 'leave';
+			} else {
+				nextStatuses[student.id] = 'present';
+			}
 		}
 		statusByStudentId = nextStatuses;
 		subjectCode = savedSession?.subjectCode ?? (isHomeroom ? HOMEROOM_SUBJECT_CODE : '');
@@ -321,6 +363,14 @@
 				</div>
 			{/if}
 
+			{#if approvedLeaveCount > 0}
+				<div class="mt-3 rounded-lg border border-leave/30 bg-leave-50/80 px-3.5 py-2 text-small text-leave-ink">
+					มีนักเรียนได้รับอนุมัติใบลาออนไลน์แล้ว <b>{approvedLeaveCount} คน</b> ในวันที่นี้{savedSession
+						? ' (คาบนี้บันทึกแล้ว — แสดงป้ายใบลากำกับไว้)'
+						: ' — ระบบตั้งสถานะ "ลา" ให้อัตโนมัติแล้ว'}
+				</div>
+			{/if}
+
 			<div class="mt-4 grid gap-4">
 				<div>
 					<p class="label">คาบ</p>
@@ -461,10 +511,14 @@
 		<ul class="divide-y divide-line sm:hidden">
 			{#each roster as student (student.id)}
 				{@const studentStatus = statusByStudentId[student.id]}
+				{@const approvedLeave = approvedLeavesByStudentId[student.id]}
 				<li class="px-4 py-3.5 transition-colors {ROW_TINT_CLASS[studentStatus] ?? ''}">
-					<div class="mb-2.5 flex items-baseline gap-2.5">
+					<div class="mb-2.5 flex flex-wrap items-baseline gap-2">
 						<span class="mono w-6 shrink-0 text-ink-faint">{student.number}</span>
 						<span class="min-w-0 flex-1 text-lead font-medium text-ink">{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</span>
+						{#if approvedLeave}
+							<Badge>ใบลาอนุมัติ · {LEAVE_TYPE_LABELS[approvedLeave.type]}</Badge>
+						{/if}
 					</div>
 					<div
 						class="grid grid-cols-4 overflow-hidden rounded-lg border border-line-strong bg-white"
@@ -500,10 +554,18 @@
 				<Table.Body>
 					{#each roster as student (student.id)}
 						{@const studentStatus = statusByStudentId[student.id]}
+						{@const approvedLeave = approvedLeavesByStudentId[student.id]}
 						<Table.Row class={`border-b border-line transition-colors last:border-b-0 ${ROW_TINT_CLASS[studentStatus] ?? 'hover:bg-page/70'}`}>
 							<Table.Cell class="mono pl-5 text-ink-faint">{student.number}</Table.Cell>
 							<Table.Cell class="mono hidden text-ink-faint md:table-cell">{student.code}</Table.Cell>
-							<Table.Cell class="px-4 font-medium text-ink">{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</Table.Cell>
+							<Table.Cell class="px-4 font-medium text-ink">
+								<div class="flex flex-wrap items-center gap-2">
+									<span>{getFullName(student)}{#if student.nickname}<span class="font-normal text-ink-faint"> ({student.nickname})</span>{/if}</span>
+									{#if approvedLeave}
+										<Badge title={approvedLeave.reason}>ใบลาอนุมัติ · {LEAVE_TYPE_LABELS[approvedLeave.type]}</Badge>
+									{/if}
+								</div>
+							</Table.Cell>
 							<Table.Cell class="pr-5 pl-0">
 								<div
 									class="ml-auto flex w-fit overflow-hidden rounded-lg border border-line-strong bg-white"

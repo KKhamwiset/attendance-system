@@ -947,3 +947,92 @@ describe('at-risk (มส.) attendance report', () => {
 		expect(report.data.students.some((entry: { student: { id: string } }) => entry.student.id === controlStudent.id)).toBe(false);
 	});
 });
+
+describe('online student leave requests', () => {
+	test('student submits leave with R2 attachment, homeroom teacher approves, and date query finds approved leave', async () => {
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const homeroomTeacher = await prisma.teacher.findFirstOrThrow({ where: { name: 'ครูประจำชั้น' } });
+		await prisma.classroom.update({
+			where: { id: m2Room.id },
+			data: { homeroomTeachers: { connect: [{ id: homeroomTeacher.id }] } }
+		});
+		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
+		const applicant = m2Students[0]!;
+		const classmate = m2Students[1]!;
+
+		const applicantToken = (
+			await call('POST', '/auth/student', {
+				body: { code: applicant.code, password: `${applicant.code}${applicant.number}` }
+			})
+		).data.token as string;
+		const classmateToken = (
+			await call('POST', '/auth/student', {
+				body: { code: classmate.code, password: `${classmate.code}${classmate.number}` }
+			})
+		).data.token as string;
+
+		// Student creates leave request
+		const created = await call('POST', '/leaves', {
+			token: applicantToken,
+			body: {
+				type: 'SICK',
+				startDate: '2026-12-09',
+				endDate: '2026-12-10',
+				reason: 'ไข้หวัดใหญ่ มีใบรับรองแพทย์'
+			}
+		});
+		expect(created.status).toBe(200);
+		expect(created.data.status).toBe('PENDING');
+		expect(created.data.hasAttachment).toBe(false);
+		const leaveId = created.data.id as string;
+
+		// Upload medical certificate PNG
+		const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+		const uploadForm = new FormData();
+		uploadForm.append('file', new File([pngBytes], 'cert.png', { type: 'image/png' }));
+		const uploaded = await call('PUT', `/leaves/${leaveId}/attachment`, { token: applicantToken, form: uploadForm });
+		expect(uploaded.status).toBe(200);
+		expect(uploaded.data.hasAttachment).toBe(true);
+
+		// Another student cannot see this leave or its attachment
+		const classmateLeaves = await call('GET', '/leaves', { token: classmateToken });
+		expect(classmateLeaves.status).toBe(200);
+		expect(classmateLeaves.data.some((item: { id: string }) => item.id === leaveId)).toBe(false);
+		expect((await call('GET', `/leaves/${leaveId}/attachment`, { token: classmateToken })).status).toBe(403);
+
+		// Applicant and staff can view attachment
+		expect((await call('GET', `/leaves/${leaveId}/attachment`, { token: applicantToken })).status).toBe(200);
+		expect((await call('GET', `/leaves/${leaveId}/attachment`, { token: homeroomToken })).status).toBe(200);
+
+		// Non-homeroom teacher cannot approve
+		expect(
+			(
+				await call('PATCH', `/leaves/${leaveId}/review`, {
+					token: otherTeacherToken,
+					body: { status: 'APPROVED' }
+				})
+			).status
+		).toBe(403);
+
+		// Homeroom teacher approves
+		const approved = await call('PATCH', `/leaves/${leaveId}/review`, {
+			token: homeroomToken,
+			body: { status: 'APPROVED', reviewNote: 'หายไวๆ นะ' }
+		});
+		expect(approved.status).toBe(200);
+		expect(approved.data.status).toBe('APPROVED');
+		expect(approved.data.reviewNote).toBe('หายไวๆ นะ');
+
+		// Student cannot cancel after approval
+		expect((await call('DELETE', `/leaves/${leaveId}`, { token: applicantToken })).status).toBe(403);
+
+		// Attendance pre-fill query by date + status finds approved leave on both 2026-12-09 and 2026-12-10
+		const forDay = await call('GET', `/leaves?classroomId=${m2Room.id}&date=2026-12-10&status=APPROVED`, { token: otherTeacherToken });
+		expect(forDay.status).toBe(200);
+		expect(forDay.data.some((item: { id: string; studentId: string }) => item.id === leaveId && item.studentId === applicant.id)).toBe(true);
+
+		// Admin cleans up
+		expect((await call('DELETE', `/leaves/${leaveId}`, { token: adminToken })).status).toBe(200);
+		expect((await call('GET', `/leaves/${leaveId}/attachment`, { token: adminToken })).status).toBe(404);
+	});
+});

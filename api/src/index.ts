@@ -18,6 +18,7 @@ import { schoolController } from './modules/school';
 import { profileController } from './modules/profile';
 import { auditLogController } from './modules/audit-logs';
 import { calendarController } from './modules/calendar';
+import { leaveController } from './modules/leaves';
 import { lineController } from './modules/line';
 import { LineService } from './modules/line/service';
 
@@ -74,6 +75,7 @@ export const app = new Elysia({ prefix: '/api' })
 	.use(profileController)
 	.use(auditLogController)
 	.use(calendarController)
+	.use(leaveController)
 	.use(lineController);
 
 /**

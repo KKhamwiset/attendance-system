@@ -38,7 +38,8 @@
 		CalendarRange,
 		History,
 		LoaderCircle,
-		AlertTriangle
+		AlertTriangle,
+		CalendarCheck2
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from './TodayHeader.svelte';
@@ -65,6 +66,7 @@
 	// Grouped by what the data is about. The profile lives in the user block at the bottom of the rail, not here.
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const atRiskItem: NavItem = { href: '/at-risk', label: 'นักเรียนเสี่ยง มส.', icon: AlertTriangle };
+	const leaveItem: NavItem = { href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2 };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (authStore.role === 'teacher') {
 			return [
@@ -78,6 +80,7 @@
 							icon: Users,
 							count: classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
 						},
+						leaveItem,
 						atRiskItem,
 						reportItem
 					]
@@ -86,7 +89,7 @@
 		}
 		if (authStore.role === 'admin') {
 			return [
-				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, atRiskItem, reportItem] },
+				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, atRiskItem, leaveItem, reportItem] },
 				{
 					title: 'คนและห้องเรียน',
 					items: [
@@ -127,7 +130,7 @@
 			return [
 				{
 					title: 'นักเรียน',
-					items: [{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck }, reportItem]
+					items: [{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck }, leaveItem, reportItem]
 				}
 			];
 		}
