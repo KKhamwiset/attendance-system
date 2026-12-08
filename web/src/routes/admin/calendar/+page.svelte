@@ -262,7 +262,7 @@
 		<form class="flex flex-wrap items-end gap-2.5 border-b border-line bg-page/40 px-5 py-3.5" onsubmit={submitHoliday}>
 			<div>
 				<Label for="holiday-date">วันที่</Label>
-				<DatePicker bind:value={holidayDate} label="วันที่หยุด" />
+				<DatePicker bind:value={holidayDate} max="2035-12-31" label="วันที่หยุด" />
 			</div>
 			<div class="min-w-44 flex-1">
 				<Label for="holiday-name">ชื่อวันหยุด</Label>
@@ -323,11 +323,11 @@
 		</div>
 		<div>
 			<Label for="term-start">วันเปิดภาคเรียน</Label>
-			<DatePicker bind:value={termForm.startDate} label="วันเปิดภาคเรียน" />
+			<DatePicker bind:value={termForm.startDate} max="2035-12-31" label="วันเปิดภาคเรียน" />
 		</div>
 		<div>
 			<Label for="term-end">วันปิดภาคเรียน</Label>
-			<DatePicker bind:value={termForm.endDate} min={termForm.startDate} label="วันปิดภาคเรียน" />
+			<DatePicker bind:value={termForm.endDate} min={termForm.startDate} max="2035-12-31" label="วันปิดภาคเรียน" />
 		</div>
 		<label class="flex cursor-pointer items-center gap-2 text-body sm:col-span-2">
 			<Checkbox bind:checked={termForm.isActive} />
