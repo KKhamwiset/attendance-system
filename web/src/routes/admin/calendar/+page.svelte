@@ -47,8 +47,11 @@
 
 	function openAddTerm() {
 		editingTermId = null;
-		const defaultYear = academicStore.activeTerm?.year ?? currentBuddhistYear;
-		const defaultSemester = academicStore.activeTerm?.semester === 1 ? 2 : 1;
+		const nowMonth = new Date().getMonth() + 1;
+		const inferredSemester = nowMonth >= 5 && nowMonth <= 10 ? 1 : 2;
+		const inferredYear = nowMonth <= 3 ? currentBuddhistYear - 1 : currentBuddhistYear;
+		const defaultYear = academicStore.activeTerm?.year ?? inferredYear;
+		const defaultSemester = academicStore.activeTerm ? (academicStore.activeTerm.semester === 1 ? 2 : 1) : inferredSemester;
 		const dates = defaultTermDates(defaultYear, defaultSemester);
 		termForm = {
 			year: defaultYear,
