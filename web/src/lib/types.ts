@@ -217,3 +217,40 @@ export interface LeaveRequest {
 	updatedAt: string;
 }
 
+export interface BehaviorRecord {
+	id: string;
+	studentId: string;
+	classroomId: string;
+	student: Student;
+	classroom: { id: string; name: string; grade: number; room: string };
+	date: string;
+	points: number;
+	category: string;
+	reason: string;
+	hasPhoto: boolean;
+	recordedByRole: 'ADMIN' | 'TEACHER' | 'STUDENT';
+	recordedById: string;
+	recordedByName: string;
+	createdAt: string;
+}
+
+export interface StudentBehaviorSummary {
+	student: Student;
+	classroom: { id: string; name: string; grade: number; room: string };
+	baseScore: number;
+	delta: number;
+	currentScore: number;
+	addCount: number;
+	deductCount: number;
+	recordCount: number;
+}
+
+export interface BehaviorResponse {
+	baseScore: number;
+	from: string | null;
+	to: string | null;
+	termName: string | null;
+	records: BehaviorRecord[];
+	summaries: StudentBehaviorSummary[];
+}
+

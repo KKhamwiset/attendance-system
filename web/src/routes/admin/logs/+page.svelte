@@ -23,6 +23,7 @@
 		{ value: 'period', label: 'คาบเรียน' },
 		{ value: 'calendar', label: 'ภาคเรียน / วันหยุด' },
 		{ value: 'leave', label: 'ใบลา' },
+		{ value: 'behavior', label: 'ความประพฤติ' },
 		{ value: 'import', label: 'นำเข้าจาก Excel' },
 		{ value: 'school', label: 'ข้อมูลโรงเรียน' }
 	];

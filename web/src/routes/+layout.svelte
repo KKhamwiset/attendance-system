@@ -39,7 +39,8 @@
 		History,
 		LoaderCircle,
 		AlertTriangle,
-		CalendarCheck2
+		CalendarCheck2,
+		Award
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from './TodayHeader.svelte';
@@ -67,6 +68,7 @@
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const atRiskItem: NavItem = { href: '/at-risk', label: 'นักเรียนเสี่ยง มส.', icon: AlertTriangle };
 	const leaveItem: NavItem = { href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2 };
+	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (authStore.role === 'teacher') {
 			return [
@@ -81,6 +83,7 @@
 							count: classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
 						},
 						leaveItem,
+						behaviorItem,
 						atRiskItem,
 						reportItem
 					]
@@ -89,7 +92,7 @@
 		}
 		if (authStore.role === 'admin') {
 			return [
-				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, atRiskItem, leaveItem, reportItem] },
+				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, atRiskItem, leaveItem, behaviorItem, reportItem] },
 				{
 					title: 'คนและห้องเรียน',
 					items: [
@@ -130,7 +133,12 @@
 			return [
 				{
 					title: 'นักเรียน',
-					items: [{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck }, leaveItem, reportItem]
+					items: [
+						{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck },
+						leaveItem,
+						behaviorItem,
+						reportItem
+					]
 				}
 			];
 		}

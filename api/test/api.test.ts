@@ -1036,3 +1036,79 @@ describe('online student leave requests', () => {
 		expect((await call('GET', `/leaves/${leaveId}/attachment`, { token: adminToken })).status).toBe(404);
 	});
 });
+
+describe('student behavior points', () => {
+	test('records merit/demerit points from 100 base, supports R2 evidence photos, and isolates student privacy', async () => {
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
+		const target = m2Students[0]!;
+		const classmate = m2Students[1]!;
+
+		const targetToken = (
+			await call('POST', '/auth/student', {
+				body: { code: target.code, password: `${target.code}${target.number}` }
+			})
+		).data.token as string;
+		const classmateToken = (
+			await call('POST', '/auth/student', {
+				body: { code: classmate.code, password: `${classmate.code}${classmate.number}` }
+			})
+		).data.token as string;
+
+		// Students cannot create behavior records
+		expect(
+			(
+				await call('POST', '/behavior', {
+					token: targetToken,
+					body: { studentId: target.id, date: '2026-12-08', points: 10, category: 'จิตอาสา', reason: 'เพิ่มเอง' }
+				})
+			).status
+		).toBe(403);
+
+		// Teacher deducts -10 points and uploads photo
+		const deducted = await call('POST', '/behavior', {
+			token: homeroomToken,
+			body: { studentId: target.id, date: '2026-12-08', points: -10, category: 'การแต่งกาย', reason: 'ไม่ติดเข็มกลัดโรงเรียน', notifyLine: true }
+		});
+		expect(deducted.status).toBe(200);
+		const recordId = deducted.data.id as string;
+
+		const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+		const photoForm = new FormData();
+		photoForm.append('file', new File([pngBytes], 'evidence.png', { type: 'image/png' }));
+		const withPhoto = await call('PUT', `/behavior/${recordId}/photo`, { token: homeroomToken, form: photoForm });
+		expect(withPhoto.status).toBe(200);
+		expect(withPhoto.data.hasPhoto).toBe(true);
+
+		// Teacher adds +5 merit points
+		const added = await call('POST', '/behavior', {
+			token: otherTeacherToken,
+			body: { studentId: target.id, date: '2026-12-08', points: 5, category: 'จิตอาสา', reason: 'ช่วยครูขนหนังสือ' }
+		});
+		expect(added.status).toBe(200);
+
+		// Target student sees own score (100 - 10 + 5 = 95) and own photo
+		const studentView = await call('GET', '/behavior', { token: targetToken });
+		expect(studentView.status).toBe(200);
+		expect(studentView.data.summaries).toHaveLength(1);
+		expect(studentView.data.summaries[0].currentScore).toBe(95);
+		expect(studentView.data.records).toHaveLength(2);
+		expect((await call('GET', `/behavior/${recordId}/photo`, { token: targetToken })).status).toBe(200);
+
+		// Classmate cannot see target's records or photo
+		const classmateView = await call('GET', '/behavior', { token: classmateToken });
+		expect(classmateView.status).toBe(200);
+		expect(classmateView.data.records).toHaveLength(0);
+		expect((await call('GET', `/behavior/${recordId}/photo`, { token: classmateToken })).status).toBe(403);
+
+		// Staff room view sorts lowest score first (target 95 before classmate 100)
+		const roomView = await call('GET', `/behavior?classroomId=${m2Room.id}`, { token: adminToken });
+		expect(roomView.status).toBe(200);
+		expect(roomView.data.summaries[0].student.id).toBe(target.id);
+		expect(roomView.data.summaries[0].currentScore).toBe(95);
+
+		// Delete cleans up record and R2 photo
+		expect((await call('DELETE', `/behavior/${recordId}`, { token: homeroomToken })).status).toBe(200);
+		expect((await call('GET', `/behavior/${recordId}/photo`, { token: adminToken })).status).toBe(404);
+	});
+});
