@@ -29,7 +29,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBar from '#lib/components/ui/StatusBar.svelte';
 	import PhotoAttachField from './PhotoAttachField.svelte';
-	import { ArrowLeft, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, Users, Link2, LoaderCircle } from '@lucide/svelte';
+	import { ArrowLeft, Camera, CheckCheck, Save, CircleCheck, CircleAlert, Clock, MapPin, MessageSquarePlus, Users, Link2, LoaderCircle } from '@lucide/svelte';
 
 	const STATUS_ORDER: Status[] = ['present', 'late', 'absent', 'leave'];
 	const SELECTED_STATUS_CLASS: Record<Status, string> = {
@@ -180,6 +180,8 @@
 	let photoFile = $state<File | null>(null);
 	let removeSavedPhoto = $state(false);
 	let isSaving = $state(false);
+	let isNoteExpanded = $state(false);
+	let isPhotoExpanded = $state(false);
 
 	// Load the saved session (or default everyone to present, pre-filling approved leaves) whenever room/date/period changes.
 	$effect(() => {
@@ -206,6 +208,8 @@
 		if (!untrack(() => isSaving)) {
 			photoFile = null;
 			removeSavedPhoto = false;
+			isNoteExpanded = false;
+			isPhotoExpanded = false;
 		}
 	});
 
@@ -236,7 +240,7 @@
 		if (hasUnsavedChanges && !confirm('มีการแก้ไขที่ยังไม่บันทึก ต้องการเปลี่ยนคาบหรือไม่?')) {
 			return;
 		}
-		goto(`/teacher/attendance?room=${classroomId}&period=${periodNumber}`, { replaceState: true });
+		goto(`/teacher/attendance?room=${classroomId}&period=${periodNumber}`, { replace: true });
 	}
 	function setStudentStatus(studentId: string, status: Status) {
 		statusByStudentId[studentId] = status;
@@ -316,6 +320,10 @@
 		isSaving = false;
 	}
 </script>
+
+<svelte:head>
+	<title>{classroom ? `เช็คชื่อ ห้อง ${classroom.name}` : 'เช็คชื่อนักเรียน'} · ระบบเช็คชื่อนักเรียน</title>
+</svelte:head>
 
 <a href="/teacher" class="back-link"><ArrowLeft size={16} />เลือกห้องอื่น</a>
 
@@ -466,29 +474,68 @@
 					</div>
 				{/if}
 
-				<div>
-					<Label for="session-note">{isHomeroom ? 'บันทึกโฮมรูมประจำวัน' : 'หมายเหตุคาบเรียน'} <span class="font-normal text-ink-faint">(ไม่บังคับ · เห็นเฉพาะครูและผู้ดูแล)</span></Label>
-					<textarea
-						id="session-note"
-						rows="2"
-						maxlength="500"
-						placeholder={isHomeroom
-							? 'เช่น แจ้งกิจกรรมหน้าเสาธง นักเรียนขอลาล่วงหน้า หรือเรื่องที่ต้องติดตาม'
-							: 'เช่น งานที่มอบหมาย เหตุการณ์ในห้องเรียน หรือหมายเหตุเพิ่มเติม'}
-						class="input min-h-[72px] w-full resize-y py-2"
-						bind:value={sessionNote}
-						oninput={() => (hasUnsavedChanges = true)}
-					></textarea>
+				<!-- Compact optional extras bar so student #1 stays visible above the fold on desktop and mobile -->
+				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						onclick={() => (isNoteExpanded = !isNoteExpanded)}
+						class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-medium transition-colors {isNoteExpanded || sessionNote.trim()
+							? 'border-ink bg-mark-50 text-ink'
+							: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
+					>
+						<MessageSquarePlus size={15} class="shrink-0" />
+						{#if sessionNote.trim()}
+							{isHomeroom ? 'บันทึกโฮมรูม (มีข้อความ)' : 'หมายเหตุคาบเรียน (มีข้อความ)'}
+						{:else}
+							{isHomeroom ? 'เพิ่มบันทึกโฮมรูม' : 'เพิ่มหมายเหตุคาบเรียน'}
+						{/if}
+					</button>
+
+					<button
+						type="button"
+						onclick={() => (isPhotoExpanded = !isPhotoExpanded)}
+						class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small font-medium transition-colors {isPhotoExpanded || photoFile || (savedSession?.hasPhoto && !removeSavedPhoto)
+							? 'border-ink bg-mark-50 text-ink'
+							: 'border-line-strong bg-white text-ink-soft hover:border-ink/40 hover:text-ink'}"
+					>
+						<Camera size={15} class="shrink-0" />
+						{#if photoFile}
+							แนบรูปใหม่แล้ว
+						{:else if savedSession?.hasPhoto && !removeSavedPhoto}
+							มีรูปแนบแล้ว
+						{:else}
+							ถ่ายรูป / แนบรูปห้องเรียน
+						{/if}
+					</button>
 				</div>
 
-				<PhotoAttachField
-					session={savedSession}
-					bind:file={photoFile}
-					bind:removeSaved={removeSavedPhoto}
-					onchange={() => (hasUnsavedChanges = true)}
-					modalTitle="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
-					modalSubtitle={formatThaiDate(selectedDateObj)}
-				/>
+				{#if isNoteExpanded}
+					<div>
+						<Label for="session-note">{isHomeroom ? 'บันทึกโฮมรูมประจำวัน' : 'หมายเหตุคาบเรียน'} <span class="font-normal text-ink-faint">(ไม่บังคับ · เห็นเฉพาะครูและผู้ดูแล)</span></Label>
+						<textarea
+							id="session-note"
+							rows="2"
+							maxlength="500"
+							placeholder={isHomeroom
+								? 'เช่น แจ้งกิจกรรมหน้าเสาธง นักเรียนขอลาล่วงหน้า หรือเรื่องที่ต้องติดตาม'
+								: 'เช่น งานที่มอบหมาย เหตุการณ์ในห้องเรียน หรือหมายเหตุเพิ่มเติม'}
+							class="input min-h-[72px] w-full resize-y py-2"
+							bind:value={sessionNote}
+							oninput={() => (hasUnsavedChanges = true)}
+						></textarea>
+					</div>
+				{/if}
+
+				{#if isPhotoExpanded}
+					<PhotoAttachField
+						session={savedSession}
+						bind:file={photoFile}
+						bind:removeSaved={removeSavedPhoto}
+						onchange={() => (hasUnsavedChanges = true)}
+						modalTitle="รูปประกอบการเช็คชื่อ · ห้อง {classroom.name} {formatPeriodLabel(selectedPeriodNumber)}"
+						modalSubtitle={formatThaiDate(selectedDateObj)}
+					/>
+				{/if}
 			</div>
 
 			<div class="mt-5 flex flex-wrap items-end justify-between gap-4">

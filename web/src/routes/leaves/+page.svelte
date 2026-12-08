@@ -103,6 +103,9 @@
 		errorMessage = '';
 		try {
 			leaves = await leaveStore.list();
+			if (isStaff) {
+				leaveStore.pendingLeaves = leaves.filter((leave) => leave.status === 'PENDING');
+			}
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : 'โหลดรายการใบลาไม่สำเร็จ';
 		} finally {
@@ -377,6 +380,7 @@
 							max="2035-12-31"
 							label="วันที่เริ่มลา"
 							align="left"
+							class="w-full"
 						/>
 					</div>
 					<div>
@@ -387,6 +391,7 @@
 							max="2035-12-31"
 							label="วันที่สิ้นสุดการลา"
 							align="left"
+							class="w-full"
 						/>
 					</div>
 				</div>
@@ -660,11 +665,11 @@
 				</div>
 				<div>
 					<Label>ตั้งแต่วันที่</Label>
-					<DatePicker bind:value={formStartDate} min="2024-01-01" max="2035-12-31" label="วันที่เริ่มลา" align="left" />
+					<DatePicker bind:value={formStartDate} min="2024-01-01" max="2035-12-31" label="วันที่เริ่มลา" align="left" class="w-full" />
 				</div>
 				<div>
 					<Label>ถึงวันที่</Label>
-					<DatePicker bind:value={formEndDate} min={formStartDate || '2024-01-01'} max="2035-12-31" label="วันที่สิ้นสุดการลา" align="left" />
+					<DatePicker bind:value={formEndDate} min={formStartDate || '2024-01-01'} max="2035-12-31" label="วันที่สิ้นสุดการลา" align="left" class="w-full" />
 				</div>
 			</div>
 

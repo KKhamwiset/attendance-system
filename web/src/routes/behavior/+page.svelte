@@ -525,7 +525,7 @@
 									/>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-center gap-2">
-											<a href="/report/student/{item.student.id}" class="truncate text-lead font-semibold text-ink hover:text-brand-700 hover:underline">
+											<a href="/report/student/{item.student.id}" class="inline-flex min-h-9 items-center truncate text-lead font-semibold text-ink hover:text-brand-700 hover:underline">
 												{item.student.prefix}{item.student.firstName} {item.student.lastName}
 											</a>
 											<Badge>{item.classroom.name}</Badge>

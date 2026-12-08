@@ -59,7 +59,8 @@
 			try {
 				localStorage.setItem(LAST_STUDENT_CODE_STORAGE_KEY, code);
 			} catch {}
-			await goto('/profile');
+			const targetPath = authStore.user?.id ? `/report/student/${authStore.user.id}` : '/profile';
+			await goto(targetPath);
 			toastStore.show(`ยินดีต้อนรับ ${authStore.user?.nickname || authStore.user?.name || ''}`);
 		} catch (error) {
 			errorMessage = (error as Error).message;

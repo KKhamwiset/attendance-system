@@ -18,6 +18,21 @@
 
 	const currentBuddhistYear = new Date().getFullYear() + 543;
 
+	function defaultTermDates(buddhistYear: number, semester: number) {
+		const ceYear = buddhistYear - 543;
+		if (semester === 1) {
+			return { startDate: `${ceYear}-05-16`, endDate: `${ceYear}-10-15` };
+		}
+		if (semester === 2) {
+			return { startDate: `${ceYear}-11-01`, endDate: `${ceYear + 1}-03-31` };
+		}
+		return { startDate: `${ceYear + 1}-04-01`, endDate: `${ceYear + 1}-05-10` };
+	}
+
+	function formatShortThaiDate(dateKey: string) {
+		return fromDateKey(dateKey).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+	}
+
 	// ----- Academic Terms -----
 	let isTermModalOpen = $state(false);
 	let editingTermId = $state<string | null>(null);
@@ -25,8 +40,7 @@
 		year: currentBuddhistYear,
 		semester: 1,
 		name: '',
-		startDate: TODAY_KEY,
-		endDate: TODAY_KEY,
+		...defaultTermDates(currentBuddhistYear, 1),
 		isActive: true
 	});
 	let termError = $state('');
@@ -35,12 +49,13 @@
 		editingTermId = null;
 		const defaultYear = academicStore.activeTerm?.year ?? currentBuddhistYear;
 		const defaultSemester = academicStore.activeTerm?.semester === 1 ? 2 : 1;
+		const dates = defaultTermDates(defaultYear, defaultSemester);
 		termForm = {
 			year: defaultYear,
 			semester: defaultSemester,
 			name: `ภาคเรียนที่ ${defaultSemester}/${defaultYear}`,
-			startDate: TODAY_KEY,
-			endDate: TODAY_KEY,
+			startDate: dates.startDate,
+			endDate: dates.endDate,
 			isActive: academicStore.terms.length === 0
 		};
 		termError = '';
@@ -215,7 +230,7 @@
 								</div>
 							</Table.Cell>
 							<Table.Cell class="text-small whitespace-nowrap text-ink-soft">
-								{formatThaiDate(fromDateKey(term.startDate))} – {formatThaiDate(fromDateKey(term.endDate))}
+								{formatShortThaiDate(term.startDate)} – {formatShortThaiDate(term.endDate)}
 							</Table.Cell>
 							<Table.Cell>
 								<div class="flex justify-end gap-1.5">

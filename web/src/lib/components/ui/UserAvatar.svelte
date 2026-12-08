@@ -63,7 +63,11 @@
 	const fallbackClass = $derived(
 		tone === 'rail' ? 'bg-mark-300 text-ink ring-1 ring-ink' : 'bg-brand-100 text-brand-700 ring-1 ring-brand-200/70'
 	);
-	const initial = $derived(name.trim().slice(0, 1) || '?');
+	const THAI_NAME_PREFIX = /^(?:เด็กชาย|เด็กหญิง|นางสาว|ด\.ช\.|ด\.ญ\.|น\.ส\.|นาง|นาย|ครู)\s*/;
+	const initial = $derived.by(() => {
+		const cleaned = name.trim().replace(THAI_NAME_PREFIX, '').trim();
+		return (cleaned || name.trim()).slice(0, 1) || '?';
+	});
 </script>
 
 <!-- shadcn's Avatar shows the initial until the photo has loaded, and keeps it if the photo fails -->

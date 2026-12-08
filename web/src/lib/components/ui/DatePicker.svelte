@@ -11,8 +11,9 @@
 		min = '2020-01-01',
 		max = TODAY_KEY,
 		label = 'เลือกวันที่',
-		align = 'right'
-	}: { value: string; min?: string; max?: string; label?: string; align?: 'left' | 'right' } = $props();
+		align = 'right',
+		class: className = ''
+	}: { value: string; min?: string; max?: string; label?: string; align?: 'left' | 'right'; class?: string } = $props();
 
 	let isOpen = $state(false);
 	let placeholder = $state<DateValue | undefined>(undefined);
@@ -71,7 +72,7 @@
 </script>
 
 <Popover.Root open={isOpen} onOpenChange={handleOpenChange}>
-	<Popover.Trigger class="input flex w-auto cursor-pointer items-center gap-2.5 pr-4 text-left" aria-label="{label}: {triggerText}">
+	<Popover.Trigger class="input flex cursor-pointer items-center gap-2.5 pr-4 text-left {className || 'w-auto'}" aria-label="{label}: {triggerText}">
 		<CalendarDays size={18} class="shrink-0 text-mark-400" />
 		<span class="whitespace-nowrap">{triggerText}</span>
 	</Popover.Trigger>

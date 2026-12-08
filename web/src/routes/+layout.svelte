@@ -17,6 +17,7 @@
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
+	import { leaveStore } from '#lib/stores/leaves.svelte.js';
 	import { schoolStore } from '#lib/stores/school.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import {
@@ -67,10 +68,13 @@
 	// Grouped by what the data is about. The profile lives in the user block at the bottom of the rail, not here.
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const atRiskItem: NavItem = { href: '/at-risk', label: 'นักเรียนเสี่ยง มส.', icon: AlertTriangle };
-	const leaveItem: NavItem = { href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2 };
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (authStore.role === 'teacher') {
+			const myRoomIds = classroomStore.classrooms
+				.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId))
+				.map((classroom) => classroom.id);
+			const pendingLeaves = leaveStore.countPendingFor(myRoomIds);
 			return [
 				{
 					title: 'ครูผู้สอน',
@@ -80,9 +84,9 @@
 							href: '/teacher/classes',
 							label: 'ห้องที่รับผิดชอบ',
 							icon: Users,
-							count: classroomStore.classrooms.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId)).length
+							count: myRoomIds.length
 						},
-						leaveItem,
+						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
 						behaviorItem,
 						atRiskItem,
 						reportItem
@@ -91,8 +95,18 @@
 			];
 		}
 		if (authStore.role === 'admin') {
+			const pendingLeaves = leaveStore.countPendingFor();
 			return [
-				{ title: 'ติดตาม', items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, atRiskItem, leaveItem, behaviorItem, reportItem] },
+				{
+					title: 'ติดตาม',
+					items: [
+						{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
+						atRiskItem,
+						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
+						behaviorItem,
+						reportItem
+					]
+				},
 				{
 					title: 'คนและห้องเรียน',
 					items: [
@@ -135,7 +149,7 @@
 					title: 'นักเรียน',
 					items: [
 						{ href: `/report/student/${authStore.user.id}`, label: 'การมาเรียนของฉัน', icon: ClipboardCheck },
-						leaveItem,
+						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2 },
 						behaviorItem,
 						reportItem
 					]

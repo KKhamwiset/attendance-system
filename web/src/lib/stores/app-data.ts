@@ -7,6 +7,7 @@ import { classroomStore } from './classrooms.svelte.js';
 import { studentStore } from './students.svelte.js';
 import { academicStore } from './academic.svelte.js';
 import { attendanceStore } from './attendance.svelte.js';
+import { leaveStore } from './leaves.svelte.js';
 
 /** Teachers and rooms (public), plus students when `includeStudents` (signed in only). */
 export async function refreshDirectory(includeStudents: boolean) {
@@ -22,10 +23,11 @@ export async function refreshDirectory(includeStudents: boolean) {
 export async function loadAppData(isStaff: boolean) {
 	await Promise.all([refreshDirectory(false), academicStore.loadPublic(), schoolStore.load()]);
 	if (isStaff) {
-		await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate()]);
+		await Promise.all([studentStore.load(), attendanceStore.load(), academicStore.loadPrivate(), leaveStore.loadPending()]);
 	} else {
 		studentStore.clear();
 		attendanceStore.clear();
 		academicStore.clearPrivate();
+		leaveStore.clearPending();
 	}
 }

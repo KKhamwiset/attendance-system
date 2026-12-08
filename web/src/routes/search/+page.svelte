@@ -3,7 +3,7 @@
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { onMount } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import type { PublicSearchResult } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
 	import AttendanceSummary from './AttendanceSummary.svelte';
@@ -22,7 +22,7 @@
 	$effect(() => {
 		const query = searchText.trim();
 		const timer = setTimeout(async () => {
-			replaceState(query ? `?q=${encodeURIComponent(query)}` : '/search', {});
+			void goto(query ? `?q=${encodeURIComponent(query)}` : '/search', { replace: true, shallow: true });
 			if (!query) {
 				searchResult = null;
 				return;
