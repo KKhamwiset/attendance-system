@@ -6,3 +6,8 @@ node_modules/
 # Local root-only tooling (app packages live under api/ and web/)
 /package.json
 /package-lock.json
+
+# Local-only developer manual & audit outputs
+/audit-report.pdf
+/docs/code-manual.md
+/docs/code-manual.pdf

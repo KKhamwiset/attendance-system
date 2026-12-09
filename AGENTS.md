@@ -49,6 +49,9 @@
 - **Frontend (`web/src/lib/`):**
   - Shared types in `web/src/lib/types.ts` and pure helpers in `web/src/lib/utils/`.
   - Shared components grouped under `web/src/lib/components/` (`ui`, `auth`, `report`, `classroom`), and single-route components colocated next to their route under `web/src/routes/`.
-  - Reactive Svelte 5 stores split by responsibility under `web/src/lib/stores/` (`api`, `toast`, `avatars`, `school`, `students`, `classrooms`, `teachers`, `academic`, `attendance`, `auth`) with no circular dependencies; `app-data.ts` loads them on start, login and logout.
+  - Reactive Svelte 5 stores split by responsibility under `web/src/lib/stores/` (`api`, `toast`, `avatars`, `school`, `students`, `classrooms`, `teachers`, `academic`, `attendance`, `leaves`, `behavior`, `auth`) with no circular dependencies; `app-data.ts` loads them on start, login and logout.
+- **Documentation Maintenance:**
+  - Whenever you add, remove, or change any user-facing feature, route, menu item, permission, workflow, or Thai UI label, **always update `docs/user-manual.md`** (and regenerate `docs/user-manual.pdf` when visual steps or layouts change) in the same feature/PR so end-user documentation never drifts behind the app.
+  - Keep `docs/code-manual.md` local-only (it is listed in `.gitignore` — never `git add -f` or push it).
 - **Security:**
   - Never commit `.env` files (use `.env.example` for template variables).
