@@ -22,3 +22,6 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# face-api.js weights, copied from node_modules by scripts/copy-face-models.js
+/static/face-models

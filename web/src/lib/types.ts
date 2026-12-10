@@ -255,3 +255,34 @@ export interface BehaviorResponse {
 	summaries: StudentBehaviorSummary[];
 }
 
+
+/** A student's arrival at school, recorded by a face scan at the gate. */
+export interface GateCheckIn {
+	id: string;
+	studentId: string;
+	code: string;
+	number: number;
+	name: string;
+	classroomId: string;
+	classroomName: string;
+	status: 'present' | 'late';
+	checkedInAt: string;
+	recordedByName: string;
+}
+
+export type FaceScanResult =
+	| { matched: false; reason: 'unknown' | 'ambiguous' }
+	| {
+			matched: true;
+			alreadyCheckedIn: boolean;
+			distance: number;
+			student: { id: string; code: string; number: number; name: string; nickname: string | null; classroomId: string; classroomName: string; hasAvatar: boolean };
+			checkIn: { status: 'present' | 'late'; checkedInAt: string };
+	  };
+
+export interface FaceEnrollment {
+	studentId: string;
+	photoCount: number;
+	enrolledByName: string;
+	updatedAt: string;
+}

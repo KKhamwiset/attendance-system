@@ -41,7 +41,9 @@
 		LoaderCircle,
 		AlertTriangle,
 		CalendarCheck2,
-		Award
+		Award,
+		ScanFace,
+		Camera
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from './TodayHeader.svelte';
@@ -69,6 +71,8 @@
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const atRiskItem: NavItem = { href: '/at-risk', label: 'นักเรียนเสี่ยง มส.', icon: AlertTriangle };
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
+	const faceScanItem: NavItem = { href: '/face/scan', label: 'สแกนหน้าเข้าโรงเรียน', icon: ScanFace };
+	const faceEnrollItem: NavItem = { href: '/face/enroll', label: 'ลงทะเบียนใบหน้า', icon: Camera };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (authStore.role === 'teacher') {
 			const myRoomIds = classroomStore.classrooms
@@ -87,6 +91,8 @@
 							count: myRoomIds.length
 						},
 						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
+						faceScanItem,
+						faceEnrollItem,
 						behaviorItem,
 						atRiskItem,
 						reportItem
@@ -101,6 +107,7 @@
 					title: 'ติดตาม',
 					items: [
 						{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
+						faceScanItem,
 						atRiskItem,
 						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
 						behaviorItem,
@@ -111,6 +118,7 @@
 					title: 'คนและห้องเรียน',
 					items: [
 						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: classroomStore.classrooms.length },
+						faceEnrollItem,
 						{
 							href: '/admin/teachers',
 							label: 'ครู',
