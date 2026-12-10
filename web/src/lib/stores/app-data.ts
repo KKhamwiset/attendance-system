@@ -8,6 +8,7 @@ import { studentStore } from './students.svelte.js';
 import { academicStore } from './academic.svelte.js';
 import { attendanceStore } from './attendance.svelte.js';
 import { leaveStore } from './leaves.svelte.js';
+import { faceStore } from './face.svelte.js';
 
 /** Teachers and rooms (public), plus students when `includeStudents` (signed in only). */
 export async function refreshDirectory(includeStudents: boolean) {
@@ -29,5 +30,6 @@ export async function loadAppData(isStaff: boolean) {
 		attendanceStore.clear();
 		academicStore.clearPrivate();
 		leaveStore.clearPending();
+		faceStore.clear();
 	}
 }

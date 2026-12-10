@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
 	'leave.delete',
 	'behavior.create',
 	'behavior.delete',
+	'face.enroll',
+	'face.delete',
 	'import.students',
 	'import.subjects',
 	'import.periods',

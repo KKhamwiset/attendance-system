@@ -118,6 +118,8 @@ model Student {
   attendance     Attendance[]
   leaveRequests  LeaveRequest[]
   behaviorRecords BehaviorRecord[]
+  faceProfile    FaceProfile?
+  gateCheckIns   GateCheckIn[]
 
   @@index([classroomId])
   @@index([status])
@@ -292,4 +294,37 @@ model BehaviorRecord {
   @@index([studentId, date])
   @@index([classroomId, date])
   @@index([createdAt])
+}
+
+/// A student's enrolled face for gate check-in: 128-number face descriptors computed in the browser (face-api.js),
+/// one per enrollment photo. The photos themselves are never uploaded or kept.
+model FaceProfile {
+  studentId      String   @id
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// number[][]: each entry is one photo's 128-number descriptor.
+  descriptors    Json
+  enrolledById   String
+  enrolledByName String
+  updatedAt      DateTime @updatedAt
+}
+
+/// A student's arrival at school, recorded by a face scan at the gate. One per student per day: the first scan counts.
+model GateCheckIn {
+  id             String           @id @default(cuid())
+  studentId      String
+  student        Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classroomId    String
+  date           DateTime         @db.Date
+  checkedInAt    DateTime         @default(now())
+  /// PRESENT, or LATE when the scan came after the homeroom period started.
+  status         AttendanceStatus
+  /// Face distance of the match (lower = more alike), kept to tune the threshold.
+  distance       Float
+  recordedByRole Role
+  recordedById   String
+  recordedByName String
+
+  @@unique([studentId, date])
+  @@index([classroomId, date])
+  @@index([date])
 }
