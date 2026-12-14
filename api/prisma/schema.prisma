@@ -64,6 +64,8 @@ model Teacher {
   subjects       Subject[]           @relation("TeacherSubjects")
   slots          ScheduleSlot[]
   sessions       AttendanceSession[]
+  faceProfile    TeacherFaceProfile?
+  checkIns       TeacherCheckIn[]
 }
 
 model Classroom {
@@ -326,5 +328,34 @@ model GateCheckIn {
 
   @@unique([studentId, date])
   @@index([classroomId, date])
+  @@index([date])
+}
+
+/// A teacher's enrolled face, for clocking in at the same gate scanner as the students (see FaceProfile).
+model TeacherFaceProfile {
+  teacherId      String   @id
+  teacher        Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  /// number[][]: each entry is one photo's 128-number descriptor.
+  descriptors    Json
+  enrolledById   String
+  enrolledByName String
+  updatedAt      DateTime @updatedAt
+}
+
+/// A teacher's arrival at school, recorded by a face scan at the gate. One per teacher per day: the first scan counts.
+model TeacherCheckIn {
+  id             String           @id @default(cuid())
+  teacherId      String
+  teacher        Teacher          @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  date           DateTime         @db.Date
+  checkedInAt    DateTime         @default(now())
+  /// PRESENT, or LATE when the scan came after the homeroom period started.
+  status         AttendanceStatus
+  distance       Float
+  recordedByRole Role
+  recordedById   String
+  recordedByName String
+
+  @@unique([teacherId, date])
   @@index([date])
 }

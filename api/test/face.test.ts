@@ -20,6 +20,8 @@ function face(axis: number, jitter = 0) {
 
 let homeroomToken: string;
 let otherTeacherToken: string;
+let adminToken: string;
+let teacherIds: string[];
 let studentIds: string[];
 
 beforeAll(async () => {
@@ -37,6 +39,9 @@ beforeAll(async () => {
 		studentIds.push(student.id);
 	}
 	await prisma.period.upsert({ where: { number: 0 }, create: { number: 0, start: '08:00', end: '08:30' }, update: { start: '08:00', end: '08:30' } });
+	teacherIds = [homeroomTeacher.id, otherTeacher.id];
+	await prisma.user.create({ data: { email: 'face-admin@test.local', name: 'แอดมินใบหน้า', passwordHash: await Bun.password.hash('admin-password'), role: 'ADMIN' } });
+	adminToken = (await call('POST', '/auth/login', { body: { email: 'face-admin@test.local', password: 'admin-password' } })).data.token;
 	homeroomToken = (await call('POST', '/auth/pin', { body: { teacherId: homeroomTeacher.id, pin: '1234' } })).data.token;
 	otherTeacherToken = (await call('POST', '/auth/pin', { body: { teacherId: otherTeacher.id, pin: '1234' } })).data.token;
 });
@@ -44,17 +49,17 @@ beforeAll(async () => {
 describe('face matching', () => {
 	test('picks the closest student under the threshold', () => {
 		const profiles = [
-			{ studentId: 'a', descriptors: [Float32Array.from(face(0))] },
-			{ studentId: 'b', descriptors: [Float32Array.from(face(5))] }
+			{ kind: 'student' as const, id: 'a', descriptors: [Float32Array.from(face(0))] },
+			{ kind: 'student' as const, id: 'b', descriptors: [Float32Array.from(face(5))] }
 		];
-		expect(findBestMatch(face(0, 0.1), profiles)).toMatchObject({ matched: true, studentId: 'a' });
+		expect(findBestMatch(face(0, 0.1), profiles)).toMatchObject({ matched: true, kind: 'student', id: 'a' });
 		expect(findBestMatch(face(9), profiles)).toEqual({ matched: false, reason: 'unknown' });
 	});
 
 	test('two students about equally close is ambiguous, not a guess', () => {
 		const profiles = [
-			{ studentId: 'a', descriptors: [Float32Array.from(face(0, 0.2))] },
-			{ studentId: 'b', descriptors: [Float32Array.from(face(0, -0.2))] }
+			{ kind: 'student' as const, id: 'a', descriptors: [Float32Array.from(face(0, 0.2))] },
+			{ kind: 'student' as const, id: 'b', descriptors: [Float32Array.from(face(0, -0.2))] }
 		];
 		expect(findBestMatch(face(0), profiles)).toEqual({ matched: false, reason: 'ambiguous' });
 	});
@@ -83,7 +88,7 @@ describe('face enrollment and gate scan', () => {
 		try {
 			const first = await call('POST', '/face/scan', { token: otherTeacherToken, body: { descriptor: face(10, 0.02) } });
 			expect(first.status).toBe(200);
-			expect(first.data).toMatchObject({ matched: true, alreadyCheckedIn: false, student: { id: studentIds[0], classroomName: 'ม.2/9' }, checkIn: { status: 'late' } });
+			expect(first.data).toMatchObject({ matched: true, alreadyCheckedIn: false, person: { kind: 'student', id: studentIds[0], classroomName: 'ม.2/9' }, checkIn: { status: 'late' } });
 			const again = await call('POST', '/face/scan', { token: otherTeacherToken, body: { descriptor: face(10) } });
 			expect(again.data).toMatchObject({ matched: true, alreadyCheckedIn: true });
 
@@ -92,7 +97,7 @@ describe('face enrollment and gate scan', () => {
 
 			const list = await call('GET', '/face/check-ins?date=2026-12-07', { token: homeroomToken });
 			expect(list.data.checkIns).toHaveLength(1);
-			expect(list.data.checkIns[0]).toMatchObject({ studentId: studentIds[0], status: 'late', recordedByName: 'ครูห้องอื่น' });
+			expect(list.data.checkIns[0]).toMatchObject({ kind: 'student', personId: studentIds[0], status: 'late', recordedByName: 'ครูห้องอื่น' });
 		} finally {
 			setSystemTime();
 		}
@@ -116,5 +121,36 @@ describe('face enrollment and gate scan', () => {
 		const student = await prisma.student.findUniqueOrThrow({ where: { id: studentIds[0]! } });
 		const response = await call('GET', `/face/enrollments?classroomId=${student.classroomId}`, { token: otherTeacherToken });
 		expect(response.data).toEqual([expect.objectContaining({ studentId: studentIds[0], photoCount: 2, enrolledByName: 'ครูหน้าประตู' })]);
+	});
+});
+
+describe('teacher face check-in', () => {
+	test('a teacher enrolls only their own face; an admin enrolls anyone', async () => {
+		const body = { descriptors: [face(70), face(70, 0.05)], consent: true };
+		expect((await call('PUT', `/face/teachers/${teacherIds[1]}`, { token: homeroomToken, body })).status).toBe(403);
+		expect((await call('PUT', `/face/teachers/${teacherIds[0]}`, { token: homeroomToken, body })).data).toEqual({ teacherId: teacherIds[0], photoCount: 2 });
+		expect((await call('PUT', `/face/teachers/${teacherIds[1]}`, { token: adminToken, body: { descriptors: [face(100)], consent: true } })).status).toBe(200);
+		const list = await call('GET', '/face/teacher-enrollments', { token: otherTeacherToken });
+		expect(list.data).toHaveLength(2);
+	});
+
+	test('the gate scanner clocks a teacher in once a day, listed with the students', async () => {
+		setSystemTime(new Date('2026-12-07T00:30:00Z')); // 07:30 in Bangkok
+		try {
+			const scan = await call('POST', '/face/scan', { token: otherTeacherToken, body: { descriptor: face(70, 0.02) } });
+			expect(scan.data).toMatchObject({ matched: true, alreadyCheckedIn: false, person: { kind: 'teacher', id: teacherIds[0], name: 'ครูหน้าประตู' }, checkIn: { status: 'present' } });
+			const again = await call('POST', '/face/scan', { token: otherTeacherToken, body: { descriptor: face(70) } });
+			expect(again.data).toMatchObject({ matched: true, alreadyCheckedIn: true, person: { kind: 'teacher' } });
+			const list = await call('GET', '/face/check-ins?date=2026-12-07', { token: homeroomToken });
+			expect(list.data.checkIns.map((row: any) => row.kind).sort()).toEqual(['student', 'teacher']);
+		} finally {
+			setSystemTime();
+		}
+	});
+
+	test('a removed teacher face no longer matches', async () => {
+		expect((await call('DELETE', `/face/teachers/${teacherIds[1]}`, { token: adminToken })).status).toBe(200);
+		const scan = await call('POST', '/face/scan', { token: homeroomToken, body: { descriptor: face(100) } });
+		expect(scan.data).toEqual({ matched: false, reason: 'unknown' });
 	});
 });

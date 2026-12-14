@@ -1,7 +1,7 @@
-import type { FaceEnrollment, FaceScanResult, GateCheckIn } from '#lib/types.js';
+import type { FaceEnrollment, FaceScanResult, GateCheckIn, TeacherFaceEnrollment } from '#lib/types.js';
 import { apiClient } from './api.svelte.js';
 
-/** Face check-in at the school gate: enrollments per room and today's arrivals. */
+/** Face check-in at the school gate (students and teachers): enrollments and today's arrivals. */
 class FaceStore {
 	checkIns = $state<GateCheckIn[]>([]);
 
@@ -15,17 +15,19 @@ class FaceStore {
 	async scan(descriptor: number[]) {
 		const result = await apiClient.request<FaceScanResult>('/face/scan', { method: 'POST', body: { descriptor } });
 		if (result.matched && !result.alreadyCheckedIn) {
+			const { person, checkIn } = result;
 			this.checkIns = [
 				{
-					id: `${result.student.id}:${result.checkIn.checkedInAt}`,
-					studentId: result.student.id,
-					code: result.student.code,
-					number: result.student.number,
-					name: result.student.name,
-					classroomId: result.student.classroomId,
-					classroomName: result.student.classroomName,
-					status: result.checkIn.status,
-					checkedInAt: result.checkIn.checkedInAt,
+					id: `${person.kind}:${person.id}:${checkIn.checkedInAt}`,
+					kind: person.kind,
+					personId: person.id,
+					code: person.code,
+					number: person.number,
+					name: person.name,
+					classroomId: person.classroomId,
+					classroomName: person.classroomName,
+					status: checkIn.status,
+					checkedInAt: checkIn.checkedInAt,
 					recordedByName: ''
 				},
 				...this.checkIns
@@ -38,15 +40,19 @@ class FaceStore {
 		return apiClient.request<FaceEnrollment[]>(`/face/enrollments?classroomId=${encodeURIComponent(classroomId)}`);
 	}
 
-	enroll(studentId: string, descriptors: number[][]) {
-		return apiClient.request<{ studentId: string; photoCount: number }>(`/face/students/${studentId}`, {
+	listTeacherEnrollments() {
+		return apiClient.request<TeacherFaceEnrollment[]>('/face/teacher-enrollments');
+	}
+
+	enroll(kind: 'student' | 'teacher', id: string, descriptors: number[][]) {
+		return apiClient.request<{ photoCount: number }>(`/face/${kind === 'student' ? 'students' : 'teachers'}/${id}`, {
 			method: 'PUT',
 			body: { descriptors, consent: true }
 		});
 	}
 
-	removeEnrollment(studentId: string) {
-		return apiClient.request<{ ok: true }>(`/face/students/${studentId}`, { method: 'DELETE' });
+	removeEnrollment(kind: 'student' | 'teacher', id: string) {
+		return apiClient.request<{ ok: true }>(`/face/${kind === 'student' ? 'students' : 'teachers'}/${id}`, { method: 'DELETE' });
 	}
 
 	clear() {

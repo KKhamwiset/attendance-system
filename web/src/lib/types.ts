@@ -256,32 +256,46 @@ export interface BehaviorResponse {
 }
 
 
-/** A student's arrival at school, recorded by a face scan at the gate. */
+/** An arrival at school (a student or a teacher), recorded by a face scan at the gate. */
 export interface GateCheckIn {
 	id: string;
-	studentId: string;
-	code: string;
-	number: number;
+	kind: 'student' | 'teacher';
+	personId: string;
+	code: string | null;
+	number: number | null;
 	name: string;
-	classroomId: string;
-	classroomName: string;
+	classroomId: string | null;
+	classroomName: string | null;
 	status: 'present' | 'late';
 	checkedInAt: string;
 	recordedByName: string;
 }
 
+export interface FaceScanPerson {
+	kind: 'student' | 'teacher';
+	id: string;
+	name: string;
+	nickname: string | null;
+	code: string | null;
+	number: number | null;
+	classroomId: string | null;
+	classroomName: string | null;
+	hasAvatar: boolean;
+}
+
 export type FaceScanResult =
 	| { matched: false; reason: 'unknown' | 'ambiguous' }
-	| {
-			matched: true;
-			alreadyCheckedIn: boolean;
-			distance: number;
-			student: { id: string; code: string; number: number; name: string; nickname: string | null; classroomId: string; classroomName: string; hasAvatar: boolean };
-			checkIn: { status: 'present' | 'late'; checkedInAt: string };
-	  };
+	| { matched: true; alreadyCheckedIn: boolean; distance: number; person: FaceScanPerson; checkIn: { status: 'present' | 'late'; checkedInAt: string } };
 
 export interface FaceEnrollment {
 	studentId: string;
+	photoCount: number;
+	enrolledByName: string;
+	updatedAt: string;
+}
+
+export interface TeacherFaceEnrollment {
+	teacherId: string;
 	photoCount: number;
 	enrolledByName: string;
 	updatedAt: string;
