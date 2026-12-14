@@ -11,7 +11,7 @@
 	import type { FaceScanResult } from '#lib/types.js';
 	import { readFace, type FaceBox } from '#lib/utils/face.js';
 
-	// Gate device: a staff account stays signed in, the camera faces the students walking in.
+	// Gate device: a staff account stays signed in, the camera faces the students and teachers walking in.
 	const SCAN_INTERVAL_MS = 350;
 	/** How long a result card stays up before the next student can scan. */
 	const RESULT_HOLD_MS = 2500;
@@ -32,6 +32,7 @@
 
 	const presentCount = $derived(faceStore.checkIns.filter((checkIn) => checkIn.status === 'present').length);
 	const lateCount = $derived(faceStore.checkIns.filter((checkIn) => checkIn.status === 'late').length);
+	const teacherCount = $derived(faceStore.checkIns.filter((checkIn) => checkIn.kind === 'teacher').length);
 
 	const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
 
@@ -100,7 +101,7 @@
 {#if !isStaff}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
 {:else}
-	<PageHeader title="สแกนหน้าเข้าโรงเรียน" subtitle="วางเครื่องนี้ไว้ที่ประตู นักเรียนมองกล้องทีละคน ระบบบันทึกเวลามาถึงให้เอง (วันละครั้งต่อคน)" />
+	<PageHeader title="สแกนหน้าเข้าโรงเรียน" subtitle="วางเครื่องนี้ไว้ที่ประตู นักเรียนและครูมองกล้องทีละคน ระบบบันทึกเวลามาถึงให้เอง (วันละครั้งต่อคน)" />
 
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 		<section class="space-y-3">
@@ -109,12 +110,16 @@
 			<div class="min-h-28 rounded-lg border border-line bg-white p-4" aria-live="polite">
 				{#if result?.matched}
 					<div class="flex items-center gap-4">
-						<UserAvatar src={avatarStore.getUrl('STUDENT', result.student.id, result.student.hasAvatar)} name={result.student.name} size="lg" />
+						<UserAvatar src={avatarStore.getUrl(result.person.kind === 'teacher' ? 'TEACHER' : 'STUDENT', result.person.id, result.person.hasAvatar)} name={result.person.name} size="lg" />
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-title font-semibold">
-								{result.student.name}{#if result.student.nickname}<span class="font-normal text-ink-faint"> ({result.student.nickname})</span>{/if}
+								{result.person.name}{#if result.person.nickname}<span class="font-normal text-ink-faint"> ({result.person.nickname})</span>{/if}
 							</p>
-							<p class="text-small text-ink-faint">{result.student.classroomName} · เลขที่ {result.student.number} · {result.student.code}</p>
+							{#if result.person.kind === 'teacher'}
+								<p class="text-small text-ink-faint">ครู</p>
+							{:else}
+								<p class="text-small text-ink-faint">{result.person.classroomName} · เลขที่ {result.person.number} · {result.person.code}</p>
+							{/if}
 						</div>
 						<div class="text-right">
 							{#if result.checkIn.status === 'late'}
@@ -153,7 +158,8 @@
 				<h2 class="flex items-center gap-2 text-title font-semibold"><Users size={20} /> มาถึงวันนี้</h2>
 				<p class="text-small text-ink-soft">
 					<span class="font-semibold text-present-ink">{presentCount}</span> ทันเวลา ·
-					<span class="font-semibold text-late-ink">{lateCount}</span> สาย
+					<span class="font-semibold text-late-ink">{lateCount}</span> สาย{#if teacherCount}{' '}· ครู
+						<span class="font-semibold text-ink">{teacherCount}</span>{/if}
 				</p>
 			</div>
 			{#if faceStore.checkIns.length === 0}
@@ -164,7 +170,7 @@
 						<li class="flex items-center justify-between gap-3 px-4 py-2.5">
 							<div class="min-w-0">
 								<p class="truncate text-body">{checkIn.name}</p>
-								<p class="text-caption text-ink-faint">{checkIn.classroomName} · เลขที่ {checkIn.number}</p>
+								<p class="text-caption text-ink-faint">{checkIn.kind === 'teacher' ? 'ครู' : `${checkIn.classroomName} · เลขที่ ${checkIn.number}`}</p>
 							</div>
 							<div class="shrink-0 text-right">
 								<p class="figure text-small">{timeOf(checkIn.checkedInAt)}</p>

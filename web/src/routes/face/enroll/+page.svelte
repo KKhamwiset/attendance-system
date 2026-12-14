@@ -15,7 +15,8 @@
 	import { faceStore } from '#lib/stores/face.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import type { FaceEnrollment, Student } from '#lib/types.js';
+	import type { FaceEnrollment, Student, TeacherFaceEnrollment } from '#lib/types.js';
+	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { faceDistance, readFace, type FaceBox } from '#lib/utils/face.js';
 
 	/** Photos per student: a few angles/expressions make recognition at the gate much steadier. */
@@ -25,6 +26,8 @@
 	const SAME_PERSON_LIMIT = 0.6;
 
 	const isAdmin = $derived(authStore.role === 'admin');
+	/** Students (by room) or teachers: admins enroll any teacher, a teacher only themself. */
+	let tab = $state<'students' | 'teachers'>('students');
 	const isStaff = $derived(authStore.role === 'teacher' || authStore.role === 'admin');
 
 	// Admins enroll any room; teachers enroll the rooms they are homeroom teacher of (the API checks the same).
@@ -56,9 +59,35 @@
 		}
 	});
 
+	// ---------- teachers ----------
+	const teachers = $derived(
+		isAdmin
+			? [...teacherStore.teachers].sort((first, second) => first.name.localeCompare(second.name, 'th'))
+			: teacherStore.teachers.filter((teacher) => teacher.id === authStore.currentTeacherId)
+	);
+	let teacherEnrollments = $state<Record<string, TeacherFaceEnrollment>>({});
+	async function loadTeacherEnrollments() {
+		const list = await faceStore.listTeacherEnrollments();
+		teacherEnrollments = Object.fromEntries(list.map((enrollment) => [enrollment.teacherId, enrollment]));
+	}
+	$effect(() => {
+		if (tab === 'teachers' && isStaff) {
+			loadTeacherEnrollments().catch(() => toastStore.show('โหลดข้อมูลใบหน้าครูไม่สำเร็จ', 'error'));
+		}
+	});
+
 	// ---------- enroll dialog ----------
+	type Target = { kind: 'student' | 'teacher'; id: string; name: string; shortName: string; classroomId: string | null };
+	const studentTarget = (student: Student): Target => ({
+		kind: 'student',
+		id: student.id,
+		name: `${student.prefix}${student.firstName} ${student.lastName}`,
+		shortName: student.firstName,
+		classroomId: student.classroomId
+	});
+	const teacherTarget = (teacher: { id: string; name: string }): Target => ({ kind: 'teacher', id: teacher.id, name: teacher.name, shortName: teacher.name, classroomId: null });
 	let isDialogOpen = $state(false);
-	let target = $state<Student | null>(null);
+	let target = $state<Target | null>(null);
 	let video = $state<HTMLVideoElement | null>(null);
 	let isReady = $state(false);
 	let box = $state<FaceBox | null>(null);
@@ -67,8 +96,8 @@
 	let isCapturing = $state(false);
 	let captureMessage = $state('');
 
-	function openEnroll(student: Student) {
-		target = student;
+	function openEnroll(person: Target) {
+		target = person;
 		captures = [];
 		hasConsent = false;
 		captureMessage = '';
@@ -128,23 +157,27 @@
 		if (!target) {
 			return;
 		}
-		const student = target;
+		const person = target;
 		const descriptors = captures.map((captured) => captured.descriptor);
 		await toastStore.runAction(async () => {
-			await faceStore.enroll(student.id, descriptors);
+			await faceStore.enroll(person.kind, person.id, descriptors);
 			isDialogOpen = false;
-			await loadEnrollments(student.classroomId);
-		}, `ลงทะเบียนใบหน้า ${student.firstName} แล้ว`);
+			await reloadFor(person);
+		}, `ลงทะเบียนใบหน้า ${person.shortName} แล้ว`);
 	}
 
-	async function remove(student: Student) {
-		if (!confirm(`ลบข้อมูลใบหน้าของ ${student.prefix}${student.firstName} ${student.lastName}?`)) {
+	async function remove(person: Target) {
+		if (!confirm(`ลบข้อมูลใบหน้าของ ${person.name}?`)) {
 			return;
 		}
 		await toastStore.runAction(async () => {
-			await faceStore.removeEnrollment(student.id);
-			await loadEnrollments(student.classroomId);
+			await faceStore.removeEnrollment(person.kind, person.id);
+			await reloadFor(person);
 		}, 'ลบข้อมูลใบหน้าแล้ว');
+	}
+
+	function reloadFor(person: Target) {
+		return person.kind === 'teacher' ? loadTeacherEnrollments() : loadEnrollments(person.classroomId!);
 	}
 
 	const formatDate = (iso: string) => new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
@@ -155,9 +188,47 @@
 {#if !isStaff}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
 {:else}
-	<PageHeader title="ลงทะเบียนใบหน้า" subtitle="ถ่ายหน้านักเรียน {PHOTOS_NEEDED} รูปต่อคน เพื่อใช้สแกนเข้าโรงเรียน — ระบบเก็บเฉพาะค่าจดจำใบหน้า ไม่เก็บรูปถ่าย" />
+	<PageHeader title="ลงทะเบียนใบหน้า" subtitle="ถ่ายหน้า {PHOTOS_NEEDED} รูปต่อคน เพื่อใช้สแกนเข้าโรงเรียน — ระบบเก็บเฉพาะค่าจดจำใบหน้า ไม่เก็บรูปถ่าย" />
 
-	{#if rooms.length === 0}
+	<div class="mb-4 flex flex-wrap gap-2" role="tablist">
+		{#each [{ value: 'students', label: 'นักเรียน' }, { value: 'teachers', label: isAdmin ? 'ครู' : 'ใบหน้าของฉัน (ครู)' }] as item (item.value)}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={tab === item.value}
+				class="rounded-full border px-3.5 py-1.5 text-small font-medium transition-colors {tab === item.value
+					? 'border-ink bg-ink text-white'
+					: 'border-line bg-white text-ink-soft hover:bg-page'}"
+				onclick={() => (tab = item.value as 'students' | 'teachers')}
+			>
+				{item.label}
+			</button>
+		{/each}
+	</div>
+
+	{#if tab === 'teachers'}
+		<ul class="divide-y divide-line rounded-lg border border-line bg-white">
+			{#each teachers as teacher (teacher.id)}
+				{@const enrollment = teacherEnrollments[teacher.id]}
+				{@const person = teacherTarget(teacher)}
+				<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+					<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
+					<p class="min-w-0 flex-1 truncate text-body">{teacher.name}</p>
+					{#if enrollment}
+						<Badge title="โดย {enrollment.enrolledByName}">
+							<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
+						</Badge>
+						<Button variant="row" onclick={() => openEnroll(person)}><RotateCcw size={14} /> ถ่ายใหม่</Button>
+						<Button variant="row-destructive" onclick={() => remove(person)}><Trash2 size={14} /> ลบ</Button>
+					{:else}
+						<Button variant="row" onclick={() => openEnroll(person)}><Camera size={14} /> ลงทะเบียน</Button>
+					{/if}
+				</li>
+			{:else}
+				<li class="p-6 text-center text-ink-faint">ไม่พบรายชื่อครู</li>
+			{/each}
+		</ul>
+	{:else if rooms.length === 0}
 		<p class="rounded-lg border border-line bg-white p-6 text-center text-ink-faint">
 			ลงทะเบียนใบหน้าได้เฉพาะห้องที่คุณเป็นครูที่ปรึกษา — ยังไม่มีห้องที่คุณดูแล
 		</p>
@@ -179,6 +250,7 @@
 		<ul class="divide-y divide-line rounded-lg border border-line bg-white">
 			{#each students as student (student.id)}
 				{@const enrollment = enrollments[student.id]}
+				{@const person = studentTarget(student)}
 				<li class="flex flex-wrap items-center gap-3 px-4 py-3">
 					<span class="figure w-8 text-small text-ink-faint">{student.number}</span>
 					<UserAvatar src={avatarStore.getUrl('STUDENT', student.id, student.hasAvatar)} name={`${student.firstName} ${student.lastName}`} size="sm" />
@@ -190,10 +262,10 @@
 						<Badge title="โดย {enrollment.enrolledByName}">
 							<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
 						</Badge>
-						<Button variant="row" onclick={() => openEnroll(student)}><RotateCcw size={14} /> ถ่ายใหม่</Button>
-						<Button variant="row-destructive" onclick={() => remove(student)}><Trash2 size={14} /> ลบ</Button>
+						<Button variant="row" onclick={() => openEnroll(person)}><RotateCcw size={14} /> ถ่ายใหม่</Button>
+						<Button variant="row-destructive" onclick={() => remove(person)}><Trash2 size={14} /> ลบ</Button>
 					{:else}
-						<Button variant="row" onclick={() => openEnroll(student)}><Camera size={14} /> ลงทะเบียน</Button>
+						<Button variant="row" onclick={() => openEnroll(person)}><Camera size={14} /> ลงทะเบียน</Button>
 					{/if}
 				</li>
 			{:else}
@@ -202,7 +274,7 @@
 		</ul>
 	{/if}
 
-	<Modal bind:open={isDialogOpen} title={target ? `ลงทะเบียนใบหน้า — ${target.prefix}${target.firstName} ${target.lastName}` : 'ลงทะเบียนใบหน้า'} size="lg">
+	<Modal bind:open={isDialogOpen} title={target ? `ลงทะเบียนใบหน้า — ${target.name}` : 'ลงทะเบียนใบหน้า'} size="lg">
 		{#if isDialogOpen}
 			<div class="space-y-4">
 				<FaceCamera bind:video bind:isReady {box} boxTone="good" />
@@ -215,7 +287,13 @@
 				{#if captureMessage}<p class="text-small text-ink-soft">{captureMessage}</p>{/if}
 				<label class="flex items-start gap-2 text-small">
 					<Checkbox bind:checked={hasConsent} />
-					<span>นักเรียน (และผู้ปกครอง กรณีอายุต่ำกว่า 20 ปี) ยินยอมให้ใช้ข้อมูลใบหน้าเพื่อเช็คเวลามาเรียนแล้ว</span>
+					<span>
+						{#if target?.kind === 'teacher'}
+							ครูเจ้าของใบหน้ายินยอมให้ใช้ข้อมูลใบหน้าเพื่อลงเวลามาทำงานแล้ว
+						{:else}
+							นักเรียน (และผู้ปกครอง กรณีอายุต่ำกว่า 20 ปี) ยินยอมให้ใช้ข้อมูลใบหน้าเพื่อเช็คเวลามาเรียนแล้ว
+						{/if}
+					</span>
 				</label>
 			</div>
 		{/if}

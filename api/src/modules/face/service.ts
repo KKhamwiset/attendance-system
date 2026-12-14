@@ -21,7 +21,8 @@ const matchThreshold = () => {
 	return Number.isFinite(value) && value > 0 && value < 2 ? value : DEFAULT_MATCH_THRESHOLD;
 };
 
-type CachedProfile = { studentId: string; descriptors: Float32Array[] };
+export type PersonKind = 'student' | 'teacher';
+type CachedProfile = { kind: PersonKind; id: string; descriptors: Float32Array[] };
 let profileCache: { profiles: CachedProfile[]; expiresAt: number } | null = null;
 
 const toBangkokDateKey = (now: Date) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
@@ -38,7 +39,7 @@ export function faceDistance(first: ArrayLike<number>, second: ArrayLike<number>
 
 /** Closest enrolled student to the descriptor, or why there is none. Pure, so it is unit-tested on its own. */
 export function findBestMatch(descriptor: ArrayLike<number>, profiles: CachedProfile[], threshold = DEFAULT_MATCH_THRESHOLD) {
-	let best: { studentId: string; distance: number } | null = null;
+	let best: { kind: PersonKind; id: string; distance: number } | null = null;
 	let runnerUp = Number.POSITIVE_INFINITY;
 	for (const profile of profiles) {
 		let distance = Number.POSITIVE_INFINITY;
@@ -49,7 +50,7 @@ export function findBestMatch(descriptor: ArrayLike<number>, profiles: CachedPro
 			if (best) {
 				runnerUp = best.distance;
 			}
-			best = { studentId: profile.studentId, distance };
+			best = { kind: profile.kind, id: profile.id, distance };
 		} else if (distance < runnerUp) {
 			runnerUp = distance;
 		}
@@ -74,19 +75,20 @@ export abstract class FaceService {
 		profileCache = null;
 	}
 
-	/** Enrolled faces of students still at school. */
+	/** Enrolled faces of students still at school, and of teachers. */
 	private static async loadProfiles() {
 		if (profileCache && profileCache.expiresAt > Date.now()) {
 			return profileCache.profiles;
 		}
-		const rows = await prisma.faceProfile.findMany({
-			where: { student: { status: 'ACTIVE' } },
-			select: { studentId: true, descriptors: true }
-		});
-		const profiles = rows.map((row) => ({
-			studentId: row.studentId,
-			descriptors: (row.descriptors as number[][]).map((descriptor) => Float32Array.from(descriptor))
-		}));
+		const [studentRows, teacherRows] = await Promise.all([
+			prisma.faceProfile.findMany({ where: { student: { status: 'ACTIVE' } }, select: { studentId: true, descriptors: true } }),
+			prisma.teacherFaceProfile.findMany({ select: { teacherId: true, descriptors: true } })
+		]);
+		const toFloats = (descriptors: unknown) => (descriptors as number[][]).map((descriptor) => Float32Array.from(descriptor));
+		const profiles: CachedProfile[] = [
+			...studentRows.map((row) => ({ kind: 'student' as const, id: row.studentId, descriptors: toFloats(row.descriptors) })),
+			...teacherRows.map((row) => ({ kind: 'teacher' as const, id: row.teacherId, descriptors: toFloats(row.descriptors) }))
+		];
 		profileCache = { profiles, expiresAt: Date.now() + CACHE_TTL_MS };
 		return profiles;
 	}
@@ -150,6 +152,66 @@ export abstract class FaceService {
 		return { ok: true };
 	}
 
+	static async listTeacherEnrollments(user: AuthUser | null) {
+		requireUser(user);
+		const rows = await prisma.teacherFaceProfile.findMany({
+			select: { teacherId: true, descriptors: true, enrolledByName: true, updatedAt: true }
+		});
+		return rows.map((row) => ({
+			teacherId: row.teacherId,
+			photoCount: (row.descriptors as number[][]).length,
+			enrolledByName: row.enrolledByName,
+			updatedAt: row.updatedAt.toISOString()
+		}));
+	}
+
+	/** Admin for any teacher; a teacher only for their own face. */
+	private static requireTeacherFaceManager(user: AuthUser | null, teacherId: string) {
+		const actor = requireUser(user);
+		if (actor.role !== 'ADMIN' && actor.teacherId !== teacherId) {
+			throw new HttpError(403, 'ลงทะเบียนใบหน้าครูได้เฉพาะของตัวเอง (หรือผู้ดูแลระบบ)');
+		}
+		return actor;
+	}
+
+	static async enrollTeacher(user: AuthUser | null, teacherId: string, input: EnrollFaceInput) {
+		const actor = FaceService.requireTeacherFaceManager(user, teacherId);
+		const teacher = await prisma.teacher.findUnique({ where: { id: teacherId }, select: { id: true, name: true } });
+		if (!teacher) {
+			throw new HttpError(404, 'ไม่พบครู');
+		}
+		assertFiniteDescriptors(input.descriptors);
+		await prisma.$transaction(async (transaction) => {
+			const data = { descriptors: input.descriptors, enrolledById: actor.id, enrolledByName: actor.name };
+			await transaction.teacherFaceProfile.upsert({ where: { teacherId }, create: { teacherId, ...data }, update: data });
+			await writeAuditLog(
+				actor,
+				{
+					action: 'face.enroll',
+					summary: `ลงทะเบียนใบหน้าครู ${teacher.name} (${input.descriptors.length} รูป, ยืนยันการได้รับความยินยอมแล้ว)`,
+					details: { teacherId, photoCount: input.descriptors.length }
+				},
+				transaction
+			);
+		});
+		FaceService.clearCache();
+		return { teacherId, photoCount: input.descriptors.length };
+	}
+
+	static async removeTeacherEnrollment(user: AuthUser | null, teacherId: string) {
+		const actor = FaceService.requireTeacherFaceManager(user, teacherId);
+		const teacher = await prisma.teacher.findUnique({ where: { id: teacherId }, select: { name: true } });
+		if (!teacher) {
+			throw new HttpError(404, 'ไม่พบครู');
+		}
+		await prisma.$transaction(async (transaction) => {
+			await transaction.teacherFaceProfile.delete({ where: { teacherId } });
+			await writeAuditLog(actor, { action: 'face.delete', summary: `ลบข้อมูลใบหน้าครู ${teacher.name}`, details: { teacherId } }, transaction);
+		});
+		FaceService.clearCache();
+		return { ok: true };
+	}
+
 	/** Late once the homeroom period (or the first period of the day) has started; no periods set = never late. */
 	private static async statusAt(now: Date): Promise<AttendanceStatus> {
 		const periods = await prisma.period.findMany({ orderBy: { number: 'asc' } });
@@ -157,7 +219,7 @@ export abstract class FaceService {
 		return start && toBangkokTime(now) > start ? 'LATE' : 'PRESENT';
 	}
 
-	/** One scan from the gate device: match the face, then record the student's arrival (once a day). */
+	/** One scan from the gate device: match the face, then record the arrival (once a day per person). */
 	static async scan(user: AuthUser | null, descriptor: number[]) {
 		const actor = requireUser(user);
 		assertFiniteDescriptors([descriptor]);
@@ -165,76 +227,102 @@ export abstract class FaceService {
 		if (!match.matched) {
 			return match;
 		}
-		const student = await prisma.student.findUnique({
-			where: { id: match.studentId },
-			include: { classroom: { select: { name: true } } }
-		});
+		const now = new Date();
+		const date = toDbDate(toBangkokDateKey(now));
+		const recordedBy = { recordedByRole: actor.role, recordedById: actor.id, recordedByName: actor.name };
+		const distance = Math.round(match.distance * 1000) / 1000;
+
+		if (match.kind === 'teacher') {
+			const teacher = await prisma.teacher.findUnique({ where: { id: match.id }, select: { id: true, name: true, avatarMimeType: true } });
+			if (!teacher) {
+				FaceService.clearCache();
+				return { matched: false as const, reason: 'unknown' as const };
+			}
+			const where = { teacherId_date: { teacherId: teacher.id, date } };
+			const { record, alreadyCheckedIn } = await FaceService.recordOnce(
+				() => prisma.teacherCheckIn.findUnique({ where }),
+				async () =>
+					prisma.teacherCheckIn.create({
+						data: { teacherId: teacher.id, date, checkedInAt: now, status: await FaceService.statusAt(now), distance: match.distance, ...recordedBy }
+					})
+			);
+			return {
+				matched: true as const,
+				alreadyCheckedIn,
+				distance,
+				person: { kind: 'teacher' as const, id: teacher.id, name: teacher.name, nickname: null, code: null, number: null, classroomId: null, classroomName: null, hasAvatar: Boolean(teacher.avatarMimeType) },
+				checkIn: { status: record.status.toLowerCase(), checkedInAt: record.checkedInAt.toISOString() }
+			};
+		}
+
+		const student = await prisma.student.findUnique({ where: { id: match.id }, include: { classroom: { select: { name: true } } } });
 		if (!student || student.status !== 'ACTIVE') {
 			FaceService.clearCache();
 			return { matched: false as const, reason: 'unknown' as const };
 		}
-
-		const now = new Date();
-		const date = toDbDate(toBangkokDateKey(now));
-		let alreadyCheckedIn = false;
-		let checkIn = await prisma.gateCheckIn.findUnique({ where: { studentId_date: { studentId: student.id, date } } });
-		if (checkIn) {
-			alreadyCheckedIn = true;
-		} else {
-			try {
-				checkIn = await prisma.gateCheckIn.create({
-					data: {
-						studentId: student.id,
-						classroomId: student.classroomId,
-						date,
-						checkedInAt: now,
-						status: await FaceService.statusAt(now),
-						distance: match.distance,
-						recordedByRole: actor.role,
-						recordedById: actor.id,
-						recordedByName: actor.name
-					}
-				});
-			} catch (error) {
-				// Two scans of the same student at once: the other one recorded the arrival first.
-				if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
-					throw error;
-				}
-				alreadyCheckedIn = true;
-				checkIn = await prisma.gateCheckIn.findUniqueOrThrow({ where: { studentId_date: { studentId: student.id, date } } });
-			}
-		}
+		const where = { studentId_date: { studentId: student.id, date } };
+		const { record, alreadyCheckedIn } = await FaceService.recordOnce(
+			() => prisma.gateCheckIn.findUnique({ where }),
+			async () =>
+				prisma.gateCheckIn.create({
+					data: { studentId: student.id, classroomId: student.classroomId, date, checkedInAt: now, status: await FaceService.statusAt(now), distance: match.distance, ...recordedBy }
+				})
+		);
 		return {
 			matched: true as const,
 			alreadyCheckedIn,
-			distance: Math.round(match.distance * 1000) / 1000,
-			student: {
+			distance,
+			person: {
+				kind: 'student' as const,
 				id: student.id,
-				code: student.code,
-				number: student.number,
 				name: studentFullName(student),
 				nickname: student.nickname,
+				code: student.code,
+				number: student.number,
 				classroomId: student.classroomId,
 				classroomName: student.classroom.name,
 				hasAvatar: Boolean(student.avatarMimeType)
 			},
-			checkIn: { status: checkIn.status.toLowerCase(), checkedInAt: checkIn.checkedInAt.toISOString() }
+			checkIn: { status: record.status.toLowerCase(), checkedInAt: record.checkedInAt.toISOString() }
 		};
 	}
 
+	/** The day's first arrival wins: return the existing one, else create it (a parallel scan losing the race reads the winner). */
+	private static async recordOnce<T extends { status: AttendanceStatus; checkedInAt: Date }>(find: () => Promise<T | null>, create: () => Promise<T>) {
+		const existing = await find();
+		if (existing) {
+			return { record: existing, alreadyCheckedIn: true };
+		}
+		try {
+			return { record: await create(), alreadyCheckedIn: false };
+		} catch (error) {
+			if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+				throw error;
+			}
+			const winner = await find();
+			if (!winner) {
+				throw error;
+			}
+			return { record: winner, alreadyCheckedIn: true };
+		}
+	}
+
+	/** The day's arrivals, newest first: students (optionally one room) and, without a room filter, teachers. */
 	static async listCheckIns(user: AuthUser | null, query: ListCheckInsQuery) {
 		requireUser(user);
 		const date = toDbDate(query.date ?? toBangkokDateKey(new Date()));
-		const rows = await prisma.gateCheckIn.findMany({
-			where: { date, ...(query.classroomId ? { classroomId: query.classroomId } : {}) },
-			include: { student: { include: { classroom: { select: { name: true } } } } },
-			orderBy: { checkedInAt: 'desc' }
-		});
-		return {
-			date: toDateKey(date),
-			checkIns: rows.map((row) => ({
+		const [studentRows, teacherRows] = await Promise.all([
+			prisma.gateCheckIn.findMany({
+				where: { date, ...(query.classroomId ? { classroomId: query.classroomId } : {}) },
+				include: { student: { include: { classroom: { select: { name: true } } } } }
+			}),
+			query.classroomId ? Promise.resolve([]) : prisma.teacherCheckIn.findMany({ where: { date }, include: { teacher: { select: { name: true } } } })
+		]);
+		const checkIns = [
+			...studentRows.map((row) => ({
 				id: row.id,
-				studentId: row.studentId,
+				kind: 'student' as const,
+				personId: row.studentId,
 				code: row.student.code,
 				number: row.student.number,
 				name: studentFullName(row.student),
@@ -243,7 +331,21 @@ export abstract class FaceService {
 				status: row.status.toLowerCase(),
 				checkedInAt: row.checkedInAt.toISOString(),
 				recordedByName: row.recordedByName
+			})),
+			...teacherRows.map((row) => ({
+				id: row.id,
+				kind: 'teacher' as const,
+				personId: row.teacherId,
+				code: null,
+				number: null,
+				name: row.teacher.name,
+				classroomId: null,
+				classroomName: null,
+				status: row.status.toLowerCase(),
+				checkedInAt: row.checkedInAt.toISOString(),
+				recordedByName: row.recordedByName
 			}))
-		};
+		].sort((first, second) => second.checkedInAt.localeCompare(first.checkedInAt));
+		return { date: toDateKey(date), checkIns };
 	}
 }
