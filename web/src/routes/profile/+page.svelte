@@ -171,7 +171,7 @@
 	}
 </script>
 
-<svelte:head><title>โปรไฟล์ส่วนตัว · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>โปรไฟล์ส่วนตัว · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !authStore.user}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />

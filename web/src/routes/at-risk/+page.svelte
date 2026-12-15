@@ -219,7 +219,7 @@
 	});
 </script>
 
-<svelte:head><title>นักเรียนเสี่ยง มส. · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>นักเรียนเสี่ยง มส. · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !isStaff}
 	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />

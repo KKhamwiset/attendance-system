@@ -116,7 +116,7 @@
 	}
 </script>
 
-<svelte:head><title>{loginKind === 'student' ? 'เข้าสู่ระบบนักเรียน' : 'เข้าสู่ระบบครู'} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>{loginKind === 'student' ? 'เข้าสู่ระบบนักเรียน' : 'เข้าสู่ระบบครู'} · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 <div class="sheet-page">
 	<LoginBackdrop />

@@ -33,5 +33,5 @@
 			? 'text-rail-text'
 			: 'text-ink'}">{schoolStore.info.name}</span
 	>
-	<span class="mt-0.5 block {variant === 'dark' ? 'text-caption text-rail-muted' : 'text-caption text-ink-faint'}">ระบบเช็คชื่อนักเรียน</span>
+	<span class="mt-0.5 block {variant === 'dark' ? 'text-caption text-rail-muted' : 'text-caption text-ink-faint'}">ระบบ IT บริหารสถานศึกษา</span>
 </span>

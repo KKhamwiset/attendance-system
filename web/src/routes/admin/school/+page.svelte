@@ -104,7 +104,7 @@
 		<!-- School Name -->
 		<section class="card p-6">
 			<h2 class="text-title font-semibold">ชื่อโรงเรียน</h2>
-			<p class="mt-1 text-small text-ink-faint">ชื่อที่แสดงคู่กับระบบเช็คชื่อในหน้าเว็บทุกหน้า</p>
+			<p class="mt-1 text-small text-ink-faint">ชื่อที่แสดงคู่กับชื่อระบบในหน้าเว็บทุกหน้า</p>
 
 			<form class="mt-5 space-y-4" onsubmit={saveSchoolName}>
 				<div>

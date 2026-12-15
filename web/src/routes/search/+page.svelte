@@ -51,7 +51,7 @@
 	const hasNoResults = $derived(!!searchResult && !searchResult.students.length && !searchResult.classrooms.length);
 </script>
 
-<svelte:head><title>รายงานการเช็คชื่อ · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>รายงานการเช็คชื่อ · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 <section class="mx-auto max-w-2xl pt-4 pb-8 text-center sm:pt-8">
 	<h1 class="text-[34px] leading-tight font-semibold sm:text-[40px]">ดูรายงานการเช็คชื่อ</h1>

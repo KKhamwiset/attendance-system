@@ -17,7 +17,7 @@
 	});
 </script>
 
-<svelte:head><title>{isNotFound ? 'ไม่พบหน้านี้' : 'เกิดข้อผิดพลาด'} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>{isNotFound ? 'ไม่พบหน้านี้' : 'เกิดข้อผิดพลาด'} · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 <div class="card mx-auto mt-16 max-w-md p-8 text-center" role="alert">
 	<div

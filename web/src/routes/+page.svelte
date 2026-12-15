@@ -13,7 +13,7 @@
 	const teacherAction = $derived(authStore.role === 'guest' ? 'เข้าสู่ระบบด้วย PIN' : 'ไปที่ระบบเช็คชื่อ');
 </script>
 
-<svelte:head><title>{schoolStore.info.name} · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>{schoolStore.info.name} · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 <div class="frame">
 	<div class="sheet relative flex flex-col overflow-hidden {schoolStore.backgroundUrl ? '' : 'max-md:bg-brand-100'}">
@@ -36,7 +36,7 @@
 
 		<main class="relative z-10 mx-auto flex w-full max-w-[1100px] flex-1 flex-col px-5 pt-6 pb-[58vw] sm:px-8 sm:pt-10 md:pb-10 lg:pb-[22vh]">
 			<div class="reveal mb-8 text-center sm:mb-10">
-				<h1 class="text-[36px] leading-tight font-semibold sm:text-[48px]">ระบบเช็คชื่อนักเรียน</h1>
+				<h1 class="text-[36px] leading-tight font-semibold sm:text-[48px]">ระบบ IT บริหารสถานศึกษา</h1>
 				<p class="mt-2 text-lead text-ink-soft sm:text-[19px]">{schoolStore.info.name}</p>
 			</div>
 

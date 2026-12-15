@@ -343,7 +343,7 @@
 	});
 </script>
 
-<svelte:head><title>คะแนนความประพฤติ · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>คะแนนความประพฤติ · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !isSignedIn}
 	<Forbidden requiredRole="นักเรียน ครู หรือผู้ดูแลระบบ" />
