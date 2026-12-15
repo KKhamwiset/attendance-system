@@ -4,13 +4,14 @@ import { HttpError } from '../../shared/errors';
 import { requireManage, requireUser, type AuthUser } from '../../shared/auth';
 import { writeAuditLog } from '../../shared/audit';
 import { HOMEROOM_PERIOD, studentFullName } from '../../shared/format';
-import type { EnrollFaceInput, ListCheckInsQuery } from './model';
+import { CURRENT_FACE_MODEL, type EnrollFaceInput, type ListCheckInsQuery } from './model';
 
 /**
- * Euclidean distance under which two face-api.js descriptors count as the same person. face-api's own default is 0.6;
- * 0.5 trades a few "not recognized, try again" for fewer wrong matches. Override with FACE_MATCH_THRESHOLD.
+ * Euclidean distance under which two SFace embeddings (length 1) count as the same person; 1.0 = cosine similarity 0.5.
+ * On LFW (gate simulation, 3 photos enrolled per person, 2026-12-15) 1.0 recognised 98.7% of visits and let in 0.7% of
+ * strangers; 0.96 lets in 0.3% but turns away 2.3%. Override with FACE_MATCH_THRESHOLD.
  */
-const DEFAULT_MATCH_THRESHOLD = 0.5;
+const DEFAULT_MATCH_THRESHOLD = 1.0;
 /** When the second-closest student is this close to the best one, the scan is too ambiguous to trust. */
 const AMBIGUITY_MARGIN = 0.04;
 /** Enrolled faces are cached in memory; enrolling/removing clears it at once, other changes show up within this time. */
@@ -81,8 +82,8 @@ export abstract class FaceService {
 			return profileCache.profiles;
 		}
 		const [studentRows, teacherRows] = await Promise.all([
-			prisma.faceProfile.findMany({ where: { student: { status: 'ACTIVE' } }, select: { studentId: true, descriptors: true } }),
-			prisma.teacherFaceProfile.findMany({ select: { teacherId: true, descriptors: true } })
+			prisma.faceProfile.findMany({ where: { model: CURRENT_FACE_MODEL, student: { status: 'ACTIVE' } }, select: { studentId: true, descriptors: true } }),
+			prisma.teacherFaceProfile.findMany({ where: { model: CURRENT_FACE_MODEL }, select: { teacherId: true, descriptors: true } })
 		]);
 		const toFloats = (descriptors: unknown) => (descriptors as number[][]).map((descriptor) => Float32Array.from(descriptor));
 		const profiles: CachedProfile[] = [
@@ -97,13 +98,14 @@ export abstract class FaceService {
 		requireUser(user);
 		const rows = await prisma.faceProfile.findMany({
 			where: { student: { classroomId } },
-			select: { studentId: true, descriptors: true, enrolledByName: true, updatedAt: true }
+			select: { studentId: true, descriptors: true, model: true, enrolledByName: true, updatedAt: true }
 		});
 		return rows.map((row) => ({
 			studentId: row.studentId,
 			photoCount: (row.descriptors as number[][]).length,
 			enrolledByName: row.enrolledByName,
-			updatedAt: row.updatedAt.toISOString()
+			updatedAt: row.updatedAt.toISOString(),
+			needsReenroll: row.model !== CURRENT_FACE_MODEL
 		}));
 	}
 
@@ -117,7 +119,7 @@ export abstract class FaceService {
 		assertFiniteDescriptors(input.descriptors);
 		const name = studentFullName(student);
 		await prisma.$transaction(async (transaction) => {
-			const data = { descriptors: input.descriptors, enrolledById: actor.id, enrolledByName: actor.name };
+			const data = { descriptors: input.descriptors, model: input.model, enrolledById: actor.id, enrolledByName: actor.name };
 			await transaction.faceProfile.upsert({ where: { studentId }, create: { studentId, ...data }, update: data });
 			await writeAuditLog(
 				actor,
@@ -155,13 +157,14 @@ export abstract class FaceService {
 	static async listTeacherEnrollments(user: AuthUser | null) {
 		requireUser(user);
 		const rows = await prisma.teacherFaceProfile.findMany({
-			select: { teacherId: true, descriptors: true, enrolledByName: true, updatedAt: true }
+			select: { teacherId: true, descriptors: true, model: true, enrolledByName: true, updatedAt: true }
 		});
 		return rows.map((row) => ({
 			teacherId: row.teacherId,
 			photoCount: (row.descriptors as number[][]).length,
 			enrolledByName: row.enrolledByName,
-			updatedAt: row.updatedAt.toISOString()
+			updatedAt: row.updatedAt.toISOString(),
+			needsReenroll: row.model !== CURRENT_FACE_MODEL
 		}));
 	}
 
@@ -182,7 +185,7 @@ export abstract class FaceService {
 		}
 		assertFiniteDescriptors(input.descriptors);
 		await prisma.$transaction(async (transaction) => {
-			const data = { descriptors: input.descriptors, enrolledById: actor.id, enrolledByName: actor.name };
+			const data = { descriptors: input.descriptors, model: input.model, enrolledById: actor.id, enrolledByName: actor.name };
 			await transaction.teacherFaceProfile.upsert({ where: { teacherId }, create: { teacherId, ...data }, update: data });
 			await writeAuditLog(
 				actor,

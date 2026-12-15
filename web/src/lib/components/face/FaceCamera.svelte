@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { Camera, LoaderCircle } from '@lucide/svelte';
-	import { describeCameraError, loadFaceApi, type FaceBox } from '#lib/utils/face.js';
+	import { describeCameraError, loadFaceModels, type FaceBox } from '#lib/utils/face.js';
 
 	// Live front-camera preview (mirrored, like a mirror) with an optional box around the detected face.
 	let {
@@ -33,7 +33,7 @@
 			videoWidth = video.videoWidth || 640;
 			videoHeight = video.videoHeight || 480;
 			status = 'กำลังโหลดระบบจดจำใบหน้า (ครั้งแรกอาจใช้เวลาสักครู่)...';
-			await loadFaceApi();
+			await loadFaceModels();
 			status = '';
 			isReady = true;
 		} catch (error) {

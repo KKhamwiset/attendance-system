@@ -100,14 +100,15 @@ export const app = new Elysia({ prefix: '/api' })
 /**
  * Content-Security-Policy for the SPA. Scripts: only this site, plus the build's own inline bootstrap script, allowed
  * by its hash (computed here from index.html, so a rebuild never needs this list edited). Styles allow inline
- * `style=` attributes (used by the app shell and components); fonts are self-hosted.
+ * `style=` attributes (used by the app shell and components); fonts are self-hosted. 'wasm-unsafe-eval' lets the face
+ * scanner compile onnxruntime's WebAssembly (served from this site); it does not allow JavaScript eval.
  */
 export async function buildContentSecurityPolicy(indexHtml: string) {
 	const inlineScripts = [...indexHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]!);
 	const scriptHashes = inlineScripts.map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`);
 	return [
 		"default-src 'self'",
-		`script-src 'self' ${scriptHashes.join(' ')}`.trim(),
+		`script-src 'self' 'wasm-unsafe-eval' ${scriptHashes.join(' ')}`.trim(),
 		"style-src 'self' 'unsafe-inline'",
 		"font-src 'self' data:", // Vite inlines font subsets under 4 KB as data: URLs
 		"img-src 'self' data: blob:",
