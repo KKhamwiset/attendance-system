@@ -64,7 +64,7 @@
 </script>
 
 <svelte:head>
-	<title>ตารางเรียน · ระบบเช็คชื่อนักเรียน</title>
+	<title>ตารางเรียน · ระบบ IT บริหารสถานศึกษา</title>
 </svelte:head>
 
 <PageHeader

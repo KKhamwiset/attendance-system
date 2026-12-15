@@ -328,7 +328,7 @@
 	}
 </script>
 
-<svelte:head><title>ใบลาออนไลน์ · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>ใบลาออนไลน์ · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !isSignedIn}
 	<Forbidden requiredRole="นักเรียน ครู หรือผู้ดูแลระบบ" />

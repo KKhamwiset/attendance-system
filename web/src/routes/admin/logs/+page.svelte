@@ -96,7 +96,7 @@
 		entry.action.startsWith('attendance.') ? [] : ((entry.details as { changes?: unknown } | null)?.changes as string[] | undefined) ?? [];
 </script>
 
-<svelte:head><title>ประวัติการแก้ไข · ระบบเช็คชื่อนักเรียน</title></svelte:head>
+<svelte:head><title>ประวัติการแก้ไข · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 <PageHeader title="ประวัติการแก้ไข" subtitle="ใครแก้อะไร เมื่อไร — การเช็คชื่อ (รายคนว่าเปลี่ยนจากอะไรเป็นอะไร) ข้อมูลนักเรียน ห้อง ครู และการตั้งค่าอื่นๆ" />
 

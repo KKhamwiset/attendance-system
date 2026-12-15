@@ -39,7 +39,7 @@
 
 <svelte:head>
 	{#if authStore.role !== 'admin'}
-		<title>เข้าสู่ระบบผู้ดูแล · ระบบเช็คชื่อนักเรียน</title>
+		<title>เข้าสู่ระบบผู้ดูแล · ระบบ IT บริหารสถานศึกษา</title>
 	{/if}
 </svelte:head>
 

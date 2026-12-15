@@ -322,7 +322,7 @@
 </script>
 
 <svelte:head>
-	<title>{classroom ? `เช็คชื่อ ห้อง ${classroom.name}` : 'เช็คชื่อนักเรียน'} · ระบบเช็คชื่อนักเรียน</title>
+	<title>{classroom ? `เช็คชื่อ ห้อง ${classroom.name}` : 'เช็คชื่อนักเรียน'} · ระบบ IT บริหารสถานศึกษา</title>
 </svelte:head>
 
 <a href="/teacher" class="back-link"><ArrowLeft size={16} />เลือกห้องอื่น</a>
