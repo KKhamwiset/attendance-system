@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Camera, RotateCcw, ScanFace, Trash2 } from '@lucide/svelte';
+	import { Camera, RotateCcw, ScanFace, Trash2, TriangleAlert } from '@lucide/svelte';
 	import FaceCamera from '#lib/components/face/FaceCamera.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -22,8 +22,8 @@
 	/** Photos per student: a few angles/expressions make recognition at the gate much steadier. */
 	const PHOTOS_NEEDED = 3;
 	const MAX_PHOTOS = 5;
-	/** A new photo this far from the first one is probably someone else stepping in. */
-	const SAME_PERSON_LIMIT = 0.6;
+	/** A new photo this far from the first one is probably someone else stepping in (SFace distance; the gate matches under 1.0). */
+	const SAME_PERSON_LIMIT = 1.1;
 
 	const isAdmin = $derived(authStore.role === 'admin');
 	/** Students (by room) or teachers: admins enroll any teacher, a teacher only themself. */
@@ -45,7 +45,7 @@
 	const students = $derived(roomId ? studentStore.getByClassroom(roomId) : []);
 
 	let enrollments = $state<Record<string, FaceEnrollment>>({});
-	const enrolledCount = $derived(students.filter((student) => enrollments[student.id]).length);
+	const enrolledCount = $derived(students.filter((student) => enrollments[student.id] && !enrollments[student.id]!.needsReenroll).length);
 
 	async function loadEnrollments(classroomId: string) {
 		const list = await faceStore.listEnrollments(classroomId);
@@ -215,9 +215,15 @@
 					<UserAvatar src={avatarStore.getUrl('TEACHER', teacher.id, teacher.hasAvatar)} name={teacher.name} size="sm" />
 					<p class="min-w-0 flex-1 truncate text-body">{teacher.name}</p>
 					{#if enrollment}
-						<Badge title="โดย {enrollment.enrolledByName}">
-							<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
-						</Badge>
+						{#if enrollment.needsReenroll}
+							<Badge variant="destructive" title="ข้อมูลใบหน้านี้ทำด้วยระบบจดจำใบหน้าเดิม ใช้สแกนไม่ได้แล้ว">
+								<TriangleAlert size={14} /> ต้องถ่ายใหม่ (ระบบเดิม)
+							</Badge>
+						{:else}
+							<Badge title="โดย {enrollment.enrolledByName}">
+								<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
+							</Badge>
+						{/if}
 						<Button variant="row" onclick={() => openEnroll(person)}><RotateCcw size={14} /> ถ่ายใหม่</Button>
 						<Button variant="row-destructive" onclick={() => remove(person)}><Trash2 size={14} /> ลบ</Button>
 					{:else}
@@ -259,9 +265,15 @@
 						<p class="text-caption text-ink-faint">{student.code}</p>
 					</div>
 					{#if enrollment}
-						<Badge title="โดย {enrollment.enrolledByName}">
-							<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
-						</Badge>
+						{#if enrollment.needsReenroll}
+							<Badge variant="destructive" title="ข้อมูลใบหน้านี้ทำด้วยระบบจดจำใบหน้าเดิม ใช้สแกนไม่ได้แล้ว">
+								<TriangleAlert size={14} /> ต้องถ่ายใหม่ (ระบบเดิม)
+							</Badge>
+						{:else}
+							<Badge title="โดย {enrollment.enrolledByName}">
+								<ScanFace size={14} /> ลงทะเบียนแล้ว · {formatDate(enrollment.updatedAt)}
+							</Badge>
+						{/if}
 						<Button variant="row" onclick={() => openEnroll(person)}><RotateCcw size={14} /> ถ่ายใหม่</Button>
 						<Button variant="row-destructive" onclick={() => remove(person)}><Trash2 size={14} /> ลบ</Button>
 					{:else}
