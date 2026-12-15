@@ -9,6 +9,10 @@
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import AiAnswer from '#lib/components/ai/AiAnswer.svelte';
+	import { aiStore } from '#lib/stores/ai.svelte.js';
+	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import type { AtRiskReport } from '#lib/types.js';
 	import { apiClient } from '#lib/stores/api.svelte.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -16,7 +20,7 @@
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
-	import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, CircleAlert, RefreshCw, Search, Users } from '@lucide/svelte';
+	import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, CircleAlert, RefreshCw, Search, Sparkles, Users } from '@lucide/svelte';
 
 	const isStaff = $derived(authStore.role === 'admin' || authStore.role === 'teacher');
 
@@ -216,6 +220,28 @@
 			return 'กำหนดช่วงวันที่เอง';
 		}
 		return academicStore.terms.find((term) => term.id === selectedTermId)?.name ?? 'เลือกภาคเรียน';
+	});
+	// AI support plan: the server sends only counts and the grade to the AI, never the student's name.
+	let isPlanOpen = $state(false);
+	let planStudentName = $state('');
+	let planText = $state('');
+	let isPlanLoading = $state(false);
+	async function openSupportPlan(studentId: string, studentName: string) {
+		planStudentName = studentName;
+		planText = '';
+		isPlanOpen = true;
+		isPlanLoading = true;
+		try {
+			planText = await aiStore.text('/ai/support-plan', { studentId });
+		} catch (error) {
+			toastStore.show((error as Error).message, 'error');
+			isPlanOpen = false;
+		} finally {
+			isPlanLoading = false;
+		}
+	}
+	$effect(() => {
+		aiStore.load();
 	});
 </script>
 
@@ -445,9 +471,19 @@
 									</div>
 								</a>
 
-								<Button variant="outline" href="/report/student/{entry.student.id}">
-									ดูรายงาน<ChevronRight size={15} />
-								</Button>
+								<div class="flex flex-wrap gap-2">
+									{#if aiStore.enabled}
+										<Button
+											variant="outline"
+											onclick={() => openSupportPlan(entry.student.id, `${entry.student.prefix}${entry.student.firstName} ${entry.student.lastName}`)}
+										>
+											<Sparkles size={15} />แผนช่วยเหลือ AI
+										</Button>
+									{/if}
+									<Button variant="outline" href="/report/student/{entry.student.id}">
+										ดูรายงาน<ChevronRight size={15} />
+									</Button>
+								</div>
 							</div>
 
 							{#if entry.subjects.length > 0}
@@ -477,3 +513,8 @@
 		{/if}
 	{/if}
 {/if}
+
+<Modal bind:open={isPlanOpen} title="ร่างแผนช่วยเหลือ: {planStudentName}" size="lg">
+	<p class="text-small text-ink-faint">AI เห็นเฉพาะตัวเลขการมาเรียน การมาสาย พฤติกรรม และการลา 90 วันล่าสุด ไม่เห็นชื่อนักเรียน</p>
+	<AiAnswer text={planText} loading={isPlanLoading} label="แผนช่วยเหลือ" />
+</Modal>
