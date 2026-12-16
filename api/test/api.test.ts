@@ -5,6 +5,7 @@ import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
 import { getObject } from '../src/shared/object-storage';
 import { LineService } from '../src/modules/line/service';
+import { resetDatabase } from './reset';
 
 type CallOptions = { token?: string; body?: unknown; form?: FormData };
 
@@ -39,6 +40,9 @@ let homeroomToken: string;
 let otherTeacherToken: string;
 let classroomId: string;
 let studentIds: string[];
+
+// start from an empty database whatever ran before this file
+beforeAll(resetDatabase);
 
 beforeAll(async () => {
 	await prisma.user.create({ data: { email: 'admin@test.local', name: 'แอดมินทดสอบ', passwordHash: await Bun.password.hash('admin-password'), role: 'ADMIN' } });
