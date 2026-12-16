@@ -14,6 +14,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { authStore } from '#lib/stores/auth.svelte.js';
+	import type { Department } from '#lib/types.js';
+	import { DEPARTMENTS, DEPARTMENT_ACCESS, DEPARTMENT_LABELS } from '#lib/utils/departments.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -67,21 +69,37 @@
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	/** `alertCount` shows a red badge (needs attention); `count` a quiet one. */
 	type NavItem = { href: string; label: string; icon: Component<any>; count?: number; alertCount?: number };
-	// Grouped by what the data is about. The profile lives in the user block at the bottom of the rail, not here.
+	// Grouped by ฝ่าย (the admin sees every ฝ่าย; a teacher sees 'งานของฉัน' plus their own ฝ่าย). The profile lives in the user block at the bottom of the rail, not here.
 	const reportItem: NavItem = { href: '/search', label: 'รายงานการเช็คชื่อ', icon: FileSearch };
 	const atRiskItem: NavItem = { href: '/at-risk', label: 'นักเรียนเสี่ยง มส.', icon: AlertTriangle };
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const faceScanItem: NavItem = { href: '/face/scan', label: 'สแกนหน้าเข้าโรงเรียน', icon: ScanFace };
 	const faceEnrollItem: NavItem = { href: '/face/enroll', label: 'ลงทะเบียนใบหน้า', icon: Camera };
-	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
+	/** A group with no items yet shows `note` instead (e.g. a ฝ่าย whose pages are still to come). */
+	type NavGroup = { title: string; items: NavItem[]; note?: string };
+	const departmentTitle = (department: Department) => `ฝ่าย${DEPARTMENT_LABELS[department]}`;
+	// ฝ่าย that have no pages of their own yet
+	const DEPARTMENT_COMING_SOON: Partial<Record<Department, string>> = {
+		PERSONNEL: 'ระบบลาของครูและจัดครูสอนแทน กำลังจะมา',
+		BUDGET: 'ระบบโครงการและงบประมาณ กำลังจะมา'
+	};
+	const navGroups = $derived.by((): NavGroup[] => {
 		if (authStore.role === 'teacher') {
 			const myRoomIds = classroomStore.classrooms
 				.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId))
 				.map((classroom) => classroom.id);
 			const pendingLeaves = leaveStore.countPendingFor(myRoomIds);
+			const myDepartments = DEPARTMENTS.filter((department) => authStore.user?.departments?.includes(department));
+			const isAtRiskSchoolWide = authStore.canUse('atRiskSchoolWide');
+			// school-wide pages sit under the ฝ่าย that grants them (see DEPARTMENT_ACCESS); at-risk once, under the first such ฝ่าย
+			const atRiskDepartment = myDepartments.find((department) => (DEPARTMENT_ACCESS.atRiskSchoolWide as readonly Department[]).includes(department));
+			const departmentItems = (department: Department): NavItem[] => [
+				...(department === 'GENERAL' ? [faceScanItem] : []),
+				...(department === atRiskDepartment ? [atRiskItem] : [])
+			];
 			return [
 				{
-					title: 'ครูผู้สอน',
+					title: 'งานของฉัน',
 					items: [
 						{ href: '/teacher', label: 'เช็คชื่อ', icon: ClipboardCheck },
 						{
@@ -91,35 +109,47 @@
 							count: myRoomIds.length
 						},
 						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
-						// school-wide pages by ฝ่าย (see DEPARTMENT_ACCESS); at-risk also for a homeroom teacher's own rooms
-						...(authStore.canUse('gateScan') ? [faceScanItem] : []),
+						behaviorItem,
 						faceEnrollItem,
-						behaviorItem,
-						...(authStore.canUse('atRiskSchoolWide') || myRoomIds.length ? [atRiskItem] : []),
-						reportItem
-					]
-				}
-			];
-		}
-		if (authStore.role === 'admin') {
-			const pendingLeaves = leaveStore.countPendingFor();
-			return [
-				{
-					title: 'ติดตาม',
-					items: [
-						{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
-						faceScanItem,
-						atRiskItem,
-						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
-						behaviorItem,
+						// a homeroom teacher outside วิชาการ / ทั่วไป sees at-risk for their own rooms
+						...(!isAtRiskSchoolWide && myRoomIds.length ? [atRiskItem] : []),
 						reportItem
 					]
 				},
+				...myDepartments.map((department) => ({
+					title: departmentTitle(department),
+					items: departmentItems(department),
+					note: DEPARTMENT_COMING_SOON[department]
+				}))
+			];
+		}
+		if (authStore.role === 'admin') {
+			// The admin has every ฝ่าย, each in its own group, with full access.
+			const pendingLeaves = leaveStore.countPendingFor();
+			return [
 				{
-					title: 'คนและห้องเรียน',
+					title: 'ภาพรวม',
+					items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, reportItem]
+				},
+				{
+					title: departmentTitle('ACADEMIC'),
 					items: [
+						atRiskItem,
 						{ href: '/admin/rooms', label: 'ห้องเรียน', icon: Building2, count: classroomStore.classrooms.length },
-						faceEnrollItem,
+						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: academicStore.subjects.length },
+						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length },
+						{
+							href: '/admin/timetable',
+							label: 'ตารางเรียน',
+							icon: CalendarDays,
+							count: classroomStore.classrooms.filter((classroom) => classroom.timetableUpdatedAt).length
+						},
+						{ href: '/admin/calendar', label: 'ภาคเรียนและวันหยุด', icon: CalendarRange, count: academicStore.holidays.length || undefined }
+					]
+				},
+				{
+					title: departmentTitle('PERSONNEL'),
+					items: [
 						{
 							href: '/admin/teachers',
 							label: 'ครู',
@@ -129,21 +159,21 @@
 					]
 				},
 				{
-					title: 'วิชาและเวลาเรียน',
+					title: departmentTitle('BUDGET'),
+					items: [],
+					note: DEPARTMENT_COMING_SOON.BUDGET
+				},
+				{
+					title: departmentTitle('GENERAL'),
 					items: [
-						{ href: '/admin/subjects', label: 'รายวิชา', icon: BookOpen, count: academicStore.subjects.length },
-						{ href: '/admin/periods', label: 'คาบเรียน', icon: Clock, count: academicStore.periods.length },
-						{ href: '/admin/calendar', label: 'ภาคเรียนและวันหยุด', icon: CalendarRange, count: academicStore.holidays.length || undefined },
-						{
-							href: '/admin/timetable',
-							label: 'ตารางเรียน',
-							icon: CalendarDays,
-							count: classroomStore.classrooms.filter((classroom) => classroom.timetableUpdatedAt).length
-						}
+						faceScanItem,
+						faceEnrollItem,
+						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
+						behaviorItem
 					]
 				},
 				{
-					title: 'ระบบ',
+					title: 'ตั้งค่าระบบ',
 					items: [
 						{ href: '/admin/school', label: 'ข้อมูลโรงเรียน', icon: School },
 						{ href: '/admin/import', label: 'นำเข้าจาก Excel', icon: FileSpreadsheet },
@@ -281,9 +311,9 @@
 					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
 					<Collapsible.Root open={!isCollapsed} onOpenChange={() => toggleGroup(navGroup.title)}>
 						<Collapsible.Trigger
-							class="flex h-10 w-full items-center gap-2 rounded-md px-2 text-small font-medium tracking-wide text-rail-muted hover:text-rail-text"
+							class="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-small font-medium tracking-wide text-rail-muted hover:text-rail-text"
 						>
-							<ChevronDown size={16} class="transition-transform {isCollapsed ? '-rotate-90' : ''}" />{navGroup.title}
+							<ChevronDown size={16} class="shrink-0 transition-transform {isCollapsed ? '-rotate-90' : ''}" /><span class="flex-1 text-left leading-tight">{navGroup.title}</span>
 						</Collapsible.Trigger>
 						<Collapsible.Content>
 							<ul class="space-y-1">
@@ -315,6 +345,9 @@
 									</li>
 								{/each}
 							</ul>
+							{#if !navGroup.items.length && navGroup.note}
+								<p class="pr-2 pb-1 pl-8 text-small text-rail-muted">{navGroup.note}</p>
+							{/if}
 						</Collapsible.Content>
 					</Collapsible.Root>
 				{/each}
