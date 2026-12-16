@@ -42,7 +42,8 @@ describe('buildContentSecurityPolicy', () => {
 		const script = '\n\t__sveltekit_x = {};\n';
 		const policy = await buildContentSecurityPolicy(`<html><head><script type="module" src="/a.js"></script></head><body><script>${script}</script></body></html>`);
 		const hash = createHash('sha256').update(script).digest('base64');
-		expect(policy).toContain(`script-src 'self' 'sha256-${hash}'`);
+		expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' 'sha256-${hash}'`);
+		expect(policy).not.toContain("'unsafe-eval'");
 		expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
 		expect(policy).toContain("frame-ancestors 'none'");
 		expect(policy).toContain("object-src 'none'");

@@ -1,4 +1,5 @@
 import type { FaceEnrollment, FaceScanResult, GateCheckIn, TeacherFaceEnrollment } from '#lib/types.js';
+import { FACE_MODEL } from '#lib/utils/face.js';
 import { apiClient } from './api.svelte.js';
 
 /** Face check-in at the school gate (students and teachers): enrollments and today's arrivals. */
@@ -13,7 +14,7 @@ class FaceStore {
 	}
 
 	async scan(descriptor: number[]) {
-		const result = await apiClient.request<FaceScanResult>('/face/scan', { method: 'POST', body: { descriptor } });
+		const result = await apiClient.request<FaceScanResult>('/face/scan', { method: 'POST', body: { model: FACE_MODEL, descriptor } });
 		if (result.matched && !result.alreadyCheckedIn) {
 			const { person, checkIn } = result;
 			this.checkIns = [
@@ -47,7 +48,7 @@ class FaceStore {
 	enroll(kind: 'student' | 'teacher', id: string, descriptors: number[][]) {
 		return apiClient.request<{ photoCount: number }>(`/face/${kind === 'student' ? 'students' : 'teachers'}/${id}`, {
 			method: 'PUT',
-			body: { descriptors, consent: true }
+			body: { model: FACE_MODEL, descriptors, consent: true }
 		});
 	}
 

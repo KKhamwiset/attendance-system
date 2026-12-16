@@ -292,6 +292,8 @@ export interface FaceEnrollment {
 	photoCount: number;
 	enrolledByName: string;
 	updatedAt: string;
+	/** Made with an older face model: no longer matches at the gate until the photos are retaken. */
+	needsReenroll: boolean;
 }
 
 export interface TeacherFaceEnrollment {
@@ -299,6 +301,8 @@ export interface TeacherFaceEnrollment {
 	photoCount: number;
 	enrolledByName: string;
 	updatedAt: string;
+	/** Made with an older face model: no longer matches at the gate until the photos are retaken. */
+	needsReenroll: boolean;
 }
 
 // ── Departments: teacher leave, substitutions, budget, director overview ──

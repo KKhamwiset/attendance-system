@@ -303,13 +303,16 @@ model BehaviorRecord {
   @@index([createdAt])
 }
 
-/// A student's enrolled face for gate check-in: 128-number face descriptors computed in the browser (face-api.js),
-/// one per enrollment photo. The photos themselves are never uploaded or kept.
+/// A student's enrolled face for gate check-in: 128-number face embeddings computed in the browser (SFace, see
+/// web/static/face-models), one per enrollment photo. The photos themselves are never uploaded or kept.
 model FaceProfile {
   studentId      String   @id
   student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   /// number[][]: each entry is one photo's 128-number descriptor.
   descriptors    Json
+  /// Which face model made the descriptors ("face-api" before 2026-12-15, then "sface-2021dec"). Only the current
+  /// model's profiles are matched at the gate; older ones must be retaken.
+  model          String
   enrolledById   String
   enrolledByName String
   updatedAt      DateTime @updatedAt
@@ -342,6 +345,9 @@ model TeacherFaceProfile {
   teacher        Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   /// number[][]: each entry is one photo's 128-number descriptor.
   descriptors    Json
+  /// Which face model made the descriptors ("face-api" before 2026-12-15, then "sface-2021dec"). Only the current
+  /// model's profiles are matched at the gate; older ones must be retaken.
+  model          String
   enrolledById   String
   enrolledByName String
   updatedAt      DateTime @updatedAt
