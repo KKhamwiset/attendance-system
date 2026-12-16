@@ -187,7 +187,8 @@
 			<h2 id="board-title" class="text-title font-semibold">
 				สถานะการเช็คชื่อรายห้อง{#if scopeLabel} · {scopeLabel}{/if}
 			</h2>
-			<p class="mt-0.5 text-body text-ink-faint">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · ชี้หรือแตะช่องเพื่อดูรายละเอียดคาบ · กดชื่อห้องเพื่อดูรายงานห้อง</p>
+			<p class="mt-0.5 text-body text-ink-faint md:hidden">แถบสีเขียว = คาบที่เช็คแล้ว · สีเหลือง = เลยเวลาแต่ยังไม่เช็ค · แตะห้องเพื่อดูรายละเอียด</p>
+			<p class="mt-0.5 text-body text-ink-faint max-md:hidden">ช่องสีเขียว = เช็คชื่อคาบนั้นแล้ว (แสดงรหัสวิชา) · ขอบประเหลือง = เลยเวลาแล้วแต่ยังไม่เช็ค · ชี้หรือแตะช่องเพื่อดูรายละเอียดคาบ · กดชื่อห้องเพื่อดูรายงานห้อง</p>
 		</div>
 		<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
 			{#if availableGrades.length > 1}
@@ -221,7 +222,52 @@
 	{#if loadError}
 		<Alert class="m-5">{loadError}</Alert>
 	{:else}
-		<div class="relative overflow-x-auto">
+		<!-- Phones: one tappable row per room instead of the wide room × period table -->
+		<ul class="divide-y divide-line md:hidden" aria-label="สถานะการเช็คชื่อรายห้อง">
+			{#each GRADES as grade}
+				{@const classrooms = getClassroomsInGrade(grade)}
+				{#if classrooms.length && scope === 'all'}
+					<li class="bg-page/70 px-4 py-1.5 text-small font-semibold text-ink-soft">ม.{grade}</li>
+				{/if}
+				{#each classrooms as classroom (classroom.id)}
+					{@const checkedCount = sessionsByRoom.get(classroom.id)?.size ?? 0}
+					{@const overdueCount = getOverdueCount(classroom.id)}
+					{@const absentCount = absentByRoom.get(classroom.id) ?? 0}
+					<li>
+						<a href="/report/room/{classroom.id}?date={boardDate}" class="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-page/70">
+							<span class="w-16 shrink-0 font-display text-lead font-semibold text-ink">{classroom.name}</span>
+							<span class="min-w-0 flex-1">
+								<span class="block text-small text-ink-soft">
+									เช็คแล้ว <span class="font-semibold text-ink tabular-nums">{checkedCount}/{sortedPeriods.length}</span> คาบ
+								</span>
+								<!-- one tick per period: green = checked, dashed = past due -->
+								<span class="mt-1 flex gap-0.5" aria-hidden="true">
+									{#each sortedPeriods as period (period.number)}
+										{@const isChecked = sessionsByRoom.get(classroom.id)?.has(period.number)}
+										{@const isOverdue = !isChecked && duePeriodNumbers.includes(period.number) && period.number !== currentPeriodNumber}
+										<span
+											class="h-1.5 flex-1 rounded-full {isChecked ? 'bg-present' : isOverdue ? 'bg-late/60' : 'bg-line'} {period.number === currentPeriodNumber
+												? 'outline-2 outline-offset-1 outline-mark-400'
+												: ''}"
+										></span>
+									{/each}
+								</span>
+							</span>
+							<span class="flex shrink-0 flex-col items-end gap-1">
+								{#if overdueCount}
+									<Badge><CircleAlert size={13} class="shrink-0 text-late" />ค้าง {overdueCount}</Badge>
+								{/if}
+								{#if absentCount}
+									<span class="text-caption font-semibold text-absent-ink tabular-nums">ขาด {absentCount}</span>
+								{/if}
+							</span>
+							<ChevronRight size={16} class="shrink-0 text-ink-faint" />
+						</a>
+					</li>
+				{/each}
+			{/each}
+		</ul>
+		<div class="relative overflow-x-auto max-md:hidden">
 			<Table.Root class="w-full min-w-[700px] border-collapse">
 				<Table.Header>
 					<Table.Row>
@@ -262,12 +308,12 @@
 										{@const sessionDisplay = cell.session ? formatSessionSubject(cell.startPeriod.number, cell.session.subjectCode) : ''}
 										<Table.Cell variant="plain" colspan={cell.span} class="px-1.5 py-2 text-center">
 											<HoverCard
-												class="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-caption font-medium transition-shadow hover:ring-2 hover:ring-ink/40
+												class="flex h-10 w-full min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-caption font-medium transition-shadow hover:ring-2 hover:ring-ink/40
 												{cell.session ? 'bg-present-100 text-present-ink ring-1 ring-present/50 ring-inset' : cell.isOverdue ? 'border border-dashed border-late text-late-ink' : 'border border-line text-ink-faint'}"
 												label={cell.session
 													? isHomeroomCell
-														? `โฮมรูม (${cell.startPeriod.start}–${cell.startPeriod.end})${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
-														: `${periodRangeLabel} · ${cell.session.subjectCode}${cell.session.recordedBy ? ` · ครู${cell.session.recordedBy}` : ''}`
+														? `โฮมรูม (${cell.startPeriod.start}–${cell.startPeriod.end})${cell.session.recordedBy ? ` · ครู ${cell.session.recordedBy}` : ''}`
+														: `${periodRangeLabel} · ${cell.session.subjectCode}${cell.session.recordedBy ? ` · ครู ${cell.session.recordedBy}` : ''}`
 													: `${formatPeriodLabel(cell.startPeriod.number)} · ยังไม่เช็คชื่อ`}
 											>
 												{#snippet trigger()}

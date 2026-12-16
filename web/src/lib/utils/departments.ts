@@ -10,6 +10,14 @@ export const DEPARTMENT_LABELS: Record<Department, string> = {
 	GENERAL: 'บริหารทั่วไป'
 };
 
+/** Names for the side-menu group titles ("ฝ่าย…"): short enough to stay on one line in the rail. */
+export const DEPARTMENT_NAV_LABELS: Record<Department, string> = {
+	ACADEMIC: 'วิชาการ',
+	PERSONNEL: 'บุคคล',
+	BUDGET: 'แผนและงบประมาณ',
+	GENERAL: 'บริหารทั่วไป'
+};
+
 /** Short names for badges in tight table rows. */
 export const DEPARTMENT_SHORT_LABELS: Record<Department, string> = {
 	ACADEMIC: 'วิชาการ',

@@ -60,7 +60,7 @@
 
 				{#if authStore.role === 'teacher'}
 					<p class="mt-4 rounded-lg bg-mark-50 px-3 py-2 text-small text-mark-700">
-						ขณะนี้เข้าสู่ระบบในชื่อครู{authStore.currentTeacher.name} — กรอกบัญชีผู้ดูแลเพื่อสลับสิทธิ์
+						ขณะนี้เข้าสู่ระบบในชื่อครู {authStore.currentTeacher.name} — กรอกบัญชีผู้ดูแลเพื่อสลับสิทธิ์
 					</p>
 				{/if}
 

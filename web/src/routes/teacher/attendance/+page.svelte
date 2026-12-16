@@ -22,6 +22,7 @@
 		formatPeriodLabel,
 		formatPeriodShortLabel,
 		getFullName,
+		getRoomLocation,
 		isHomeroomPeriod
 	} from '#lib/utils/attendance.js';
 	import { TODAY, TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
@@ -340,7 +341,7 @@
 					<h1 class="text-display leading-tight font-semibold">ห้อง {classroom.name}</h1>
 					<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-faint">
 						<span>{formatThaiDate(selectedDateObj)}</span>
-						<span class="flex items-center gap-1"><MapPin size={13} />{classroom.room}</span>
+						{#if getRoomLocation(classroom.room)}<span class="flex items-center gap-1"><MapPin size={13} />{getRoomLocation(classroom.room)}</span>{/if}
 						<span class="flex items-center gap-1"><Users size={13} />{roster.length} คน</span>
 						{#if isLoadingDateSessions}
 							<LoaderCircle size={13} class="animate-spin text-ink-faint" />

@@ -30,6 +30,9 @@ export const TeacherModel = {
 	setPinBody: t.Object({
 		pin: t.String({ maxLength: 12 })
 	}),
+	bulkPinsBody: t.Object({
+		teacherIds: t.Array(t.String(), { minItems: 1, maxItems: 500 })
+	}),
 	uploadAvatarBody: t.Object({
 		file: t.File({ maxSize: '2m' })
 	})

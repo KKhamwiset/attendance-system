@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getRoomLocation } from '#lib/utils/attendance.js';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { studentStore } from '#lib/stores/students.svelte.js';
@@ -22,7 +23,7 @@
 			</div>
 			<h2 class="mt-4 font-semibold text-ink">ห้อง {classroom.name}</h2>
 			<div class="mt-2 space-y-1 text-body text-ink-faint">
-				<p class="flex items-center gap-1.5"><MapPin size={14} />{classroom.room}</p>
+				{#if getRoomLocation(classroom.room)}<p class="flex items-center gap-1.5"><MapPin size={14} />{getRoomLocation(classroom.room)}</p>{/if}
 				<p class="flex items-center gap-1.5"><Users size={14} />นักเรียน {studentStore.getByClassroom(classroom.id).length} คน</p>
 			</div>
 			<div class="mt-4 border-t border-line pt-3 text-small text-ink-faint">

@@ -19,7 +19,9 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
-	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search, X } from '@lucide/svelte';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import PinHandout from './PinHandout.svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search, X, Ellipsis, Printer, KeySquare } from '@lucide/svelte';
 
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	type TeacherGradeFilter = 'all' | 'none' | number;
@@ -222,7 +224,7 @@
 			department,
 			isHead: headOfDepartments.includes(department)
 		}));
-		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
+		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู ${teacher.name} แล้ว`;
 		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds, departments), successMessage)) {
 			isTeacherModalOpen = false;
 		}
@@ -245,10 +247,56 @@
 		if (!isValidPin(newPin)) {
 			return toastStore.show(`PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
 		}
-		if (await toastStore.runAction(() => teacherStore.setPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
+		if (await toastStore.runAction(() => teacherStore.setPin(teacher.id, newPin), `ตั้ง PIN ของครู ${teacher.name} แล้ว`)) {
 			isPinModalOpen = false;
 			newPin = '';
 		}
+	}
+
+	// ----- PIN for many teachers at once + printable handout -----
+	let isBulkPinOpen = $state(false);
+	let bulkSelectedIds = $state<string[]>([]);
+	let bulkSearch = $state('');
+	/** The PINs just drawn: shown once (the server keeps only a hash), for the handout. */
+	let bulkResults = $state<{ teacherId: string; name: string; pin: string }[]>([]);
+	const teachersWithoutPin = $derived(sortedTeachers.filter((teacher) => !teacher.hasPin || teacher.locked));
+	const bulkVisibleTeachers = $derived(
+		sortedTeachers.filter((teacher) => !bulkSearch.trim() || teacher.name.toLowerCase().includes(bulkSearch.trim().toLowerCase()))
+	);
+	const bulkReplacingCount = $derived(
+		bulkSelectedIds.filter((id) => {
+			const teacher = teacherStore.getById(id);
+			return teacher?.hasPin && !teacher.locked;
+		}).length
+	);
+	function openBulkPin() {
+		bulkSelectedIds = teachersWithoutPin.map((teacher) => teacher.id);
+		bulkSearch = '';
+		bulkResults = [];
+		isBulkPinOpen = true;
+	}
+	function toggleBulkTeacher(teacherId: string, isChecked: boolean) {
+		bulkSelectedIds = isChecked ? [...bulkSelectedIds.filter((id) => id !== teacherId), teacherId] : bulkSelectedIds.filter((id) => id !== teacherId);
+	}
+	async function generateBulkPins() {
+		const teacherIds = sortedTeachers.map((teacher) => teacher.id).filter((id) => bulkSelectedIds.includes(id));
+		if (!teacherIds.length) {
+			return toastStore.show('กรุณาเลือกครูอย่างน้อย 1 คน', 'error');
+		}
+		let results: { teacher: Teacher; pin: string }[] = [];
+		const isDone = await toastStore.runAction(
+			async () => (results = await teacherStore.generatePins(teacherIds)),
+			`ตั้ง PIN ให้ครู ${teacherIds.length} คนแล้ว`,
+			'กำลังตั้ง PIN...'
+		);
+		if (isDone) {
+			const pinById = new Map(results.map((result) => [result.teacher.id, result.pin]));
+			// keep the list order (by homeroom) on the handout
+			bulkResults = teacherIds.map((id) => ({ teacherId: id, name: teacherStore.getById(id)?.name ?? '', pin: pinById.get(id) ?? '' }));
+		}
+	}
+	function closeBulkPin() {
+		isBulkPinOpen = false;
 	}
 
 	// ----- delete -----
@@ -264,6 +312,7 @@
 
 <PageHeader title="จัดการครู" subtitle="ครูเข้าสู่ระบบด้วยการเลือกชื่อ + PIN {PIN_LENGTH} หลักที่แอดมินตั้งให้ · ตั้ง PIN ใหม่เมื่อครูลืม หรือทำเครื่องหาย">
 	{#snippet actions()}
+		<Button variant="outline" onclick={openBulkPin}><KeySquare size={16} />ตั้ง PIN หลายคน</Button>
 		<Button onclick={openAddTeacher}><Plus size={16} />เพิ่มครู</Button>
 	{/snippet}
 </PageHeader>
@@ -377,8 +426,10 @@
 							<Table.Cell class="max-sm:hidden">{@render homerooms(teacher.id)}</Table.Cell>
 							<Table.Cell>
 								<div class="flex justify-end gap-1.5">
+									<!-- on a phone ตั้ง PIN moves into ⋯ so the name keeps its width -->
 									<Button
 										variant="row"
+										class="max-sm:hidden"
 										onclick={() => openSetPin(teacher)}
 										aria-label="ตั้ง PIN ของครู {teacher.name}"
 									>
@@ -391,16 +442,29 @@
 									>
 										<Pencil size={15} /><span class="row-label">แก้ไข</span>
 									</Button>
-									<Button
-										variant="row-destructive"
-										aria-label="ลบครู {teacher.name}"
-										onclick={() => {
-											teacherToDelete = teacher;
-											isDeleteModalOpen = true;
-										}}
-									>
-										<Trash2 size={15} /><span class="row-label">ลบ</span>
-									</Button>
+									<!-- delete sits behind ⋯ so it is never one slip of the thumb away from แก้ไข -->
+									<Popover.Root>
+										<Popover.Trigger class="btn-row" aria-label="ตัวเลือกเพิ่มเติมของครู {teacher.name}">
+											<Ellipsis size={15} />
+										</Popover.Trigger>
+										<Popover.Content align="end" class="w-48 p-1.5">
+											<Popover.Close
+												class="flex h-11 w-full items-center gap-2 rounded-md px-3 text-body font-medium text-ink hover:bg-page sm:hidden"
+												onclick={() => openSetPin(teacher)}
+											>
+												<KeyRound size={15} />ตั้ง PIN
+											</Popover.Close>
+											<Popover.Close
+												class="flex h-11 w-full items-center gap-2 rounded-md px-3 text-body font-medium text-absent-ink hover:bg-absent-50"
+												onclick={() => {
+													teacherToDelete = teacher;
+													isDeleteModalOpen = true;
+												}}
+											>
+												<Trash2 size={15} />ลบครูคนนี้
+											</Popover.Close>
+										</Popover.Content>
+									</Popover.Root>
 								</div>
 							</Table.Cell>
 						</Table.Row>
@@ -554,7 +618,7 @@
 	{/snippet}
 </Modal>
 
-<Modal bind:open={isPinModalOpen} title="ตั้ง PIN ของครู{teacherForPin?.name ?? ''}">
+<Modal bind:open={isPinModalOpen} title="ตั้ง PIN ของครู {teacherForPin?.name ?? ''}">
 	<div class="grid gap-4">
 		<div>
 			<Label  for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</Label>
@@ -575,6 +639,71 @@
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (isPinModalOpen = false)}>ยกเลิก</Button>
 		<Button onclick={saveNewPin}>บันทึก PIN</Button>
+	{/snippet}
+</Modal>
+
+<Modal bind:open={isBulkPinOpen} title={bulkResults.length ? `PIN ใหม่ของครู ${bulkResults.length} คน` : 'ตั้ง PIN ให้ครูหลายคน'}>
+	{#if bulkResults.length}
+		<div class="grid gap-3">
+			<p class="rounded-lg bg-late-50 px-3 py-2 text-small text-late-ink">
+				PIN จะแสดงครั้งนี้ครั้งเดียว กด "พิมพ์ใบแจก PIN" แล้วตัดแจกครูแต่ละคน (ใบละคน มีชื่อ PIN และ QR สำหรับเข้าสู่ระบบ)
+			</p>
+			<ul class="max-h-[50dvh] divide-y divide-line overflow-y-auto rounded-lg border border-line">
+				{#each bulkResults as result (result.teacherId)}
+					<li class="flex items-center justify-between gap-3 px-3 py-2">
+						<span class="min-w-0 truncate text-body text-ink">{result.name}</span>
+						<span class="mono shrink-0 text-lead font-semibold tracking-[0.25em]">{result.pin}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		<PinHandout entries={bulkResults} />
+	{:else}
+		<div class="grid gap-3">
+			<p class="text-small text-ink-faint">
+				ระบบจะสุ่ม PIN {PIN_LENGTH} หลักให้ครูแต่ละคน แล้วพิมพ์เป็นใบแจกได้ทันที · ครูเปลี่ยน PIN เองได้ภายหลังที่หน้าโปรไฟล์
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<Button variant="row" onclick={() => (bulkSelectedIds = teachersWithoutPin.map((teacher) => teacher.id))}>
+					ครูที่ยังไม่มี PIN หรือถูกล็อก ({teachersWithoutPin.length})
+				</Button>
+				<Button variant="row" onclick={() => (bulkSelectedIds = sortedTeachers.map((teacher) => teacher.id))}>ทุกคน ({sortedTeachers.length})</Button>
+				<Button variant="row" onclick={() => (bulkSelectedIds = [])}>ล้าง</Button>
+			</div>
+			<div class="relative">
+				<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+				<Input class="pl-10" placeholder="ค้นหาครู" bind:value={bulkSearch} />
+			</div>
+			<ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="เลือกครู">
+				{#each bulkVisibleTeachers as teacher (teacher.id)}
+					<li>
+						<label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1.5 hover:bg-page/70">
+							<Checkbox
+								checked={bulkSelectedIds.includes(teacher.id)}
+								onCheckedChange={(isChecked) => toggleBulkTeacher(teacher.id, isChecked === true)}
+							/>
+							<span class="min-w-0 flex-1 truncate text-body text-ink">{teacher.name}</span>
+							{@render pinStatus(teacher)}
+						</label>
+					</li>
+				{:else}
+					<li class="px-3 py-6 text-center text-body text-ink-faint">ไม่พบครู</li>
+				{/each}
+			</ul>
+			<p class="text-small text-ink-soft">
+				เลือกแล้ว <span class="font-semibold text-ink">{bulkSelectedIds.length}</span> คน{#if bulkReplacingCount}
+					· <span class="text-late-ink">{bulkReplacingCount} คนมี PIN อยู่แล้ว PIN เดิมจะใช้ไม่ได้และจะถูกออกจากระบบทุกเครื่อง</span>{/if}
+			</p>
+		</div>
+	{/if}
+	{#snippet footer()}
+		{#if bulkResults.length}
+			<Button variant="outline" onclick={closeBulkPin}>ปิด</Button>
+			<Button onclick={() => window.print()}><Printer size={16} />พิมพ์ใบแจก PIN</Button>
+		{:else}
+			<Button variant="outline" onclick={closeBulkPin}>ยกเลิก</Button>
+			<Button onclick={generateBulkPins} disabled={!bulkSelectedIds.length}>สุ่ม PIN ให้ {bulkSelectedIds.length} คน</Button>
+		{/if}
 	{/snippet}
 </Modal>
 

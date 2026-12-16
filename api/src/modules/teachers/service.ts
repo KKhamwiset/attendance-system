@@ -26,6 +26,20 @@ const departmentNames = (departments: { department: string; isHead: boolean }[])
 		.map((entry) => `${DEPARTMENT_LABELS[entry.department as keyof typeof DEPARTMENT_LABELS]}${entry.isHead ? ' (หัวหน้าฝ่าย)' : ''}`)
 		.join(', ') || '–';
 
+/** A random 4-digit PIN that is not easy to guess (no 1111, 1234, 4321). */
+export function generateRandomPin() {
+	for (;;) {
+		const [value] = crypto.getRandomValues(new Uint32Array(1));
+		const pin = String(value! % 10_000).padStart(4, '0');
+		const steps = [...pin].slice(1).map((digit, index) => Number(digit) - Number(pin[index]));
+		const isRepeated = steps.every((step) => step === 0);
+		const isSequence = steps.every((step) => step === 1) || steps.every((step) => step === -1);
+		if (!isRepeated && !isSequence) {
+			return pin;
+		}
+	}
+}
+
 export abstract class TeacherService {
 	static async create(actor: AuditActor, data: CreateTeacherInput) {
 		if (!PIN_PATTERN.test(data.pin)) {
@@ -129,6 +143,40 @@ export abstract class TeacherService {
 			return teacher;
 		});
 		return toTeacherDto(updatedTeacher, true);
+	}
+
+	/** New random PINs for many teachers in one go; like setPin, each lockout is cleared and old sign-ins end. */
+	static async generatePins(actor: AuditActor, teacherIds: string[]) {
+		const uniqueIds = [...new Set(teacherIds)];
+		const found = await prisma.teacher.findMany({ where: { id: { in: uniqueIds } }, select: { id: true } });
+		if (found.length !== uniqueIds.length) {
+			throw new HttpError(404, 'ไม่พบครูบางคนที่เลือก อาจถูกลบไปแล้ว กรุณารีเฟรชหน้าแล้วลองใหม่');
+		}
+		const pins = new Map(uniqueIds.map((id) => [id, generateRandomPin()]));
+		const pinHashes = new Map(await Promise.all(uniqueIds.map(async (id) => [id, await Bun.password.hash(pins.get(id)!)] as const)));
+		const updatedTeachers = await prisma.$transaction(async (transaction) => {
+			const teachers = [];
+			for (const id of uniqueIds) {
+				teachers.push(
+					await transaction.teacher.update({
+						where: { id },
+						data: { pinHash: pinHashes.get(id)!, pinFailedCount: 0, pinLockedUntil: null },
+						select: teacherSelect
+					})
+				);
+			}
+			await writeAuditLog(
+				actor,
+				{
+					action: 'teacher.pin_reset',
+					summary: `ตั้ง PIN ใหม่ให้ครู ${teachers.length} คนพร้อมกัน`,
+					details: { teacherIds: uniqueIds, names: teachers.map((teacher) => teacher.name) }
+				},
+				transaction
+			);
+			return teachers;
+		});
+		return updatedTeachers.map((teacher) => ({ teacher: toTeacherDto(teacher, true), pin: pins.get(teacher.id)! }));
 	}
 
 	static async uploadAvatar(id: string, file: File) {

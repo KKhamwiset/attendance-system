@@ -19,7 +19,8 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18
+        # the same official image via AWS ECR Public: Docker Hub rate-limits anonymous pulls from shared CI runners (429)
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -41,6 +42,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+        with:
+          # BuildKit's own image from the ECR Public mirror (Docker Hub rate-limits anonymous pulls on shared runners)
+          driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
       # the Dockerfile's "pdf" stage is what Railway runs: Bun, WeasyPrint, PyMuPDF and the fonts
       - name: Build the PDF image
         uses: docker/build-push-action@v6
