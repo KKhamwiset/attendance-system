@@ -19,7 +19,8 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18
+        # the same official image via AWS ECR Public: Docker Hub rate-limits anonymous pulls from shared CI runners (429)
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
