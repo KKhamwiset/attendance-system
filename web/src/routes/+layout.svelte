@@ -43,7 +43,12 @@
 		CalendarCheck2,
 		Award,
 		ScanFace,
-		Camera
+		Camera,
+		Gauge,
+		UserMinus,
+		Repeat,
+		Wallet,
+		Sparkles
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from './TodayHeader.svelte';
@@ -73,6 +78,8 @@
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const faceScanItem: NavItem = { href: '/face/scan', label: 'สแกนหน้าเข้าโรงเรียน', icon: ScanFace };
 	const faceEnrollItem: NavItem = { href: '/face/enroll', label: 'ลงทะเบียนใบหน้า', icon: Camera };
+	const staffLeaveItem: NavItem = { href: '/staff-leaves', label: 'การลาของครู', icon: UserMinus };
+	const aiToolsItem: NavItem = { href: '/ai-tools', label: 'ผู้ช่วย AI', icon: Sparkles };
 	const navGroups = $derived.by((): { title: string; items: NavItem[] }[] => {
 		if (authStore.role === 'teacher') {
 			const myRoomIds = classroomStore.classrooms
@@ -95,7 +102,9 @@
 						faceEnrollItem,
 						behaviorItem,
 						atRiskItem,
-						reportItem
+						reportItem,
+						staffLeaveItem,
+						aiToolsItem
 					]
 				}
 			];
@@ -112,6 +121,16 @@
 						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
 						behaviorItem,
 						reportItem
+					]
+				},
+				{
+					title: 'บริหาร 4 ฝ่าย',
+					items: [
+						{ href: '/admin/executive', label: 'ภาพรวมผู้บริหาร', icon: Gauge },
+						staffLeaveItem,
+						{ href: '/admin/substitutions', label: 'จัดครูสอนแทน', icon: Repeat },
+						{ href: '/admin/budget', label: 'งบประมาณโครงการ', icon: Wallet },
+						aiToolsItem
 					]
 				},
 				{

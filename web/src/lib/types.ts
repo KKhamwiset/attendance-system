@@ -304,3 +304,152 @@ export interface TeacherFaceEnrollment {
 	/** Made with an older face model: no longer matches at the gate until the photos are retaken. */
 	needsReenroll: boolean;
 }
+
+// ── Departments: teacher leave, substitutions, budget, director overview ──
+
+export type StaffLeaveType = 'SICK' | 'PERSONAL' | 'OFFICIAL' | 'OTHER';
+export type StaffLeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface StaffLeave {
+	id: string;
+	teacherId: string;
+	teacherName: string;
+	type: StaffLeaveType;
+	startDate: string;
+	endDate: string;
+	reason: string;
+	status: StaffLeaveStatus;
+	reviewedByName: string | null;
+	reviewNote: string | null;
+	reviewedAt: string | null;
+	createdAt: string;
+	affectedPeriods: number;
+}
+
+export interface NamedRef {
+	id: string;
+	name: string;
+}
+
+export interface SubstituteCandidate {
+	teacherId: string;
+	name: string;
+	weeklyPeriods: number;
+	recentSubstitutions: number;
+	sameSubject: boolean;
+	reason: string;
+}
+
+export interface SubstitutionPeriod {
+	period: number;
+	classroom: NamedRef;
+	subject: string;
+	absentTeacher: NamedRef | null;
+	fromTimetable: boolean;
+	substitution: { id: string; teacher: NamedRef } | null;
+	candidates: SubstituteCandidate[];
+}
+
+export interface SubstitutionDay {
+	date: string;
+	weekday: number;
+	hasTimetable: boolean;
+	teachersAway: { teacherId: string; name: string; type: StaffLeaveType; reason: string }[];
+	periods: SubstitutionPeriod[];
+}
+
+export interface MySubstitution {
+	id: string;
+	date: string;
+	period: number;
+	classroom: NamedRef;
+	subject: string;
+	absentTeacher: NamedRef | null;
+}
+
+export type Department = 'ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL';
+
+export interface BudgetProject {
+	id: string;
+	fiscalYear: number;
+	name: string;
+	department: Department;
+	ownerName: string | null;
+	budget: number;
+	spent: number;
+	remaining: number;
+	expenseCount: number;
+	progress: number;
+	note: string | null;
+	alert: 'over' | 'ahead' | null;
+}
+
+export interface BudgetSummary {
+	fiscalYear: number;
+	totalBudget: number;
+	totalSpent: number;
+	totalRemaining: number;
+	projects: BudgetProject[];
+}
+
+export interface BudgetExpense {
+	id: string;
+	date: string;
+	description: string;
+	vendor: string | null;
+	amount: number;
+	recordedByName: string;
+}
+
+export interface ReceiptReading {
+	vendor: string | null;
+	date: string | null;
+	items: { name: string; amount: number }[];
+	total: number | null;
+	description: string | null;
+	suggestedProjectId: string | null;
+	reason: string | null;
+}
+
+export interface MedicalCertificateReading {
+	patientName: string | null;
+	visitDate: string | null;
+	diagnosis: string | null;
+	restFrom: string | null;
+	restTo: string | null;
+	restDays: number | null;
+	unreadable: string[];
+}
+
+export interface DirectorOverview {
+	date: string;
+	students: {
+		total: number;
+		roomsChecked: number;
+		rooms: number;
+		present: number;
+		late: number;
+		absent: number;
+		leave: number;
+		rate: number | null;
+		gateCheckIns: number;
+	};
+	rooms: { id: string; name: string; students: number; checked: boolean; present: number; late: number; absent: number; leave: number; rate: number | null }[];
+	teachers: { total: number; checkedIn: number; late: number; away: { name: string; type: string }[] };
+	substitutions: { needed: number; unassigned: number };
+	pending: { studentLeaves: number; staffLeaves: number };
+	behaviorDeductionsThisWeek: number;
+	atRisk: {
+		termName: string | null;
+		risk: number;
+		warning: number;
+		top: { studentId: string; name: string; classroom: string; worstRate: number; absentCount: number; lateCount: number }[];
+	};
+	budget: {
+		fiscalYear: number;
+		totalBudget: number;
+		totalSpent: number;
+		projects: number;
+		alerts: { name: string; alert: 'over' | 'ahead' | null; budget: number; spent: number; progress: number }[];
+	};
+}
