@@ -56,7 +56,7 @@ jobs:
           docker run --rm --network host -v "$PWD/api:/api" -w /api
           -e DATABASE_URL -e TEST_DATABASE_URL -e PRISMA_HIDE_UPDATE_MESSAGE -e REQUIRE_PDF
           attendance-pdf
-          sh -c "bun install --frozen-lockfile && bunx prisma generate && bun run typecheck && bun test"
+          sh -c "bun install --frozen-lockfile && bunx prisma generate && bun run typecheck && bun run test:ci"
 
   web:
     name: Web (svelte-check + tests + build)

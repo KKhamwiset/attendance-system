@@ -1,6 +1,7 @@
 // Preloaded by `bun test` (see bunfig.toml) before any test file imports the app.
 // Tests run against their own database — DATABASE_URL's database name + "_test", or TEST_DATABASE_URL —
-// so they never touch development data. Migrations are applied, then every table is emptied.
+// so they never touch development data. Migrations are applied, then every table is emptied;
+// each test file also empties them again before its own fixtures (see reset.ts).
 import { afterAll, beforeAll } from 'bun:test';
 
 const baseUrl = process.env.DATABASE_URL;
@@ -34,12 +35,8 @@ if (migrate.exitCode !== 0) {
 }
 
 const { prisma } = await import('../src/shared/db');
-
-export async function resetDatabase() {
-	await prisma.$executeRawUnsafe(
-		'TRUNCATE "TeacherCheckIn", "TeacherFaceProfile", "GateCheckIn", "FaceProfile", "AuditLog", "Attendance", "AttendanceSession", "ScheduleSlot", "LeaveRequest", "BehaviorRecord", "Student", "Classroom", "Teacher", "User", "Subject", "School", "AcademicTerm", "SchoolHoliday" CASCADE'
-	);
-}
+const { resetDatabase } = await import('./reset');
+export { resetDatabase };
 
 beforeAll(resetDatabase);
 afterAll(() => prisma.$disconnect());

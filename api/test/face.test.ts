@@ -3,6 +3,7 @@ import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
 import { FaceService, findBestMatch } from '../src/modules/face/service';
 import { CURRENT_FACE_MODEL } from '../src/modules/face/model';
+import { resetDatabase } from './reset';
 
 const model = CURRENT_FACE_MODEL;
 
@@ -27,6 +28,9 @@ let academicTeacherToken: string;
 let adminToken: string;
 let teacherIds: string[];
 let studentIds: string[];
+
+// start from an empty database whatever ran before this file
+beforeAll(resetDatabase);
 
 beforeAll(async () => {
 	const pinHash = await Bun.password.hash('1234');
