@@ -6,7 +6,9 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
-	import type { Teacher } from '#lib/types.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import type { Department, Teacher } from '#lib/types.js';
+	import { DEPARTMENTS, DEPARTMENT_LABELS, DEPARTMENT_SHORT_LABELS } from '#lib/utils/departments.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
@@ -22,6 +24,27 @@
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	type TeacherGradeFilter = 'all' | 'none' | number;
 	let gradeFilter = $state<TeacherGradeFilter>('all');
+	type DepartmentFilter = 'all' | 'none' | Department;
+	let departmentFilter = $state<DepartmentFilter>('all');
+	const departmentFilterLabel = (filter: DepartmentFilter) => {
+		if (filter === 'all') {
+			return 'ทุกฝ่าย';
+		}
+		if (filter === 'none') {
+			return 'ยังไม่ระบุฝ่าย';
+		}
+		return DEPARTMENT_LABELS[filter];
+	};
+	const matchesDepartmentFilter = (teacher: Teacher, filter: DepartmentFilter) => {
+		if (filter === 'all') {
+			return true;
+		}
+		const departments = teacher.departments ?? [];
+		if (filter === 'none') {
+			return departments.length === 0;
+		}
+		return departments.some((entry) => entry.department === filter);
+	};
 	let searchText = $state('');
 
 	// numeric so ม.1/2 comes before ม.1/10
@@ -55,7 +78,7 @@
 	const filteredTeachers = $derived.by(() => {
 		const query = searchText.trim().toLowerCase();
 		return sortedTeachers.filter((teacher) => {
-			if (!matchesGradeFilter(teacher, gradeFilter)) {
+			if (!matchesGradeFilter(teacher, gradeFilter) || !matchesDepartmentFilter(teacher, departmentFilter)) {
 				return false;
 			}
 			if (!query) {
@@ -104,6 +127,13 @@
 	const formName = $derived(joinTeacherName(teacherForm));
 	let selectedHomeroomIds = $state<string[]>([]);
 	let selectedSubjectIds = $state<string[]>([]);
+	let selectedDepartments = $state<Department[]>([]);
+	let headOfDepartments = $state<Department[]>([]);
+	function toggleHeadOf(department: Department, isHead: boolean) {
+		headOfDepartments = isHead
+			? [...headOfDepartments.filter((entry) => entry !== department), department]
+			: headOfDepartments.filter((entry) => entry !== department);
+	}
 	// the subject dropdown lists one grade at a time
 	let subjectGrade = $state(1);
 	const subjectsOfGrade = $derived(
@@ -149,6 +179,8 @@
 		teacherForm = { prefix: '', firstName: '', lastName: '', pin: '' };
 		selectedHomeroomIds = [];
 		selectedSubjectIds = [];
+		selectedDepartments = [];
+		headOfDepartments = [];
 		subjectGrade = 1;
 		isTeacherModalOpen = true;
 	}
@@ -157,6 +189,8 @@
 		const homerooms = getHomeroomsOf(teacher.id);
 		selectedHomeroomIds = homerooms.map((classroom) => classroom.id);
 		selectedSubjectIds = teacher.subjectIds ?? [];
+		selectedDepartments = (teacher.departments ?? []).map((entry) => entry.department);
+		headOfDepartments = (teacher.departments ?? []).filter((entry) => entry.isHead).map((entry) => entry.department);
 		subjectGrade = academicStore.subjects.find((subject) => selectedSubjectIds.includes(subject.id))?.grade ?? homerooms[0]?.grade ?? 1;
 		isTeacherModalOpen = true;
 	}
@@ -184,8 +218,12 @@
 		const teacher = { id: teacherForm.id, name: formName, pin: teacherForm.pin };
 		const homeroomIds = $state.snapshot(selectedHomeroomIds);
 		const subjectIds = $state.snapshot(selectedSubjectIds);
+		const departments = DEPARTMENTS.filter((department) => selectedDepartments.includes(department)).map((department) => ({
+			department,
+			isHead: headOfDepartments.includes(department)
+		}));
 		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
-		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds), successMessage)) {
+		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds, departments), successMessage)) {
 			isTeacherModalOpen = false;
 		}
 	}
@@ -245,6 +283,17 @@
 		</Badge>
 	{/if}
 {/snippet}
+{#snippet departmentBadges(teacher: Teacher)}
+	{#if teacher.departments?.length}
+		<div class="mt-1 flex flex-wrap gap-1.5">
+			{#each teacher.departments as entry (entry.department)}
+				<Badge title={DEPARTMENT_LABELS[entry.department]}>
+					ฝ่าย{DEPARTMENT_SHORT_LABELS[entry.department]}{#if entry.isHead}<span class="font-semibold text-ink">· หัวหน้า</span>{/if}
+				</Badge>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
 {#snippet homerooms(teacherId: string)}
 	<div class="flex flex-wrap gap-1.5">
 		{#each getHomeroomsOf(teacherId) as classroom}<Badge>{classroom.name}</Badge>{:else}<span class="text-small text-ink-faint max-sm:hidden">—</span>{/each}
@@ -274,9 +323,21 @@
 				</ToggleGroup.Item>
 			{/if}
 		</ToggleGroup.Root>
-		<div class="relative w-full sm:w-56">
-			<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
-			<Input class="pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+		<div class="flex w-full flex-wrap gap-2 sm:w-auto">
+			<Select.Root type="single" value={departmentFilter} onValueChange={(nextFilter) => (departmentFilter = nextFilter as DepartmentFilter)}>
+				<Select.Trigger class="w-full sm:w-56" aria-label="กรองตามฝ่าย">{departmentFilterLabel(departmentFilter)}</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="all" label="ทุกฝ่าย" />
+					{#each DEPARTMENTS as department (department)}
+						<Select.Item value={department} label={DEPARTMENT_LABELS[department]} />
+					{/each}
+					<Select.Item value="none" label="ยังไม่ระบุฝ่าย" />
+				</Select.Content>
+			</Select.Root>
+			<div class="relative w-full sm:w-56">
+				<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+				<Input class="pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+			</div>
 		</div>
 	</div>
 	<div class="overflow-x-auto">
@@ -306,6 +367,7 @@
 													.join(', ')}
 											</p>
 										{/if}
+										{@render departmentBadges(teacher)}
 										<!-- on phones the PIN and homeroom columns fold in under the name -->
 										<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
 									</div>
@@ -424,6 +486,27 @@
 					<ToggleGroup.Item value={classroom.id} variant="chip">{classroom.name}</ToggleGroup.Item>
 				{/each}
 			</ToggleGroup.Root>
+		</div>
+		<div>
+			<p class="label" id="department-label">ฝ่าย <span class="font-normal text-ink-faint">(เลือกได้มากกว่า 1 ฝ่าย)</span></p>
+			<ToggleGroup.Root type="multiple" class="flex flex-wrap gap-2" aria-labelledby="department-label" bind:value={selectedDepartments}>
+				{#each DEPARTMENTS as department (department)}
+					<ToggleGroup.Item value={department} variant="chip">{DEPARTMENT_LABELS[department]}</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+			{#if selectedDepartments.length}
+				<div class="mt-2.5 grid gap-1.5">
+					{#each DEPARTMENTS.filter((department) => selectedDepartments.includes(department)) as department (department)}
+						<label class="flex items-center gap-2 text-small text-ink-soft">
+							<Checkbox
+								checked={headOfDepartments.includes(department)}
+								onCheckedChange={(isHead) => toggleHeadOf(department, isHead === true)}
+							/>
+							เป็นหัวหน้าฝ่าย{DEPARTMENT_LABELS[department]}
+						</label>
+					{/each}
+				</div>
+			{/if}
 		</div>
 		<div>
 			<p class="label" id="subject-label">วิชาที่สอน <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>

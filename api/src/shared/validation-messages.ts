@@ -46,7 +46,10 @@ const FIELD_LABELS: Record<string, string> = {
 	type: 'ประเภทการลา',
 	reason: 'เหตุผล',
 	reviewNote: 'หมายเหตุการพิจารณา',
-	points: 'คะแนน'
+	points: 'คะแนน',
+	departments: 'ฝ่าย',
+	department: 'ฝ่าย',
+	isHead: 'หัวหน้าฝ่าย'
 };
 
 type SchemaHints = { minLength?: number; maxLength?: number; minimum?: number; maximum?: number; minItems?: number; maxItems?: number; pattern?: string };

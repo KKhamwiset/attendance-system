@@ -21,7 +21,8 @@ export const teacherSelect = {
 	pinHash: true,
 	pinLockedUntil: true,
 	avatarMimeType: true,
-	subjects: { select: { id: true } }
+	subjects: { select: { id: true } },
+	departments: { select: { department: true, isHead: true }, orderBy: { department: 'asc' } }
 } as const;
 export const studentSelect = {
 	id: true,
@@ -71,6 +72,7 @@ export const toTeacherDto = (
 		pinLockedUntil: Date | null;
 		avatarMimeType: string | null;
 		subjects: { id: string }[];
+		departments: { department: string; isHead: boolean }[];
 	},
 	isFull: boolean
 ) => ({
@@ -80,7 +82,8 @@ export const toTeacherDto = (
 	...(isFull && {
 		hasPin: !!teacher.pinHash,
 		locked: !!teacher.pinLockedUntil && teacher.pinLockedUntil > new Date(),
-		subjectIds: teacher.subjects.map((subject) => subject.id)
+		subjectIds: teacher.subjects.map((subject) => subject.id),
+		departments: teacher.departments.map(({ department, isHead }) => ({ department, isHead }))
 	})
 });
 

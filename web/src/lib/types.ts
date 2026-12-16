@@ -13,6 +13,16 @@ export interface Teacher {
 	locked?: boolean;
 	/** Admin only: the subjects this teacher teaches. */
 	subjectIds?: string[];
+	/** Admin only: the ฝ่าย this teacher works in (can be several), and whether they head it. */
+	departments?: TeacherDepartment[];
+}
+
+/** The school's 4 ฝ่าย. */
+export type Department = 'ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL';
+
+export interface TeacherDepartment {
+	department: Department;
+	isHead: boolean;
 }
 
 export interface Classroom {

@@ -31,6 +31,14 @@ enum LeaveType {
   OTHER
 }
 
+/// The school's 4 administrative departments (ฝ่าย).
+enum Department {
+  ACADEMIC
+  PERSONNEL
+  BUDGET
+  GENERAL
+}
+
 enum LeaveRequestStatus {
   PENDING
   APPROVED
@@ -66,6 +74,20 @@ model Teacher {
   sessions       AttendanceSession[]
   faceProfile    TeacherFaceProfile?
   checkIns       TeacherCheckIn[]
+  departments    TeacherDepartment[]
+}
+
+/// Which ฝ่าย a teacher/staff member works in. A person can be in several (e.g. วิชาการ + บริหารทั่วไป);
+/// isHead marks the หัวหน้าฝ่าย. Roles and permissions do not depend on this yet.
+model TeacherDepartment {
+  teacherId  String
+  teacher    Teacher    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  department Department
+  isHead     Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+
+  @@id([teacherId, department])
+  @@index([department])
 }
 
 model Classroom {

@@ -529,6 +529,51 @@ describe('teacher subjects', () => {
 	});
 });
 
+describe('teacher departments (ฝ่าย)', () => {
+	test('a teacher can be in several ฝ่าย, and one of them as หัวหน้าฝ่าย; changes are logged', async () => {
+		const created = await call('POST', '/teachers', {
+			token: adminToken,
+			body: {
+				name: 'นางสาวสองฝ่าย ทดสอบ',
+				pin: '5678',
+				homeroomClassroomIds: [],
+				departments: [{ department: 'GENERAL' }, { department: 'ACADEMIC', isHead: true }]
+			}
+		});
+		expect(created.status).toBe(200);
+		expect(created.data.departments).toEqual([
+			{ department: 'ACADEMIC', isHead: true },
+			{ department: 'GENERAL', isHead: false }
+		]);
+		expect((await logsOf('teacher.create')).at(-1)?.summary).toContain('ฝ่าย บริหารงานวิชาการ (หัวหน้าฝ่าย), บริหารทั่วไป');
+
+		const moved = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { departments: [{ department: 'BUDGET' }] } });
+		expect(moved.data.departments).toEqual([{ department: 'BUDGET', isHead: false }]);
+		expect((await logsOf('teacher.update')).at(-1)?.summary).toContain('ฝ่าย บริหารงานวิชาการ (หัวหน้าฝ่าย), บริหารทั่วไป → บริหารงานแผนและงบประมาณ');
+
+		// leaving departments out of an edit keeps them
+		const renamed = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { name: 'นางสาวสองฝ่าย แก้ชื่อ' } });
+		expect(renamed.data.departments).toEqual([{ department: 'BUDGET', isHead: false }]);
+
+		const cleared = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { departments: [] } });
+		expect(cleared.data.departments).toEqual([]);
+	});
+
+	test('an unknown ฝ่าย is a Thai 400', async () => {
+		const response = await call('POST', '/teachers', {
+			token: adminToken,
+			body: { name: 'นายผิดฝ่าย ทดสอบ', pin: '5678', homeroomClassroomIds: [], departments: [{ department: 'SPORTS' }] }
+		});
+		expect(response.status).toBe(400);
+		expect(response.data.message).toContain('ฝ่าย');
+	});
+
+	test('only the admin sees ฝ่าย; the public login list does not', async () => {
+		const publicList = await call('GET', '/schedule');
+		expect(publicList.data.teachers.every((teacher: { departments?: unknown }) => teacher.departments === undefined)).toBe(true);
+	});
+});
+
 describe('student accounts', () => {
 	let studentId: string;
 
