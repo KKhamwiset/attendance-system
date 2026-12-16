@@ -51,25 +51,32 @@
 		timer = setTimeout(tick, SCAN_INTERVAL_MS);
 	}
 
+	/** Once the hold time is over, the last person's card goes, so whoever stands at the camera next never sees it as theirs. */
+	function clearExpiredResult() {
+		if (result && Date.now() >= holdUntil) {
+			result = null;
+		}
+	}
+
 	async function scanOnce(source: HTMLVideoElement) {
 		const reading = await readFace(source);
 		if (reading.kind === 'none') {
 			box = null;
 			hint = 'มองกล้องตรงๆ ทีละคน';
-			if (result && Date.now() >= holdUntil) {
-				result = null;
-			}
+			clearExpiredResult();
 			return;
 		}
 		if (reading.kind === 'many') {
 			box = null;
 			hint = 'เห็นหลายใบหน้า — ให้สแกนทีละคน';
+			clearExpiredResult();
 			return;
 		}
 		box = reading.box;
 		if (reading.kind === 'far') {
 			boxTone = 'neutral';
 			hint = 'เข้ามาใกล้กล้องอีกนิด';
+			clearExpiredResult();
 			return;
 		}
 		hint = 'กำลังตรวจสอบ...';
