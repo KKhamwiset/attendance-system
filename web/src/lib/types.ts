@@ -77,6 +77,9 @@ export interface AuthUser {
 	teacherId: string | null;
 	name: string;
 	hasAvatar?: boolean;
+	/** Teachers only: their ฝ่าย, and the ฝ่าย they head. */
+	departments?: Department[];
+	headOf?: Department[];
 	/** Students only. */
 	classroomId?: string;
 	nickname?: string | null;

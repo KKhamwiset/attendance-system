@@ -1,13 +1,9 @@
 import { t } from 'elysia';
 
+import { DEPARTMENT_LABELS } from '../../shared/departments';
+
+export { DEPARTMENT_LABELS };
 export const DEPARTMENTS = ['ACADEMIC', 'PERSONNEL', 'BUDGET', 'GENERAL'] as const;
-export type DepartmentCode = (typeof DEPARTMENTS)[number];
-export const DEPARTMENT_LABELS: Record<DepartmentCode, string> = {
-	ACADEMIC: 'บริหารงานวิชาการ',
-	PERSONNEL: 'บริหารงานบุคคล',
-	BUDGET: 'บริหารงานแผนและงบประมาณ',
-	GENERAL: 'บริหารทั่วไป'
-};
 
 const departmentsBody = t.Array(
 	t.Object({

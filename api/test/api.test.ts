@@ -866,7 +866,8 @@ describe('academic terms, school holidays, and promotion', () => {
 
 describe('backdate attendance and session notes', () => {
 	test('saves homeroom/period notes for staff only and enforces teacher backdate limit', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, select: { id: true } });
 		const statusMap = Object.fromEntries(m2Students.map((student) => [student.id, 'present']));
 
@@ -913,7 +914,8 @@ describe('backdate attendance and session notes', () => {
 
 describe('at-risk (มส.) attendance report', () => {
 	test('requires staff sign-in and flags students below 80% (risk) and 85% (warning) by subject', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
 		expect(m2Students.length).toBeGreaterThanOrEqual(2);
 		const riskStudent = m2Students[0]!;
@@ -969,9 +971,21 @@ describe('at-risk (มส.) attendance report', () => {
 		expect(studentLogin.status).toBe(200);
 		expect((await call('GET', '/reports/at-risk', { token: studentLogin.data.token })).status).toBe(403);
 
-		// Teacher & admin can query
-		const report = await call('GET', `/reports/at-risk?from=2026-10-05&to=2026-10-12&classroomId=${m2Room.id}`, { token: homeroomToken });
+		// A teacher outside ฝ่ายวิชาการ / ทั่วไป sees only the rooms they are homeroom teacher of (not ม.2/1 here)
+		const reportUrl = `/reports/at-risk?from=2026-10-05&to=2026-10-12&classroomId=${m2Room.id}`;
+		expect((await call('GET', reportUrl, { token: otherTeacherToken })).status).toBe(403);
+		expect((await call('GET', reportUrl, { token: homeroomToken })).status).toBe(403);
+		const homeroomTeacher = await prisma.teacher.findFirstOrThrow({ where: { name: 'ครูประจำชั้น' } });
+		const ownRooms = await call('GET', '/reports/at-risk?from=2026-10-05&to=2026-10-12', { token: homeroomToken });
+		expect(ownRooms.status).toBe(200);
+		expect(ownRooms.data.students.every((entry: { student: { classroom: { id: string } } }) => entry.student.classroom.id !== m2Room.id)).toBe(true);
+
+		// ฝ่ายวิชาการ sees the whole school (read fresh each request: no new sign-in needed)
+		await prisma.teacherDepartment.create({ data: { teacherId: homeroomTeacher.id, department: 'ACADEMIC' } });
+		const report = await call('GET', reportUrl, { token: homeroomToken });
+		await prisma.teacherDepartment.deleteMany({ where: { teacherId: homeroomTeacher.id } });
 		expect(report.status).toBe(200);
+		expect((await call('GET', reportUrl, { token: adminToken })).status).toBe(200);
 		expect(report.data.summary.totalRiskStudents).toBe(1);
 		expect(report.data.summary.totalWarningStudents).toBe(1);
 		expect(report.data.students).toHaveLength(2);
@@ -995,7 +1009,8 @@ describe('at-risk (มส.) attendance report', () => {
 
 describe('online student leave requests', () => {
 	test('student submits leave with R2 attachment, homeroom teacher approves, and date query finds approved leave', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const homeroomTeacher = await prisma.teacher.findFirstOrThrow({ where: { name: 'ครูประจำชั้น' } });
 		await prisma.classroom.update({
 			where: { id: m2Room.id },
@@ -1084,7 +1099,8 @@ describe('online student leave requests', () => {
 
 describe('student behavior points', () => {
 	test('records merit/demerit points from 100 base, supports R2 evidence photos, and isolates student privacy', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
 		const target = m2Students[0]!;
 		const classmate = m2Students[1]!;

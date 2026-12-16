@@ -1,5 +1,7 @@
 import { Elysia } from 'elysia';
 import { auth, getClientIp, HttpError, requireUser } from '../../shared/auth';
+import { canUseFeature } from '../../shared/departments';
+import { prisma } from '../../shared/db';
 import { ReportModel } from './model';
 import { ReportService } from './service';
 import { ClassroomService } from '../classrooms/service';
@@ -37,9 +39,22 @@ export const staffReportController = new Elysia({ prefix: '/reports' })
 	.use(auth)
 	.get(
 		'/at-risk',
-		({ user, query }) => {
-			requireUser(user);
-			return ReportService.getAtRiskReport(query);
+		async ({ user, query }) => {
+			const signedInUser = requireUser(user);
+			if (canUseFeature(signedInUser, 'atRiskSchoolWide')) {
+				return ReportService.getAtRiskReport(query);
+			}
+			// other teachers: only the rooms they are homeroom teacher of
+			const homeroomIds = (
+				await prisma.classroom.findMany({ where: { homeroomTeachers: { some: { id: signedInUser.teacherId ?? '' } } }, select: { id: true } })
+			).map((classroom) => classroom.id);
+			if (!homeroomIds.length) {
+				throw new HttpError(403, 'ดูนักเรียนเสี่ยง มส. ได้เฉพาะครูที่ปรึกษา (ห้องของตัวเอง) หรือครูฝ่ายบริหารงานวิชาการ / บริหารทั่วไป');
+			}
+			if (query.classroomId && !homeroomIds.includes(query.classroomId)) {
+				throw new HttpError(403, 'ดูได้เฉพาะห้องที่เป็นครูที่ปรึกษา');
+			}
+			return ReportService.getAtRiskReport({ ...query, classroomIds: query.classroomId ? [query.classroomId] : homeroomIds });
 		},
 		{ query: ReportModel.atRiskQuery }
 	);

@@ -91,10 +91,11 @@
 							count: myRoomIds.length
 						},
 						{ href: '/leaves', label: 'ใบลาออนไลน์', icon: CalendarCheck2, alertCount: pendingLeaves || undefined },
-						faceScanItem,
+						// school-wide pages by ฝ่าย (see DEPARTMENT_ACCESS); at-risk also for a homeroom teacher's own rooms
+						...(authStore.canUse('gateScan') ? [faceScanItem] : []),
 						faceEnrollItem,
 						behaviorItem,
-						atRiskItem,
+						...(authStore.canUse('atRiskSchoolWide') || myRoomIds.length ? [atRiskItem] : []),
 						reportItem
 					]
 				}

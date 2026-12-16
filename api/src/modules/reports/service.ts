@@ -258,6 +258,8 @@ export abstract class ReportService {
 		to?: string;
 		grade?: number;
 		classroomId?: string;
+		/** Limits the report to these rooms (a homeroom teacher outside วิชาการ / ทั่วไป). */
+		classroomIds?: string[];
 		warnThreshold?: number;
 		riskThreshold?: number;
 		minSessions?: number;
@@ -303,6 +305,7 @@ export abstract class ReportService {
 		const { from, to } = toDbDateRange(fromKey, toKey);
 		const gradeFilter = options.grade ? Prisma.sql`AND c."grade" = ${options.grade}` : Prisma.empty;
 		const classroomFilter = options.classroomId ? Prisma.sql`AND st."classroomId" = ${options.classroomId}` : Prisma.empty;
+		const classroomsFilter = options.classroomIds ? Prisma.sql`AND st."classroomId" IN (${Prisma.join(options.classroomIds)})` : Prisma.empty;
 
 		const [rows, subjects] = await Promise.all([
 			prisma.$queryRaw<{ studentId: string; subjectCode: string; status: string; count: bigint }[]>`
@@ -316,6 +319,7 @@ export abstract class ReportService {
 					AND st."status" = 'ACTIVE'
 					${gradeFilter}
 					${classroomFilter}
+					${classroomsFilter}
 				GROUP BY 1, 2, 3
 			`,
 			prisma.subject.findMany({ select: { grade: true, code: true, name: true } })
