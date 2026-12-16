@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { generateRandomPin } from '../src/modules/teachers/service';
 import { createHash } from 'node:crypto';
 import { detectImageType } from '../src/shared/images';
 import { toDbDate, toDbDateRange } from '../src/shared/db';
@@ -47,5 +48,15 @@ describe('buildContentSecurityPolicy', () => {
 		expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
 		expect(policy).toContain("frame-ancestors 'none'");
 		expect(policy).toContain("object-src 'none'");
+	});
+});
+
+describe('generateRandomPin', () => {
+	test('always 4 digits, never repeated or in a row', () => {
+		for (let index = 0; index < 2000; index++) {
+			const pin = generateRandomPin();
+			expect(pin).toMatch(/^\d{4}$/);
+			expect(['0000', '1111', '1234', '4321', '9876', '6789']).not.toContain(pin);
+		}
 	});
 });

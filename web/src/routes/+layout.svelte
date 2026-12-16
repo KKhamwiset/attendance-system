@@ -15,7 +15,7 @@
 	import { goto } from '$app/navigation';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import type { Department } from '#lib/types.js';
-	import { DEPARTMENTS, DEPARTMENT_ACCESS, DEPARTMENT_LABELS } from '#lib/utils/departments.js';
+	import { DEPARTMENTS, DEPARTMENT_ACCESS, DEPARTMENT_NAV_LABELS } from '#lib/utils/departments.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -75,14 +75,8 @@
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const faceScanItem: NavItem = { href: '/face/scan', label: 'สแกนหน้าเข้าโรงเรียน', icon: ScanFace };
 	const faceEnrollItem: NavItem = { href: '/face/enroll', label: 'ลงทะเบียนใบหน้า', icon: Camera };
-	/** A group with no items yet shows `note` instead (e.g. a ฝ่าย whose pages are still to come). */
-	type NavGroup = { title: string; items: NavItem[]; note?: string };
-	const departmentTitle = (department: Department) => `ฝ่าย${DEPARTMENT_LABELS[department]}`;
-	// ฝ่าย that have no pages of their own yet
-	const DEPARTMENT_COMING_SOON: Partial<Record<Department, string>> = {
-		PERSONNEL: 'ระบบลาของครูและจัดครูสอนแทน กำลังจะมา',
-		BUDGET: 'ระบบโครงการและงบประมาณ กำลังจะมา'
-	};
+	type NavGroup = { title: string; items: NavItem[] };
+	const departmentTitle = (department: Department) => `ฝ่าย${DEPARTMENT_NAV_LABELS[department]}`;
 	const navGroups = $derived.by((): NavGroup[] => {
 		if (authStore.role === 'teacher') {
 			const myRoomIds = classroomStore.classrooms
@@ -116,11 +110,10 @@
 						reportItem
 					]
 				},
-				...myDepartments.map((department) => ({
-					title: departmentTitle(department),
-					items: departmentItems(department),
-					note: DEPARTMENT_COMING_SOON[department]
-				}))
+				// a ฝ่าย with no pages of its own yet (บุคคล, แผนและงบประมาณ) gets no group until it has some
+				...myDepartments
+					.map((department) => ({ title: departmentTitle(department), items: departmentItems(department) }))
+					.filter((navGroup) => navGroup.items.length > 0)
 			];
 		}
 		if (authStore.role === 'admin') {
@@ -159,11 +152,6 @@
 					]
 				},
 				{
-					title: departmentTitle('BUDGET'),
-					items: [],
-					note: DEPARTMENT_COMING_SOON.BUDGET
-				},
-				{
 					title: departmentTitle('GENERAL'),
 					items: [
 						faceScanItem,
@@ -198,11 +186,13 @@
 		return [{ title: 'รายงาน', items: [reportItem] }];
 	});
 	const isProfilePage = $derived(page.route.id === '/profile');
-	let collapsedGroupTitles = $state<string[]>([]);
-	const toggleGroup = (title: string) =>
-		(collapsedGroupTitles = collapsedGroupTitles.includes(title)
-			? collapsedGroupTitles.filter((collapsed) => collapsed !== title)
-			: [...collapsedGroupTitles, title]);
+	/** Groups the user opened or closed by hand; the rest follow `isGroupOpenByDefault`. */
+	let groupOpenOverrides = $state<Record<string, boolean>>({});
+	/** The admin's rail is long, so only ภาพรวม and the group of the current page start open; other roles see every group open. */
+	const isGroupOpenByDefault = (navGroup: NavGroup) =>
+		authStore.role !== 'admin' || navGroup.title === 'ภาพรวม' || navGroup.items.some((navItem) => isActive(navItem.href));
+	const isGroupOpen = (navGroup: NavGroup) => groupOpenOverrides[navGroup.title] ?? isGroupOpenByDefault(navGroup);
+	const toggleGroup = (navGroup: NavGroup) => (groupOpenOverrides = { ...groupOpenOverrides, [navGroup.title]: !isGroupOpen(navGroup) });
 
 	const isActive = (href: string) => {
 		const routeId = page.route.id ?? '';
@@ -308,8 +298,8 @@
 			</a>
 			<nav class="flex-1 space-y-2.5 overflow-y-auto px-4 pt-1 pb-1" aria-label="เมนูหลัก">
 				{#each navGroups as navGroup}
-					{@const isCollapsed = collapsedGroupTitles.includes(navGroup.title)}
-					<Collapsible.Root open={!isCollapsed} onOpenChange={() => toggleGroup(navGroup.title)}>
+					{@const isCollapsed = !isGroupOpen(navGroup)}
+					<Collapsible.Root open={!isCollapsed} onOpenChange={() => toggleGroup(navGroup)}>
 						<Collapsible.Trigger
 							class="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-small font-medium tracking-wide text-rail-muted hover:text-rail-text"
 						>
@@ -345,9 +335,6 @@
 									</li>
 								{/each}
 							</ul>
-							{#if !navGroup.items.length && navGroup.note}
-								<p class="pr-2 pb-1 pl-8 text-small text-rail-muted">{navGroup.note}</p>
-							{/if}
 						</Collapsible.Content>
 					</Collapsible.Root>
 				{/each}

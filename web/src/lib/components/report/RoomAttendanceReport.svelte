@@ -7,7 +7,7 @@
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
 	import { attendanceStore } from '#lib/stores/attendance.svelte.js';
-	import { STATUS, STATUS_CELL_CLASS, formatPeriodLabel, getFullName, isHomeroomPeriod } from '#lib/utils/attendance.js';
+	import { STATUS, STATUS_CELL_CLASS, formatPeriodLabel, getFullName, isHomeroomPeriod, getRoomLocation } from '#lib/utils/attendance.js';
 	import { TODAY_KEY, addDaysToDateKey, formatThaiDate, fromDateKey } from '#lib/utils/date.js';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
@@ -144,7 +144,7 @@
 					<h1 class="text-display leading-tight font-semibold">รายงานห้อง {classroom.name}</h1>
 				{/if}
 				<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
-					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
+					{#if getRoomLocation(classroom.room)}<span class="flex items-center gap-1"><MapPin size={14} />{getRoomLocation(classroom.room)}</span>{/if}
 					<span class="flex items-center gap-1"><Users size={14} />{report.students.length} คน</span>
 					<span>เช็คแล้ว {report.sessions.length}/{academicStore.periods.length} คาบ</span>
 				</p>
@@ -296,7 +296,7 @@
 								{formatPeriodLabel(session.period)}{#if !isHomeroomPeriod(session.period)} ({session.subjectCode}){/if}:
 							</span>
 							{session.note}
-							{#if session.recordedBy}<span class="text-ink-faint"> — ครู{session.recordedBy}</span>{/if}
+							{#if session.recordedBy}<span class="text-ink-faint"> — ครู {session.recordedBy}</span>{/if}
 						</li>
 					{/each}
 				</ul>

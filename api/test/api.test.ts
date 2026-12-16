@@ -533,6 +533,33 @@ describe('teacher subjects', () => {
 	});
 });
 
+describe('bulk teacher PINs', () => {
+	test('an admin gives many teachers a random PIN at once; each works right away and the old one stops', async () => {
+		const first = await prisma.teacher.create({ data: { name: 'นายหนึ่ง พินหมู่' } });
+		const second = await prisma.teacher.create({
+			data: { name: 'นางสองพิน พินหมู่', pinHash: await Bun.password.hash('2468'), pinFailedCount: 5, pinLockedUntil: new Date(Date.now() + 60_000) }
+		});
+		expect((await call('POST', '/teachers/pins', { token: homeroomToken, body: { teacherIds: [first.id] } })).status).toBe(403);
+		expect((await call('POST', '/teachers/pins', { token: adminToken, body: { teacherIds: [first.id, 'no-such-teacher'] } })).status).toBe(404);
+		expect((await prisma.teacher.findUniqueOrThrow({ where: { id: first.id } })).pinHash).toBeNull();
+
+		const result = await call('POST', '/teachers/pins', { token: adminToken, body: { teacherIds: [first.id, second.id, first.id] } });
+		expect(result.status).toBe(200);
+		expect(result.data).toHaveLength(2);
+		for (const entry of result.data as { teacher: { id: string; hasPin: boolean; locked: boolean }; pin: string }[]) {
+			expect(entry.pin).toMatch(/^\d{4}$/);
+			expect(entry.teacher.hasPin).toBe(true);
+			expect(entry.teacher.locked).toBe(false);
+			expect((await call('POST', '/auth/pin', { body: { teacherId: entry.teacher.id, pin: entry.pin } })).status).toBe(200);
+		}
+		const secondPin = result.data.find((entry: { teacher: { id: string } }) => entry.teacher.id === second.id).pin;
+		if (secondPin !== '2468') {
+			expect((await call('POST', '/auth/pin', { body: { teacherId: second.id, pin: '2468' } })).status).toBe(401);
+		}
+		expect((await logsOf('teacher.pin_reset')).at(-1)?.summary).toBe('ตั้ง PIN ใหม่ให้ครู 2 คนพร้อมกัน');
+	});
+});
+
 describe('teacher departments (ฝ่าย)', () => {
 	test('a teacher can be in several ฝ่าย, and one of them as หัวหน้าฝ่าย; changes are logged', async () => {
 		const created = await call('POST', '/teachers', {

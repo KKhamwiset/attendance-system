@@ -53,6 +53,15 @@ class TeacherStore {
 		this.upsertLocal(await apiClient.request<Teacher>(`/teachers/${teacherId}/pin`, { method: 'PUT', body: { pin } }));
 	}
 
+	/** A new random PIN for each teacher picked (the server draws them). The PINs come back once, for the printed handout. */
+	async generatePins(teacherIds: string[]) {
+		const results = await apiClient.request<{ teacher: Teacher; pin: string }[]>('/teachers/pins', { method: 'POST', body: { teacherIds } });
+		for (const result of results) {
+			this.upsertLocal(result.teacher);
+		}
+		return results;
+	}
+
 	async uploadAvatar(teacherId: string, file: File) {
 		const savedTeacher = await apiClient.uploadFile<Teacher>(`/teachers/${teacherId}/avatar`, file);
 		this.upsertLocal(savedTeacher);
