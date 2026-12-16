@@ -1,3 +1,4 @@
+import { requireFeature } from '../../shared/departments';
 import { Prisma, type AttendanceStatus } from '../../generated/prisma/client';
 import { prisma, toDateKey, toDbDate } from '../../shared/db';
 import { HttpError } from '../../shared/errors';
@@ -224,7 +225,7 @@ export abstract class FaceService {
 
 	/** One scan from the gate device: match the face, then record the arrival (once a day per person). */
 	static async scan(user: AuthUser | null, descriptor: number[]) {
-		const actor = requireUser(user);
+		const actor = requireFeature(requireUser(user), 'gateScan');
 		assertFiniteDescriptors([descriptor]);
 		const match = findBestMatch(descriptor, await FaceService.loadProfiles(), matchThreshold());
 		if (!match.matched) {
@@ -312,7 +313,7 @@ export abstract class FaceService {
 
 	/** The day's arrivals, newest first: students (optionally one room) and, without a room filter, teachers. */
 	static async listCheckIns(user: AuthUser | null, query: ListCheckInsQuery) {
-		requireUser(user);
+		requireFeature(requireUser(user), 'gateScan');
 		const date = toDbDate(query.date ?? toBangkokDateKey(new Date()));
 		const [studentRows, teacherRows] = await Promise.all([
 			prisma.gateCheckIn.findMany({

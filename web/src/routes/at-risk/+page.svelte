@@ -6,6 +6,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Forbidden from '#lib/components/ui/Forbidden.svelte';
+	import { featureAudience } from '#lib/utils/departments.js';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
@@ -18,8 +19,6 @@
 	import { formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
 	import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, CircleAlert, RefreshCw, Search, Users } from '@lucide/svelte';
 
-	const isStaff = $derived(authStore.role === 'admin' || authStore.role === 'teacher');
-
 	const myHomeroomIds = $derived.by(() => {
 		if (authStore.role !== 'teacher' || !authStore.currentTeacherId) {
 			return [] as string[];
@@ -28,6 +27,9 @@
 			.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId))
 			.map((classroom) => classroom.id);
 	});
+	// ฝ่ายวิชาการ / ทั่วไป (and the admin) see the whole school; other homeroom teachers only their own rooms
+	const isSchoolWide = $derived(authStore.canUse('atRiskSchoolWide'));
+	const isStaff = $derived(isSchoolWide || (authStore.role === 'teacher' && myHomeroomIds.length > 0));
 
 	let selectedTermId = $state<string>('active');
 	let customFrom = $state('');
@@ -222,7 +224,7 @@
 <svelte:head><title>นักเรียนเสี่ยง มส. · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !isStaff}
-	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
+	<Forbidden requiredRole="ครูที่ปรึกษา, {featureAudience('atRiskSchoolWide')} หรือผู้ดูแลระบบ" />
 {:else}
 	<PageHeader
 		title="นักเรียนกลุ่มเสี่ยงขาดเรียน (มส.)"
@@ -337,7 +339,7 @@
 					เฝ้าระวัง &lt; {report?.warnThreshold ?? 85}% ({visibleWarningCount})
 				</button>
 
-				{#if myHomeroomIds.length > 0}
+				{#if myHomeroomIds.length > 0 && isSchoolWide}
 					<button
 						type="button"
 						class="ml-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-small font-medium transition-colors {onlyMyRooms
