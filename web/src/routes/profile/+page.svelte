@@ -9,6 +9,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Forbidden from '#lib/components/ui/Forbidden.svelte';
+	import { formatUserDepartments } from '#lib/utils/departments.js';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import ChangePinModal from '#lib/components/auth/ChangePinModal.svelte';
@@ -214,6 +215,15 @@
 						<Label  for="profile-name-locked">ชื่อ - สกุล</Label>
 						<Input id="profile-name-locked" class="bg-page text-ink-soft" type="text" value={activeName} disabled />
 						<p class="mt-2 text-small text-ink-faint">ชื่อครูแก้ได้โดยผู้ดูแลระบบ เพราะใช้แสดงเป็น "เช็คโดย" ในรายงาน</p>
+					</div>
+					<div class="mt-4">
+						<p class="label">ฝ่ายที่สังกัด</p>
+						{#if formatUserDepartments(authStore.user)}
+							<p class="text-body font-semibold text-mark-700">{formatUserDepartments(authStore.user)}</p>
+						{:else}
+							<p class="text-body text-ink-faint">ยังไม่ได้ระบุฝ่าย</p>
+						{/if}
+						<p class="mt-2 text-small text-ink-faint">ฝ่ายกำหนดโดยผู้ดูแลระบบ และเป็นตัวกำหนดเมนูที่คุณเห็น</p>
 					</div>
 				{:else}
 				<form class="mt-5 space-y-4" onsubmit={saveName}>
