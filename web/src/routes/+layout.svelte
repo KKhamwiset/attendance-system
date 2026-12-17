@@ -15,7 +15,7 @@
 	import { goto } from '$app/navigation';
 	import { authStore } from '#lib/stores/auth.svelte.js';
 	import type { Department } from '#lib/types.js';
-	import { DEPARTMENTS, DEPARTMENT_ACCESS, DEPARTMENT_NAV_LABELS } from '#lib/utils/departments.js';
+	import { DEPARTMENTS, DEPARTMENT_ACCESS, DEPARTMENT_NAV_LABELS, formatUserDepartments } from '#lib/utils/departments.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { academicStore } from '#lib/stores/academic.svelte.js';
@@ -357,6 +357,12 @@
 								tone="rail"
 							/>
 							<span class="min-w-0 flex-1 leading-tight">
+								{#if formatUserDepartments(authStore.user)}
+									<!-- the teacher's ฝ่าย above their name, in the rail's pink; up to two lines when they belong to several -->
+									<span class="mb-0.5 line-clamp-2 text-caption leading-snug font-semibold text-mark-700" title={formatUserDepartments(authStore.user)}
+										>{formatUserDepartments(authStore.user, { short: true })}</span
+									>
+								{/if}
 								<span class="block truncate text-lead font-semibold text-rail-text"
 									>{authStore.role === 'teacher' ? `ครู ${authStore.currentTeacher.name}` : authStore.user.name}</span
 								>

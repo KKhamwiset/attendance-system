@@ -56,3 +56,17 @@ export function canUseFeature(user: AuthUser | null, feature: DepartmentFeature)
 /** "ครูฝ่ายบริหารงานวิชาการ หรือฝ่ายบริหารทั่วไป" — for a no-access message. */
 export const featureAudience = (feature: DepartmentFeature) =>
 	`ครู${DEPARTMENT_ACCESS[feature].map((department) => `ฝ่าย${DEPARTMENT_LABELS[department]}`).join(' หรือ')}`;
+
+/**
+ * "ฝ่ายวิชาการ (หัวหน้า) · ฝ่ายบริหารทั่วไป" — a teacher's ฝ่าย under their name; '' for anyone else or no ฝ่าย yet.
+ * `short` uses the badge names ("ฝ่ายวิชาการ (หัวหน้า) · ฝ่ายทั่วไป") for the narrow side menu.
+ */
+export function formatUserDepartments(user: AuthUser | null, { short = false } = {}) {
+	const labels = short ? DEPARTMENT_SHORT_LABELS : DEPARTMENT_NAV_LABELS;
+	if (!user || user.role !== 'TEACHER') {
+		return '';
+	}
+	return DEPARTMENTS.filter((department) => user.departments?.includes(department))
+		.map((department) => `ฝ่าย${labels[department]}${user.headOf?.includes(department) ? ' (หัวหน้า)' : ''}`)
+		.join(' · ');
+}
