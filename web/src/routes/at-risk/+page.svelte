@@ -6,6 +6,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Forbidden from '#lib/components/ui/Forbidden.svelte';
+	import { featureAudience } from '#lib/utils/departments.js';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import PageSkeleton from '#lib/components/ui/PageSkeleton.svelte';
@@ -20,9 +21,7 @@
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { formatThaiDate, fromDateKey, TODAY_KEY } from '#lib/utils/date.js';
-	import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, CircleAlert, RefreshCw, Search, Sparkles, Users } from '@lucide/svelte';
-
-	const isStaff = $derived(authStore.role === 'admin' || authStore.role === 'teacher');
+	import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, RefreshCw, Search, SlidersHorizontal, Sparkles, Users } from '@lucide/svelte';
 
 	const myHomeroomIds = $derived.by(() => {
 		if (authStore.role !== 'teacher' || !authStore.currentTeacherId) {
@@ -32,6 +31,9 @@
 			.filter((classroom) => classroom.homeroomTeacherIds.includes(authStore.currentTeacherId))
 			.map((classroom) => classroom.id);
 	});
+	// ฝ่ายวิชาการ / ทั่วไป (and the admin) see the whole school; other homeroom teachers only their own rooms
+	const isSchoolWide = $derived(authStore.canUse('atRiskSchoolWide'));
+	const isStaff = $derived(isSchoolWide || (authStore.role === 'teacher' && myHomeroomIds.length > 0));
 
 	let selectedTermId = $state<string>('active');
 	let customFrom = $state('');
@@ -42,6 +44,10 @@
 	let levelFilter = $state<'all' | 'risk' | 'warning'>('all');
 	let minSessions = $state<string>('1');
 	let searchQuery = $state('');
+	let areFiltersOpen = $state(false);
+	const changedFilterCount = $derived(
+		[selectedTermId !== 'active', selectedGrade !== 'all', selectedClassroomId !== 'all', minSessions !== '1'].filter(Boolean).length
+	);
 
 	let report = $state<AtRiskReport | null>(null);
 	let isLoading = $state(false);
@@ -221,6 +227,17 @@
 		}
 		return academicStore.terms.find((term) => term.id === selectedTermId)?.name ?? 'เลือกภาคเรียน';
 	});
+	/** "ภาคเรียนที่ 2/2569 · ม.1 · ม.1/2" — what the folded filters are set to. */
+	const filterSummary = $derived(
+		[
+			termLabel,
+			selectedGrade !== 'all' ? `ม.${selectedGrade}` : '',
+			selectedClassroomId !== 'all' ? (classroomStore.getById(selectedClassroomId)?.name ?? '') : '',
+			minSessions !== '1' ? `≥ ${minSessions} คาบ` : ''
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 	// AI support plan: the server sends only counts and the grade to the AI, never the student's name.
 	let isPlanOpen = $state(false);
 	let planStudentName = $state('');
@@ -248,7 +265,7 @@
 <svelte:head><title>นักเรียนเสี่ยง มส. · ระบบ IT บริหารสถานศึกษา</title></svelte:head>
 
 {#if !isStaff}
-	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
+	<Forbidden requiredRole="ครูที่ปรึกษา, {featureAudience('atRiskSchoolWide')} หรือผู้ดูแลระบบ" />
 {:else}
 	<PageHeader
 		title="นักเรียนกลุ่มเสี่ยงขาดเรียน (มส.)"
@@ -261,9 +278,54 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- Filters -->
+	<!-- Counts first, so a phone shows them before the filters -->
+	{#if report}
+		<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+			<div class="card border-absent-200 bg-absent-50/40 p-4 sm:p-5">
+				<div class="flex items-center gap-2 text-small font-semibold text-absent-ink">
+					<CircleAlert size={16} />เสี่ยง มส. (&lt; {report.riskThreshold}%)
+				</div>
+				<p class="figure mt-2 text-display text-absent-ink">{visibleRiskCount} <span class="text-body font-normal">คน</span></p>
+				<p class="mt-1 text-caption text-ink-faint">รวม {visibleSubjectRiskCount} รายวิชาที่เวลาเรียนต่ำกว่าเกณฑ์</p>
+			</div>
+
+			<div class="card p-4 sm:p-5">
+				<div class="flex items-center gap-2 text-small font-semibold text-late">
+					<AlertTriangle size={16} />เฝ้าระวัง (&lt; {report.warnThreshold}%)
+				</div>
+				<p class="figure mt-2 text-display text-ink">{visibleWarningCount} <span class="text-body font-normal text-ink-faint">คน</span></p>
+				<p class="mt-1 text-caption text-ink-faint">ควรแจ้งเตือนนักเรียนและผู้ปกครองล่วงหน้า</p>
+			</div>
+
+			<!-- on a phone the ตัวกรอง button already names the term -->
+			<div class="card p-4 max-sm:hidden sm:p-5">
+				<div class="flex items-center gap-2 text-small font-semibold text-ink-soft">
+					<BookOpen size={16} />ช่วงเวลาที่ประเมิน
+				</div>
+				<p class="mt-2 text-lead font-semibold text-ink">
+					{report.termName ?? 'ช่วงวันที่ที่เลือก'}
+				</p>
+				<p class="mt-1 text-caption text-ink-faint">
+					{formatThaiDate(fromDateKey(report.from))} – {formatThaiDate(fromDateKey(report.to))} · ตรวจสอบ {report.summary.totalStudentsChecked} คน
+				</p>
+			</div>
+		</div>
+	{/if}
+
+	<!-- Filters: on a phone the four dropdowns fold behind one ตัวกรอง button -->
 	<section class="card mb-6 space-y-4 p-4 sm:p-5">
-		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+		<button
+			type="button"
+			class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-body font-medium text-ink sm:hidden"
+			aria-expanded={areFiltersOpen}
+			aria-controls="at-risk-filters"
+			onclick={() => (areFiltersOpen = !areFiltersOpen)}
+		>
+			<span class="flex items-center gap-2"><SlidersHorizontal size={17} />ตัวกรอง{#if changedFilterCount}<Badge variant="count" class="count-active">{changedFilterCount}</Badge>{/if}</span>
+			<span class="min-w-0 truncate text-small font-normal text-ink-faint">{filterSummary}</span>
+			<ChevronDown size={17} class="shrink-0 transition-transform {areFiltersOpen ? 'rotate-180' : ''}" />
+		</button>
+		<div id="at-risk-filters" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 {areFiltersOpen ? '' : 'max-sm:hidden'}">
 			<div>
 				<p class="field-label mb-1.5">ช่วงเวลา / ภาคเรียน</p>
 				<Select.Root type="single" value={selectedTermId} onValueChange={handleTermChange}>
@@ -321,7 +383,7 @@
 		</div>
 
 		{#if selectedTermId === 'custom'}
-			<div class="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+			<div class="flex flex-wrap items-end gap-3 border-t border-line pt-3 {areFiltersOpen ? '' : 'max-sm:hidden'}">
 				<div>
 					<p class="field-label mb-1">ตั้งแต่วันที่</p>
 					<DatePicker bind:value={customFrom} max={customTo || TODAY_KEY} label="วันที่เริ่มต้น" align="left" />
@@ -363,7 +425,7 @@
 					เฝ้าระวัง &lt; {report?.warnThreshold ?? 85}% ({visibleWarningCount})
 				</button>
 
-				{#if myHomeroomIds.length > 0}
+				{#if myHomeroomIds.length > 0 && isSchoolWide}
 					<button
 						type="button"
 						class="ml-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-small font-medium transition-colors {onlyMyRooms
@@ -395,37 +457,6 @@
 	{#if isLoading && !report}
 		<PageSkeleton variant="table" />
 	{:else if report}
-		<!-- Summary strip -->
-		<div class="mb-6 grid gap-4 sm:grid-cols-3">
-			<div class="card border-absent-200 bg-absent-50/40 p-4 sm:p-5">
-				<div class="flex items-center gap-2 text-small font-semibold text-absent-ink">
-					<CircleAlert size={16} />เสี่ยง มส. (&lt; {report.riskThreshold}%)
-				</div>
-				<p class="figure mt-2 text-display text-absent-ink">{visibleRiskCount} <span class="text-body font-normal">คน</span></p>
-				<p class="mt-1 text-caption text-ink-faint">รวม {visibleSubjectRiskCount} รายวิชาที่เวลาเรียนต่ำกว่าเกณฑ์</p>
-			</div>
-
-			<div class="card p-4 sm:p-5">
-				<div class="flex items-center gap-2 text-small font-semibold text-late">
-					<AlertTriangle size={16} />เฝ้าระวัง (&lt; {report.warnThreshold}%)
-				</div>
-				<p class="figure mt-2 text-display text-ink">{visibleWarningCount} <span class="text-body font-normal text-ink-faint">คน</span></p>
-				<p class="mt-1 text-caption text-ink-faint">ควรแจ้งเตือนนักเรียนและผู้ปกครองล่วงหน้า</p>
-			</div>
-
-			<div class="card p-4 sm:p-5">
-				<div class="flex items-center gap-2 text-small font-semibold text-ink-soft">
-					<BookOpen size={16} />ช่วงเวลาที่ประเมิน
-				</div>
-				<p class="mt-2 text-lead font-semibold text-ink">
-					{report.termName ?? 'ช่วงวันที่ที่เลือก'}
-				</p>
-				<p class="mt-1 text-caption text-ink-faint">
-					{formatThaiDate(fromDateKey(report.from))} – {formatThaiDate(fromDateKey(report.to))} · ตรวจสอบ {report.summary.totalStudentsChecked} คน
-				</p>
-			</div>
-		</div>
-
 		<!-- Student list -->
 		{#if filteredStudents.length === 0}
 			<section class="card flex flex-col items-center justify-center px-6 py-14 text-center">

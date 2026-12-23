@@ -31,6 +31,14 @@ enum LeaveType {
   OTHER
 }
 
+/// The school's 4 administrative departments (ฝ่าย).
+enum Department {
+  ACADEMIC
+  PERSONNEL
+  BUDGET
+  GENERAL
+}
+
 enum LeaveRequestStatus {
   PENDING
   APPROVED
@@ -69,6 +77,20 @@ model Teacher {
   staffLeaves    StaffLeave[]        @relation("StaffLeaves")
   substitutions  Substitution[]      @relation("Substitutions")
   substitutedFor Substitution[]      @relation("SubstitutedFor")
+  departments    TeacherDepartment[]
+}
+
+/// Which ฝ่าย a teacher/staff member works in. A person can be in several (e.g. วิชาการ + บริหารทั่วไป);
+/// isHead marks the หัวหน้าฝ่าย. Roles and permissions do not depend on this yet.
+model TeacherDepartment {
+  teacherId  String
+  teacher    Teacher    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  department Department
+  isHead     Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+
+  @@id([teacherId, department])
+  @@index([department])
 }
 
 model Classroom {
@@ -428,8 +450,8 @@ model BudgetProject {
   id         String          @id @default(cuid())
   fiscalYear Int
   name       String
-  /// ACADEMIC | PERSONNEL | BUDGET | GENERAL: which of the school's four departments runs it.
-  department String
+  /// Which of the school's four ฝ่าย runs it.
+  department Department
   ownerName  String?
   budget     Decimal         @db.Decimal(12, 2)
   /// 0-100, kept by hand.

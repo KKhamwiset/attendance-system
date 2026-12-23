@@ -1,6 +1,7 @@
 # One service: Elysia API on $PORT that also serves the built SvelteKit SPA.
 # The "pdf" stage is also the local PDF sandbox: docker build --target pdf -t attendance-pdf .
-FROM node:22-slim AS pdf
+# the official node image via its ECR Public mirror: Docker Hub rate-limits anonymous pulls (CI and builders share IPs)
+FROM public.ecr.aws/docker/library/node:22-slim AS pdf
 # WeasyPrint + Jinja render the printable reports (python3 /opt/pdf/bin/python) in Sarabun (api/pdf/fonts, copied below;
 # TLWG's Laksaman made copied Thai text garble), fonts-dejavu-core the ✓ that Sarabun lacks. pip in a venv, not apt: Debian's weasyprint drags in scipy/sympy/gcc (~1.3GB).
 # PyMuPDF cuts the school's FET timetable PDF into one image per room (split_timetable.py).

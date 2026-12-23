@@ -13,6 +13,10 @@ export interface AuthUser {
 	/** Admin login email; empty for teachers (PIN) and students (student code + เลขที่). */
 	email: string;
 	hasAvatar: boolean;
+	/** Teachers only: their ฝ่าย (read fresh on every request, so a change by the admin applies at once). */
+	departments?: ('ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL')[];
+	/** Teachers only: the ฝ่าย they head. */
+	headOf?: ('ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL')[];
 	/** Students only: their room, nickname, and whether they replaced the default password. */
 	classroomId?: string;
 	nickname?: string | null;
@@ -116,7 +120,13 @@ export const auth = new Elysia({ name: 'auth' })
 		if (claims.role === 'teacher') {
 			const teacher = await prisma.teacher.findUnique({
 				where: { id: claims.sub },
-				select: { id: true, name: true, pinHash: true, avatarMimeType: true }
+				select: {
+					id: true,
+					name: true,
+					pinHash: true,
+					avatarMimeType: true,
+					departments: { select: { department: true, isHead: true }, orderBy: { department: 'asc' } }
+				}
 			});
 			const isValid = !!teacher && isSignatureValid(claims.signature, teacher.pinHash);
 			return {
@@ -127,7 +137,9 @@ export const auth = new Elysia({ name: 'auth' })
 							teacherId: teacher.id,
 							name: teacher.name,
 							email: '',
-							hasAvatar: Boolean(teacher.avatarMimeType)
+							hasAvatar: Boolean(teacher.avatarMimeType),
+							departments: teacher.departments.map((entry) => entry.department),
+							headOf: teacher.departments.filter((entry) => entry.isHead).map((entry) => entry.department)
 						} as AuthUser)
 					: null
 			};

@@ -1,4 +1,4 @@
-import type { Teacher } from '#lib/types.js';
+import type { Teacher, TeacherDepartment } from '#lib/types.js';
 import { apiClient } from './api.svelte.js';
 import { avatarStore } from './avatars.svelte.js';
 import { classroomStore } from './classrooms.svelte.js';
@@ -31,10 +31,15 @@ class TeacherStore {
 	}
 
 	/** Create (with the admin-chosen 4-digit PIN) or edit a teacher. */
-	async upsert(teacher: { id?: string; name: string; pin?: string }, homeroomClassroomIds: string[], subjectIds: string[]) {
+	async upsert(
+		teacher: { id?: string; name: string; pin?: string },
+		homeroomClassroomIds: string[],
+		subjectIds: string[],
+		departments: TeacherDepartment[]
+	) {
 		const body = teacher.id
-			? { name: teacher.name, homeroomClassroomIds, subjectIds }
-			: { name: teacher.name, pin: teacher.pin, homeroomClassroomIds, subjectIds };
+			? { name: teacher.name, homeroomClassroomIds, subjectIds, departments }
+			: { name: teacher.name, pin: teacher.pin, homeroomClassroomIds, subjectIds, departments };
 		const savedTeacher = await apiClient.request<Teacher>(teacher.id ? `/teachers/${teacher.id}` : '/teachers', {
 			method: teacher.id ? 'PATCH' : 'POST',
 			body
@@ -46,6 +51,15 @@ class TeacherStore {
 	/** Admin sets a teacher's PIN; clears any lockout and signs the teacher out of every device. */
 	async setPin(teacherId: string, pin: string) {
 		this.upsertLocal(await apiClient.request<Teacher>(`/teachers/${teacherId}/pin`, { method: 'PUT', body: { pin } }));
+	}
+
+	/** A new random PIN for each teacher picked (the server draws them). The PINs come back once, for the printed handout. */
+	async generatePins(teacherIds: string[]) {
+		const results = await apiClient.request<{ teacher: Teacher; pin: string }[]>('/teachers/pins', { method: 'POST', body: { teacherIds } });
+		for (const result of results) {
+			this.upsertLocal(result.teacher);
+		}
+		return results;
 	}
 
 	async uploadAvatar(teacherId: string, file: File) {

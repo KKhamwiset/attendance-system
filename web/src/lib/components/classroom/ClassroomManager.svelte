@@ -11,7 +11,7 @@
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
 	import { toastStore } from '#lib/stores/toast.svelte.js';
-	import { getFullName } from '#lib/utils/attendance.js';
+	import { getFullName, getRoomLocation } from '#lib/utils/attendance.js';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import LineGroups from './LineGroups.svelte';
@@ -129,7 +129,7 @@
 			<div>
 				<h1 class="text-xl font-semibold text-ink">ห้อง {classroom.name}</h1>
 				<p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-faint">
-					<span class="flex items-center gap-1"><MapPin size={14} />{classroom.room}</span>
+					{#if getRoomLocation(classroom.room)}<span class="flex items-center gap-1"><MapPin size={14} />{getRoomLocation(classroom.room)}</span>{/if}
 					<span class="flex items-center gap-1"
 						><UserRound size={14} />ครูที่ปรึกษา: {classroom.homeroomTeacherIds.map((teacherId) => teacherStore.getById(teacherId)?.name).join(', ') ||
 							'—'}</span

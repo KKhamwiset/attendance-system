@@ -5,6 +5,7 @@ import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
 import { getObject } from '../src/shared/object-storage';
 import { LineService } from '../src/modules/line/service';
+import { resetDatabase } from './reset';
 
 type CallOptions = { token?: string; body?: unknown; form?: FormData };
 
@@ -39,6 +40,9 @@ let homeroomToken: string;
 let otherTeacherToken: string;
 let classroomId: string;
 let studentIds: string[];
+
+// start from an empty database whatever ran before this file
+beforeAll(resetDatabase);
 
 beforeAll(async () => {
 	await prisma.user.create({ data: { email: 'admin@test.local', name: 'แอดมินทดสอบ', passwordHash: await Bun.password.hash('admin-password'), role: 'ADMIN' } });
@@ -529,6 +533,78 @@ describe('teacher subjects', () => {
 	});
 });
 
+describe('bulk teacher PINs', () => {
+	test('an admin gives many teachers a random PIN at once; each works right away and the old one stops', async () => {
+		const first = await prisma.teacher.create({ data: { name: 'นายหนึ่ง พินหมู่' } });
+		const second = await prisma.teacher.create({
+			data: { name: 'นางสองพิน พินหมู่', pinHash: await Bun.password.hash('2468'), pinFailedCount: 5, pinLockedUntil: new Date(Date.now() + 60_000) }
+		});
+		expect((await call('POST', '/teachers/pins', { token: homeroomToken, body: { teacherIds: [first.id] } })).status).toBe(403);
+		expect((await call('POST', '/teachers/pins', { token: adminToken, body: { teacherIds: [first.id, 'no-such-teacher'] } })).status).toBe(404);
+		expect((await prisma.teacher.findUniqueOrThrow({ where: { id: first.id } })).pinHash).toBeNull();
+
+		const result = await call('POST', '/teachers/pins', { token: adminToken, body: { teacherIds: [first.id, second.id, first.id] } });
+		expect(result.status).toBe(200);
+		expect(result.data).toHaveLength(2);
+		for (const entry of result.data as { teacher: { id: string; hasPin: boolean; locked: boolean }; pin: string }[]) {
+			expect(entry.pin).toMatch(/^\d{4}$/);
+			expect(entry.teacher.hasPin).toBe(true);
+			expect(entry.teacher.locked).toBe(false);
+			expect((await call('POST', '/auth/pin', { body: { teacherId: entry.teacher.id, pin: entry.pin } })).status).toBe(200);
+		}
+		const secondPin = result.data.find((entry: { teacher: { id: string } }) => entry.teacher.id === second.id).pin;
+		if (secondPin !== '2468') {
+			expect((await call('POST', '/auth/pin', { body: { teacherId: second.id, pin: '2468' } })).status).toBe(401);
+		}
+		expect((await logsOf('teacher.pin_reset')).at(-1)?.summary).toBe('ตั้ง PIN ใหม่ให้ครู 2 คนพร้อมกัน');
+	});
+});
+
+describe('teacher departments (ฝ่าย)', () => {
+	test('a teacher can be in several ฝ่าย, and one of them as หัวหน้าฝ่าย; changes are logged', async () => {
+		const created = await call('POST', '/teachers', {
+			token: adminToken,
+			body: {
+				name: 'นางสาวสองฝ่าย ทดสอบ',
+				pin: '5678',
+				homeroomClassroomIds: [],
+				departments: [{ department: 'GENERAL' }, { department: 'ACADEMIC', isHead: true }]
+			}
+		});
+		expect(created.status).toBe(200);
+		expect(created.data.departments).toEqual([
+			{ department: 'ACADEMIC', isHead: true },
+			{ department: 'GENERAL', isHead: false }
+		]);
+		expect((await logsOf('teacher.create')).at(-1)?.summary).toContain('ฝ่าย บริหารงานวิชาการ (หัวหน้าฝ่าย), บริหารทั่วไป');
+
+		const moved = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { departments: [{ department: 'BUDGET' }] } });
+		expect(moved.data.departments).toEqual([{ department: 'BUDGET', isHead: false }]);
+		expect((await logsOf('teacher.update')).at(-1)?.summary).toContain('ฝ่าย บริหารงานวิชาการ (หัวหน้าฝ่าย), บริหารทั่วไป → บริหารงานแผนและงบประมาณ');
+
+		// leaving departments out of an edit keeps them
+		const renamed = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { name: 'นางสาวสองฝ่าย แก้ชื่อ' } });
+		expect(renamed.data.departments).toEqual([{ department: 'BUDGET', isHead: false }]);
+
+		const cleared = await call('PATCH', `/teachers/${created.data.id}`, { token: adminToken, body: { departments: [] } });
+		expect(cleared.data.departments).toEqual([]);
+	});
+
+	test('an unknown ฝ่าย is a Thai 400', async () => {
+		const response = await call('POST', '/teachers', {
+			token: adminToken,
+			body: { name: 'นายผิดฝ่าย ทดสอบ', pin: '5678', homeroomClassroomIds: [], departments: [{ department: 'SPORTS' }] }
+		});
+		expect(response.status).toBe(400);
+		expect(response.data.message).toContain('ฝ่าย');
+	});
+
+	test('only the admin sees ฝ่าย; the public login list does not', async () => {
+		const publicList = await call('GET', '/schedule');
+		expect(publicList.data.teachers.every((teacher: { departments?: unknown }) => teacher.departments === undefined)).toBe(true);
+	});
+});
+
 describe('student accounts', () => {
 	let studentId: string;
 
@@ -821,7 +897,8 @@ describe('academic terms, school holidays, and promotion', () => {
 
 describe('backdate attendance and session notes', () => {
 	test('saves homeroom/period notes for staff only and enforces teacher backdate limit', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, select: { id: true } });
 		const statusMap = Object.fromEntries(m2Students.map((student) => [student.id, 'present']));
 
@@ -868,7 +945,8 @@ describe('backdate attendance and session notes', () => {
 
 describe('at-risk (มส.) attendance report', () => {
 	test('requires staff sign-in and flags students below 80% (risk) and 85% (warning) by subject', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
 		expect(m2Students.length).toBeGreaterThanOrEqual(2);
 		const riskStudent = m2Students[0]!;
@@ -924,9 +1002,21 @@ describe('at-risk (มส.) attendance report', () => {
 		expect(studentLogin.status).toBe(200);
 		expect((await call('GET', '/reports/at-risk', { token: studentLogin.data.token })).status).toBe(403);
 
-		// Teacher & admin can query
-		const report = await call('GET', `/reports/at-risk?from=2026-10-05&to=2026-10-12&classroomId=${m2Room.id}`, { token: homeroomToken });
+		// A teacher outside ฝ่ายวิชาการ / ทั่วไป sees only the rooms they are homeroom teacher of (not ม.2/1 here)
+		const reportUrl = `/reports/at-risk?from=2026-10-05&to=2026-10-12&classroomId=${m2Room.id}`;
+		expect((await call('GET', reportUrl, { token: otherTeacherToken })).status).toBe(403);
+		expect((await call('GET', reportUrl, { token: homeroomToken })).status).toBe(403);
+		const homeroomTeacher = await prisma.teacher.findFirstOrThrow({ where: { name: 'ครูประจำชั้น' } });
+		const ownRooms = await call('GET', '/reports/at-risk?from=2026-10-05&to=2026-10-12', { token: homeroomToken });
+		expect(ownRooms.status).toBe(200);
+		expect(ownRooms.data.students.every((entry: { student: { classroom: { id: string } } }) => entry.student.classroom.id !== m2Room.id)).toBe(true);
+
+		// ฝ่ายวิชาการ sees the whole school (read fresh each request: no new sign-in needed)
+		await prisma.teacherDepartment.create({ data: { teacherId: homeroomTeacher.id, department: 'ACADEMIC' } });
+		const report = await call('GET', reportUrl, { token: homeroomToken });
+		await prisma.teacherDepartment.deleteMany({ where: { teacherId: homeroomTeacher.id } });
 		expect(report.status).toBe(200);
+		expect((await call('GET', reportUrl, { token: adminToken })).status).toBe(200);
 		expect(report.data.summary.totalRiskStudents).toBe(1);
 		expect(report.data.summary.totalWarningStudents).toBe(1);
 		expect(report.data.students).toHaveLength(2);
@@ -950,7 +1040,8 @@ describe('at-risk (มส.) attendance report', () => {
 
 describe('online student leave requests', () => {
 	test('student submits leave with R2 attachment, homeroom teacher approves, and date query finds approved leave', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const homeroomTeacher = await prisma.teacher.findFirstOrThrow({ where: { name: 'ครูประจำชั้น' } });
 		await prisma.classroom.update({
 			where: { id: m2Room.id },
@@ -1039,7 +1130,8 @@ describe('online student leave requests', () => {
 
 describe('student behavior points', () => {
 	test('records merit/demerit points from 100 base, supports R2 evidence photos, and isolates student privacy', async () => {
-		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { grade: 2 } });
+		// by name: other test files (e.g. face.test.ts) add grade-2 rooms too, so "any grade-2 room" depends on file order
+		const m2Room = await prisma.classroom.findFirstOrThrow({ where: { name: 'ม.2/1' } });
 		const m2Students = await prisma.student.findMany({ where: { classroomId: m2Room.id, status: 'ACTIVE' }, orderBy: { number: 'asc' } });
 		const target = m2Students[0]!;
 		const classmate = m2Students[1]!;

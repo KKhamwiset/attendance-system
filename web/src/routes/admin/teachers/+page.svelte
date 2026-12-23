@@ -6,7 +6,9 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
-	import type { Teacher } from '#lib/types.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import type { Department, Teacher } from '#lib/types.js';
+	import { DEPARTMENTS, DEPARTMENT_LABELS, DEPARTMENT_SHORT_LABELS } from '#lib/utils/departments.js';
 	import { classroomStore } from '#lib/stores/classrooms.svelte.js';
 	import { teacherStore } from '#lib/stores/teachers.svelte.js';
 	import { avatarStore } from '#lib/stores/avatars.svelte.js';
@@ -17,11 +19,34 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
-	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search, X } from '@lucide/svelte';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import PinHandout from './PinHandout.svelte';
+	import { Plus, Pencil, Trash2, KeyRound, Upload, LoaderCircle, Check, CircleAlert, Lock, Search, X, Ellipsis, Printer, KeySquare } from '@lucide/svelte';
 
 	const GRADES = [1, 2, 3, 4, 5, 6];
 	type TeacherGradeFilter = 'all' | 'none' | number;
 	let gradeFilter = $state<TeacherGradeFilter>('all');
+	type DepartmentFilter = 'all' | 'none' | Department;
+	let departmentFilter = $state<DepartmentFilter>('all');
+	const departmentFilterLabel = (filter: DepartmentFilter) => {
+		if (filter === 'all') {
+			return 'ทุกฝ่าย';
+		}
+		if (filter === 'none') {
+			return 'ยังไม่ระบุฝ่าย';
+		}
+		return DEPARTMENT_LABELS[filter];
+	};
+	const matchesDepartmentFilter = (teacher: Teacher, filter: DepartmentFilter) => {
+		if (filter === 'all') {
+			return true;
+		}
+		const departments = teacher.departments ?? [];
+		if (filter === 'none') {
+			return departments.length === 0;
+		}
+		return departments.some((entry) => entry.department === filter);
+	};
 	let searchText = $state('');
 
 	// numeric so ม.1/2 comes before ม.1/10
@@ -55,7 +80,7 @@
 	const filteredTeachers = $derived.by(() => {
 		const query = searchText.trim().toLowerCase();
 		return sortedTeachers.filter((teacher) => {
-			if (!matchesGradeFilter(teacher, gradeFilter)) {
+			if (!matchesGradeFilter(teacher, gradeFilter) || !matchesDepartmentFilter(teacher, departmentFilter)) {
 				return false;
 			}
 			if (!query) {
@@ -104,6 +129,13 @@
 	const formName = $derived(joinTeacherName(teacherForm));
 	let selectedHomeroomIds = $state<string[]>([]);
 	let selectedSubjectIds = $state<string[]>([]);
+	let selectedDepartments = $state<Department[]>([]);
+	let headOfDepartments = $state<Department[]>([]);
+	function toggleHeadOf(department: Department, isHead: boolean) {
+		headOfDepartments = isHead
+			? [...headOfDepartments.filter((entry) => entry !== department), department]
+			: headOfDepartments.filter((entry) => entry !== department);
+	}
 	// the subject dropdown lists one grade at a time
 	let subjectGrade = $state(1);
 	const subjectsOfGrade = $derived(
@@ -149,6 +181,8 @@
 		teacherForm = { prefix: '', firstName: '', lastName: '', pin: '' };
 		selectedHomeroomIds = [];
 		selectedSubjectIds = [];
+		selectedDepartments = [];
+		headOfDepartments = [];
 		subjectGrade = 1;
 		isTeacherModalOpen = true;
 	}
@@ -157,6 +191,8 @@
 		const homerooms = getHomeroomsOf(teacher.id);
 		selectedHomeroomIds = homerooms.map((classroom) => classroom.id);
 		selectedSubjectIds = teacher.subjectIds ?? [];
+		selectedDepartments = (teacher.departments ?? []).map((entry) => entry.department);
+		headOfDepartments = (teacher.departments ?? []).filter((entry) => entry.isHead).map((entry) => entry.department);
 		subjectGrade = academicStore.subjects.find((subject) => selectedSubjectIds.includes(subject.id))?.grade ?? homerooms[0]?.grade ?? 1;
 		isTeacherModalOpen = true;
 	}
@@ -184,8 +220,12 @@
 		const teacher = { id: teacherForm.id, name: formName, pin: teacherForm.pin };
 		const homeroomIds = $state.snapshot(selectedHomeroomIds);
 		const subjectIds = $state.snapshot(selectedSubjectIds);
-		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู${teacher.name}แล้ว`;
-		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds), successMessage)) {
+		const departments = DEPARTMENTS.filter((department) => selectedDepartments.includes(department)).map((department) => ({
+			department,
+			isHead: headOfDepartments.includes(department)
+		}));
+		const successMessage = teacher.id ? 'บันทึกข้อมูลครูแล้ว' : `เพิ่มครู ${teacher.name} แล้ว`;
+		if (await toastStore.runAction(() => teacherStore.upsert(teacher, homeroomIds, subjectIds, departments), successMessage)) {
 			isTeacherModalOpen = false;
 		}
 	}
@@ -207,10 +247,56 @@
 		if (!isValidPin(newPin)) {
 			return toastStore.show(`PIN ต้องเป็นตัวเลข ${PIN_LENGTH} หลัก`, 'error');
 		}
-		if (await toastStore.runAction(() => teacherStore.setPin(teacher.id, newPin), `ตั้ง PIN ของครู${teacher.name}แล้ว`)) {
+		if (await toastStore.runAction(() => teacherStore.setPin(teacher.id, newPin), `ตั้ง PIN ของครู ${teacher.name} แล้ว`)) {
 			isPinModalOpen = false;
 			newPin = '';
 		}
+	}
+
+	// ----- PIN for many teachers at once + printable handout -----
+	let isBulkPinOpen = $state(false);
+	let bulkSelectedIds = $state<string[]>([]);
+	let bulkSearch = $state('');
+	/** The PINs just drawn: shown once (the server keeps only a hash), for the handout. */
+	let bulkResults = $state<{ teacherId: string; name: string; pin: string }[]>([]);
+	const teachersWithoutPin = $derived(sortedTeachers.filter((teacher) => !teacher.hasPin || teacher.locked));
+	const bulkVisibleTeachers = $derived(
+		sortedTeachers.filter((teacher) => !bulkSearch.trim() || teacher.name.toLowerCase().includes(bulkSearch.trim().toLowerCase()))
+	);
+	const bulkReplacingCount = $derived(
+		bulkSelectedIds.filter((id) => {
+			const teacher = teacherStore.getById(id);
+			return teacher?.hasPin && !teacher.locked;
+		}).length
+	);
+	function openBulkPin() {
+		bulkSelectedIds = teachersWithoutPin.map((teacher) => teacher.id);
+		bulkSearch = '';
+		bulkResults = [];
+		isBulkPinOpen = true;
+	}
+	function toggleBulkTeacher(teacherId: string, isChecked: boolean) {
+		bulkSelectedIds = isChecked ? [...bulkSelectedIds.filter((id) => id !== teacherId), teacherId] : bulkSelectedIds.filter((id) => id !== teacherId);
+	}
+	async function generateBulkPins() {
+		const teacherIds = sortedTeachers.map((teacher) => teacher.id).filter((id) => bulkSelectedIds.includes(id));
+		if (!teacherIds.length) {
+			return toastStore.show('กรุณาเลือกครูอย่างน้อย 1 คน', 'error');
+		}
+		let results: { teacher: Teacher; pin: string }[] = [];
+		const isDone = await toastStore.runAction(
+			async () => (results = await teacherStore.generatePins(teacherIds)),
+			`ตั้ง PIN ให้ครู ${teacherIds.length} คนแล้ว`,
+			'กำลังตั้ง PIN...'
+		);
+		if (isDone) {
+			const pinById = new Map(results.map((result) => [result.teacher.id, result.pin]));
+			// keep the list order (by homeroom) on the handout
+			bulkResults = teacherIds.map((id) => ({ teacherId: id, name: teacherStore.getById(id)?.name ?? '', pin: pinById.get(id) ?? '' }));
+		}
+	}
+	function closeBulkPin() {
+		isBulkPinOpen = false;
 	}
 
 	// ----- delete -----
@@ -226,6 +312,7 @@
 
 <PageHeader title="จัดการครู" subtitle="ครูเข้าสู่ระบบด้วยการเลือกชื่อ + PIN {PIN_LENGTH} หลักที่แอดมินตั้งให้ · ตั้ง PIN ใหม่เมื่อครูลืม หรือทำเครื่องหาย">
 	{#snippet actions()}
+		<Button variant="outline" onclick={openBulkPin}><KeySquare size={16} />ตั้ง PIN หลายคน</Button>
 		<Button onclick={openAddTeacher}><Plus size={16} />เพิ่มครู</Button>
 	{/snippet}
 </PageHeader>
@@ -243,6 +330,17 @@
 		<Badge class="text-ink-soft">
 			<Check size={13} class="shrink-0 text-present" />ตั้งแล้ว
 		</Badge>
+	{/if}
+{/snippet}
+{#snippet departmentBadges(teacher: Teacher)}
+	{#if teacher.departments?.length}
+		<div class="mt-1 flex flex-wrap gap-1.5">
+			{#each teacher.departments as entry (entry.department)}
+				<Badge title={DEPARTMENT_LABELS[entry.department]}>
+					ฝ่าย{DEPARTMENT_SHORT_LABELS[entry.department]}{#if entry.isHead}<span class="font-semibold text-ink">· หัวหน้า</span>{/if}
+				</Badge>
+			{/each}
+		</div>
 	{/if}
 {/snippet}
 {#snippet homerooms(teacherId: string)}
@@ -274,9 +372,21 @@
 				</ToggleGroup.Item>
 			{/if}
 		</ToggleGroup.Root>
-		<div class="relative w-full sm:w-56">
-			<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
-			<Input class="pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+		<div class="flex w-full flex-wrap gap-2 sm:w-auto">
+			<Select.Root type="single" value={departmentFilter} onValueChange={(nextFilter) => (departmentFilter = nextFilter as DepartmentFilter)}>
+				<Select.Trigger class="w-full sm:w-56" aria-label="กรองตามฝ่าย">{departmentFilterLabel(departmentFilter)}</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="all" label="ทุกฝ่าย" />
+					{#each DEPARTMENTS as department (department)}
+						<Select.Item value={department} label={DEPARTMENT_LABELS[department]} />
+					{/each}
+					<Select.Item value="none" label="ยังไม่ระบุฝ่าย" />
+				</Select.Content>
+			</Select.Root>
+			<div class="relative w-full sm:w-56">
+				<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+				<Input class="pl-10" placeholder="ค้นหาครูหรือห้อง" bind:value={searchText} />
+			</div>
 		</div>
 	</div>
 	<div class="overflow-x-auto">
@@ -306,6 +416,7 @@
 													.join(', ')}
 											</p>
 										{/if}
+										{@render departmentBadges(teacher)}
 										<!-- on phones the PIN and homeroom columns fold in under the name -->
 										<div class="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">{@render pinStatus(teacher)}{@render homerooms(teacher.id)}</div>
 									</div>
@@ -315,8 +426,10 @@
 							<Table.Cell class="max-sm:hidden">{@render homerooms(teacher.id)}</Table.Cell>
 							<Table.Cell>
 								<div class="flex justify-end gap-1.5">
+									<!-- on a phone ตั้ง PIN moves into ⋯ so the name keeps its width -->
 									<Button
 										variant="row"
+										class="max-sm:hidden"
 										onclick={() => openSetPin(teacher)}
 										aria-label="ตั้ง PIN ของครู {teacher.name}"
 									>
@@ -329,16 +442,29 @@
 									>
 										<Pencil size={15} /><span class="row-label">แก้ไข</span>
 									</Button>
-									<Button
-										variant="row-destructive"
-										aria-label="ลบครู {teacher.name}"
-										onclick={() => {
-											teacherToDelete = teacher;
-											isDeleteModalOpen = true;
-										}}
-									>
-										<Trash2 size={15} /><span class="row-label">ลบ</span>
-									</Button>
+									<!-- delete sits behind ⋯ so it is never one slip of the thumb away from แก้ไข -->
+									<Popover.Root>
+										<Popover.Trigger class="btn-row" aria-label="ตัวเลือกเพิ่มเติมของครู {teacher.name}">
+											<Ellipsis size={15} />
+										</Popover.Trigger>
+										<Popover.Content align="end" class="w-48 p-1.5">
+											<Popover.Close
+												class="flex h-11 w-full items-center gap-2 rounded-md px-3 text-body font-medium text-ink hover:bg-page sm:hidden"
+												onclick={() => openSetPin(teacher)}
+											>
+												<KeyRound size={15} />ตั้ง PIN
+											</Popover.Close>
+											<Popover.Close
+												class="flex h-11 w-full items-center gap-2 rounded-md px-3 text-body font-medium text-absent-ink hover:bg-absent-50"
+												onclick={() => {
+													teacherToDelete = teacher;
+													isDeleteModalOpen = true;
+												}}
+											>
+												<Trash2 size={15} />ลบครูคนนี้
+											</Popover.Close>
+										</Popover.Content>
+									</Popover.Root>
 								</div>
 							</Table.Cell>
 						</Table.Row>
@@ -426,6 +552,27 @@
 			</ToggleGroup.Root>
 		</div>
 		<div>
+			<p class="label" id="department-label">ฝ่าย <span class="font-normal text-ink-faint">(เลือกได้มากกว่า 1 ฝ่าย)</span></p>
+			<ToggleGroup.Root type="multiple" class="flex flex-wrap gap-2" aria-labelledby="department-label" bind:value={selectedDepartments}>
+				{#each DEPARTMENTS as department (department)}
+					<ToggleGroup.Item value={department} variant="chip">{DEPARTMENT_LABELS[department]}</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+			{#if selectedDepartments.length}
+				<div class="mt-2.5 grid gap-1.5">
+					{#each DEPARTMENTS.filter((department) => selectedDepartments.includes(department)) as department (department)}
+						<label class="flex items-center gap-2 text-small text-ink-soft">
+							<Checkbox
+								checked={headOfDepartments.includes(department)}
+								onCheckedChange={(isHead) => toggleHeadOf(department, isHead === true)}
+							/>
+							เป็นหัวหน้าฝ่าย{DEPARTMENT_LABELS[department]}
+						</label>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		<div>
 			<p class="label" id="subject-label">วิชาที่สอน <span class="font-normal text-ink-faint">(ไม่บังคับ)</span></p>
 			<div class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
 				<Select.Root type="single" value={String(subjectGrade)} onValueChange={(grade) => (subjectGrade = Number(grade))}>
@@ -471,7 +618,7 @@
 	{/snippet}
 </Modal>
 
-<Modal bind:open={isPinModalOpen} title="ตั้ง PIN ของครู{teacherForPin?.name ?? ''}">
+<Modal bind:open={isPinModalOpen} title="ตั้ง PIN ของครู {teacherForPin?.name ?? ''}">
 	<div class="grid gap-4">
 		<div>
 			<Label  for="new-pin">PIN ใหม่ (ตัวเลข {PIN_LENGTH} หลัก)</Label>
@@ -492,6 +639,71 @@
 	{#snippet footer()}
 		<Button variant="outline" onclick={() => (isPinModalOpen = false)}>ยกเลิก</Button>
 		<Button onclick={saveNewPin}>บันทึก PIN</Button>
+	{/snippet}
+</Modal>
+
+<Modal bind:open={isBulkPinOpen} title={bulkResults.length ? `PIN ใหม่ของครู ${bulkResults.length} คน` : 'ตั้ง PIN ให้ครูหลายคน'}>
+	{#if bulkResults.length}
+		<div class="grid gap-3">
+			<p class="rounded-lg bg-late-50 px-3 py-2 text-small text-late-ink">
+				PIN จะแสดงครั้งนี้ครั้งเดียว กด "พิมพ์ใบแจก PIN" แล้วตัดแจกครูแต่ละคน (ใบละคน มีชื่อ PIN และ QR สำหรับเข้าสู่ระบบ)
+			</p>
+			<ul class="max-h-[50dvh] divide-y divide-line overflow-y-auto rounded-lg border border-line">
+				{#each bulkResults as result (result.teacherId)}
+					<li class="flex items-center justify-between gap-3 px-3 py-2">
+						<span class="min-w-0 truncate text-body text-ink">{result.name}</span>
+						<span class="mono shrink-0 text-lead font-semibold tracking-[0.25em]">{result.pin}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		<PinHandout entries={bulkResults} />
+	{:else}
+		<div class="grid gap-3">
+			<p class="text-small text-ink-faint">
+				ระบบจะสุ่ม PIN {PIN_LENGTH} หลักให้ครูแต่ละคน แล้วพิมพ์เป็นใบแจกได้ทันที · ครูเปลี่ยน PIN เองได้ภายหลังที่หน้าโปรไฟล์
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<Button variant="row" onclick={() => (bulkSelectedIds = teachersWithoutPin.map((teacher) => teacher.id))}>
+					ครูที่ยังไม่มี PIN หรือถูกล็อก ({teachersWithoutPin.length})
+				</Button>
+				<Button variant="row" onclick={() => (bulkSelectedIds = sortedTeachers.map((teacher) => teacher.id))}>ทุกคน ({sortedTeachers.length})</Button>
+				<Button variant="row" onclick={() => (bulkSelectedIds = [])}>ล้าง</Button>
+			</div>
+			<div class="relative">
+				<Search size={18} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+				<Input class="pl-10" placeholder="ค้นหาครู" bind:value={bulkSearch} />
+			</div>
+			<ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="เลือกครู">
+				{#each bulkVisibleTeachers as teacher (teacher.id)}
+					<li>
+						<label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1.5 hover:bg-page/70">
+							<Checkbox
+								checked={bulkSelectedIds.includes(teacher.id)}
+								onCheckedChange={(isChecked) => toggleBulkTeacher(teacher.id, isChecked === true)}
+							/>
+							<span class="min-w-0 flex-1 truncate text-body text-ink">{teacher.name}</span>
+							{@render pinStatus(teacher)}
+						</label>
+					</li>
+				{:else}
+					<li class="px-3 py-6 text-center text-body text-ink-faint">ไม่พบครู</li>
+				{/each}
+			</ul>
+			<p class="text-small text-ink-soft">
+				เลือกแล้ว <span class="font-semibold text-ink">{bulkSelectedIds.length}</span> คน{#if bulkReplacingCount}
+					· <span class="text-late-ink">{bulkReplacingCount} คนมี PIN อยู่แล้ว PIN เดิมจะใช้ไม่ได้และจะถูกออกจากระบบทุกเครื่อง</span>{/if}
+			</p>
+		</div>
+	{/if}
+	{#snippet footer()}
+		{#if bulkResults.length}
+			<Button variant="outline" onclick={closeBulkPin}>ปิด</Button>
+			<Button onclick={() => window.print()}><Printer size={16} />พิมพ์ใบแจก PIN</Button>
+		{:else}
+			<Button variant="outline" onclick={closeBulkPin}>ยกเลิก</Button>
+			<Button onclick={generateBulkPins} disabled={!bulkSelectedIds.length}>สุ่ม PIN ให้ {bulkSelectedIds.length} คน</Button>
+		{/if}
 	{/snippet}
 </Modal>
 

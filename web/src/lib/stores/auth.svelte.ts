@@ -1,4 +1,5 @@
 import type { AuthUser, Role, Teacher } from '#lib/types.js';
+import { canUseFeature, type DepartmentFeature } from '#lib/utils/departments.js';
 import { apiClient } from './api.svelte.js';
 import { toastStore } from './toast.svelte.js';
 import { avatarStore } from './avatars.svelte.js';
@@ -38,6 +39,11 @@ class AuthStore {
 
 	get currentAvatarUrl() {
 		return this.user ? avatarStore.getUrl(this.user.role, this.user.id, this.user.hasAvatar) : null;
+	}
+
+	/** School-wide features that depend on the teacher's ฝ่าย (the admin always can). */
+	canUse(feature: DepartmentFeature) {
+		return canUseFeature(this.user, feature);
 	}
 
 	canManageClassroom(classroomId: string) {

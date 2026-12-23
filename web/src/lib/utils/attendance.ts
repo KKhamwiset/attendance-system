@@ -61,3 +61,9 @@ export const getAttendanceRate = (counts: Record<Status, number>) => {
 	const total = counts.present + counts.late + counts.absent + counts.leave;
 	return total ? Math.round(((counts.present + counts.late) / total) * 100) : null;
 };
+
+/** A room's building/room text, or '' when none was entered (imports fill a blank one with "-" or "–"). */
+export const getRoomLocation = (room: string | null | undefined) => {
+	const location = (room ?? '').trim();
+	return /^[-–—]*$/.test(location) ? '' : location;
+};

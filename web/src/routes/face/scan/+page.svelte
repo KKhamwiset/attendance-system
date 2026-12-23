@@ -3,6 +3,7 @@
 	import { CircleCheck, Clock, ScanFace, UserX, Users } from '@lucide/svelte';
 	import FaceCamera from '#lib/components/face/FaceCamera.svelte';
 	import Forbidden from '#lib/components/ui/Forbidden.svelte';
+	import { featureAudience } from '#lib/utils/departments.js';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { authStore } from '#lib/stores/auth.svelte.js';
@@ -17,7 +18,8 @@
 	const RESULT_HOLD_MS = 2500;
 	const UNKNOWN_HOLD_MS = 1200;
 
-	const isStaff = $derived(authStore.role === 'teacher' || authStore.role === 'admin');
+	// the gate kiosk is ฝ่ายบริหารทั่วไป's (and the admin's)
+	const isStaff = $derived(authStore.canUse('gateScan'));
 
 	let video = $state<HTMLVideoElement | null>(null);
 	let isReady = $state(false);
@@ -51,25 +53,32 @@
 		timer = setTimeout(tick, SCAN_INTERVAL_MS);
 	}
 
+	/** Once the hold time is over, the last person's card goes, so whoever stands at the camera next never sees it as theirs. */
+	function clearExpiredResult() {
+		if (result && Date.now() >= holdUntil) {
+			result = null;
+		}
+	}
+
 	async function scanOnce(source: HTMLVideoElement) {
 		const reading = await readFace(source);
 		if (reading.kind === 'none') {
 			box = null;
 			hint = 'มองกล้องตรงๆ ทีละคน';
-			if (result && Date.now() >= holdUntil) {
-				result = null;
-			}
+			clearExpiredResult();
 			return;
 		}
 		if (reading.kind === 'many') {
 			box = null;
 			hint = 'เห็นหลายใบหน้า — ให้สแกนทีละคน';
+			clearExpiredResult();
 			return;
 		}
 		box = reading.box;
 		if (reading.kind === 'far') {
 			boxTone = 'neutral';
 			hint = 'เข้ามาใกล้กล้องอีกนิด';
+			clearExpiredResult();
 			return;
 		}
 		hint = 'กำลังตรวจสอบ...';
@@ -99,7 +108,7 @@
 <svelte:head><title>สแกนหน้าเข้าโรงเรียน</title></svelte:head>
 
 {#if !isStaff}
-	<Forbidden requiredRole="ครูหรือผู้ดูแลระบบ" />
+	<Forbidden requiredRole="{featureAudience('gateScan')} หรือผู้ดูแลระบบ" />
 {:else}
 	<PageHeader title="สแกนหน้าเข้าโรงเรียน" subtitle="วางเครื่องนี้ไว้ที่ประตู นักเรียนและครูมองกล้องทีละคน ระบบบันทึกเวลามาถึงให้เอง (วันละครั้งต่อคน)" />
 

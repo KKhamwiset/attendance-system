@@ -3,6 +3,7 @@ import { app } from '../src/index';
 import { prisma } from '../src/shared/db';
 import { FaceService, findBestMatch } from '../src/modules/face/service';
 import { CURRENT_FACE_MODEL } from '../src/modules/face/model';
+import { resetDatabase } from './reset';
 
 const model = CURRENT_FACE_MODEL;
 
@@ -23,14 +24,21 @@ function face(axis: number, jitter = 0) {
 
 let homeroomToken: string;
 let otherTeacherToken: string;
+let academicTeacherToken: string;
 let adminToken: string;
 let teacherIds: string[];
 let studentIds: string[];
 
+// start from an empty database whatever ran before this file
+beforeAll(resetDatabase);
+
 beforeAll(async () => {
 	const pinHash = await Bun.password.hash('1234');
-	const homeroomTeacher = await prisma.teacher.create({ data: { name: 'ครูหน้าประตู', pinHash } });
-	const otherTeacher = await prisma.teacher.create({ data: { name: 'ครูห้องอื่น', pinHash } });
+	// the gate kiosk is ฝ่ายบริหารทั่วไป's
+	const gateDuty = { departments: { create: [{ department: 'GENERAL' as const }] } };
+	const homeroomTeacher = await prisma.teacher.create({ data: { name: 'ครูหน้าประตู', pinHash, ...gateDuty } });
+	const otherTeacher = await prisma.teacher.create({ data: { name: 'ครูห้องอื่น', pinHash, ...gateDuty } });
+	const academicTeacher = await prisma.teacher.create({ data: { name: 'ครูฝ่ายวิชาการ', pinHash, departments: { create: [{ department: 'ACADEMIC' }] } } });
 	const classroom = await prisma.classroom.create({
 		data: { name: 'ม.2/9', grade: 2, room: 'ห้อง 209', homeroomTeachers: { connect: [{ id: homeroomTeacher.id }] } }
 	});
@@ -47,6 +55,7 @@ beforeAll(async () => {
 	adminToken = (await call('POST', '/auth/login', { body: { email: 'face-admin@test.local', password: 'admin-password' } })).data.token;
 	homeroomToken = (await call('POST', '/auth/pin', { body: { teacherId: homeroomTeacher.id, pin: '1234' } })).data.token;
 	otherTeacherToken = (await call('POST', '/auth/pin', { body: { teacherId: otherTeacher.id, pin: '1234' } })).data.token;
+	academicTeacherToken = (await call('POST', '/auth/pin', { body: { teacherId: academicTeacher.id, pin: '1234' } })).data.token;
 });
 
 describe('face matching', () => {
@@ -69,6 +78,14 @@ describe('face matching', () => {
 });
 
 describe('face enrollment and gate scan', () => {
+	test('only ฝ่ายบริหารทั่วไป (or the admin) runs the gate scanner and sees who arrived', async () => {
+		const scan = await call('POST', '/face/scan', { token: academicTeacherToken, body: { model, descriptor: face(10) } });
+		expect(scan.status).toBe(403);
+		expect(scan.data.message).toContain('ฝ่ายบริหารทั่วไป');
+		expect((await call('GET', '/face/check-ins', { token: academicTeacherToken })).status).toBe(403);
+		expect((await call('GET', '/face/check-ins', { token: adminToken })).status).toBe(200);
+	});
+
 	test('only the homeroom teacher (or admin) can enroll, and consent is required', async () => {
 		const body = { model, descriptors: [face(10), face(10, 0.05)], consent: true };
 		expect((await call('PUT', `/face/students/${studentIds[0]}`, { token: otherTeacherToken, body })).status).toBe(403);

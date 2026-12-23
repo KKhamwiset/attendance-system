@@ -13,6 +13,16 @@ export interface Teacher {
 	locked?: boolean;
 	/** Admin only: the subjects this teacher teaches. */
 	subjectIds?: string[];
+	/** Admin only: the ฝ่าย this teacher works in (can be several), and whether they head it. */
+	departments?: TeacherDepartment[];
+}
+
+/** The school's 4 ฝ่าย. */
+export type Department = 'ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL';
+
+export interface TeacherDepartment {
+	department: Department;
+	isHead: boolean;
 }
 
 export interface Classroom {
@@ -67,6 +77,9 @@ export interface AuthUser {
 	teacherId: string | null;
 	name: string;
 	hasAvatar?: boolean;
+	/** Teachers only: their ฝ่าย, and the ฝ่าย they head. */
+	departments?: Department[];
+	headOf?: Department[];
 	/** Students only. */
 	classroomId?: string;
 	nickname?: string | null;
@@ -366,8 +379,6 @@ export interface MySubstitution {
 	subject: string;
 	absentTeacher: NamedRef | null;
 }
-
-export type Department = 'ACADEMIC' | 'PERSONNEL' | 'BUDGET' | 'GENERAL';
 
 export interface BudgetProject {
 	id: string;

@@ -80,7 +80,7 @@
 	<p class="mt-1 text-small text-ink-soft">
 		<span class={isHomeroomPeriod(first.number) ? '' : 'mono font-medium text-ink'}>{formatSessionSubject(first.number, session.subjectCode)}</span
 		>{#if subject}&nbsp;{subject.name}{/if}
-		· เช็คโดย {session.recordedBy ? `ครู${session.recordedBy}` : '—'}
+		· เช็คโดย {session.recordedBy ? `ครู ${session.recordedBy}` : '—'}
 	</p>
 	<ul class="mt-3 grid grid-cols-4 gap-1.5">
 		{#each STATUS_ORDER as status}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getRoomLocation } from '#lib/utils/attendance.js';
 	// Public landing page: anyone can search students / rooms and open their attendance reports (no sign-in).
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -94,7 +95,7 @@
 								<span class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><DoorOpen size={17} /></span>
 								<span class="min-w-0 flex-1">
 									<span class="block text-lead font-medium text-ink">ห้อง {classroom.name}</span>
-									<span class="block text-small text-ink-faint">{classroom.room}</span>
+									{#if getRoomLocation(classroom.room)}<span class="block text-small text-ink-faint">{getRoomLocation(classroom.room)}</span>{/if}
 								</span>
 								<ChevronRight size={18} class="text-ink-faint/50" />
 							</a>

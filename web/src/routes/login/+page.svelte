@@ -27,12 +27,14 @@
 			return null;
 		}
 	};
-	const lastTeacherId = readStored(LAST_TEACHER_STORAGE_KEY);
+	// ?teacher=<id> comes from the QR code on the printed PIN handout
+	const linkedTeacherId = page.url.searchParams.get('teacher');
+	const lastTeacherId = linkedTeacherId ?? readStored(LAST_TEACHER_STORAGE_KEY);
 	const lastStudentCode = readStored(LAST_STUDENT_CODE_STORAGE_KEY);
 
 	type LoginKind = 'teacher' | 'student';
 	// ?as=student (from the landing page), else whoever signed in last on this device
-	let loginKind = $state<LoginKind>(page.url.searchParams.get('as') === 'student' || (lastStudentCode && !lastTeacherId) ? 'student' : 'teacher');
+	let loginKind = $state<LoginKind>(page.url.searchParams.get('as') === 'student' || (!linkedTeacherId && lastStudentCode && !lastTeacherId) ? 'student' : 'teacher');
 	let isSubmitting = $state(false);
 	let errorMessage = $state('');
 
@@ -105,7 +107,7 @@
 			} catch {}
 			const welcomeName = authStore.user?.name ?? selectedTeacher.name;
 			await goto('/teacher');
-			toastStore.show(`ยินดีต้อนรับ ครู${welcomeName}`);
+			toastStore.show(`ยินดีต้อนรับ ครู ${welcomeName}`);
 		} catch (error) {
 			errorMessage = (error as Error).message;
 			pin = '';

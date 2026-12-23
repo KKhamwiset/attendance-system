@@ -222,7 +222,7 @@
 					<div class="flex flex-wrap gap-x-1.5 gap-y-4">
 						{#each classroom.homeroomTeacherIds as teacherId}
 							{@const teacher = teacherStore.getById(teacherId)}
-							{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู{teacher.name}">
+							{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู {teacher.name}">
 									{#snippet trigger()}{teacher.name}{/snippet}
 									<TeacherCard {teacher} />
 								</HoverCard>{/if}
@@ -279,7 +279,7 @@
 								{#each classroom.homeroomTeacherIds as teacherId}
 									{@const teacher =
 										teacherStore.getById(teacherId)}
-									{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู{teacher.name}">
+									{#if teacher}<HoverCard class="chip relative cursor-pointer hover:border-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']" label="ครู {teacher.name}">
 											{#snippet trigger()}{teacher.name}{/snippet}
 											<TeacherCard {teacher} />
 										</HoverCard>{/if}

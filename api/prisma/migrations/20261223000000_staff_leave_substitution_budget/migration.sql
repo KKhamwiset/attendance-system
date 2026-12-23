@@ -40,7 +40,7 @@ CREATE TABLE "BudgetProject" (
     "id" TEXT NOT NULL,
     "fiscalYear" INTEGER NOT NULL,
     "name" TEXT NOT NULL,
-    "department" TEXT NOT NULL,
+    "department" "Department" NOT NULL,
     "ownerName" TEXT,
     "budget" DECIMAL(12,2) NOT NULL,
     "progress" INTEGER NOT NULL DEFAULT 0,
