@@ -10,6 +10,7 @@
         "typescript": "^7.0.2"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "^1.21.0",
         "@elysiajs/jwt": "^1.4.2",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "^7.10.1",

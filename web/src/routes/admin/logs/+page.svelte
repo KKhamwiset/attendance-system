@@ -26,7 +26,10 @@
 		{ value: 'behavior', label: 'ความประพฤติ' },
 		{ value: 'face', label: 'สแกนใบหน้า' },
 		{ value: 'import', label: 'นำเข้าจาก Excel' },
-		{ value: 'school', label: 'ข้อมูลโรงเรียน' }
+		{ value: 'school', label: 'ข้อมูลโรงเรียน' },
+		{ value: 'staff_leave', label: 'การลาของครู' },
+		{ value: 'substitution', label: 'สอนแทน' },
+		{ value: 'budget', label: 'งบประมาณโครงการ' }
 	];
 
 	let category = $state('');

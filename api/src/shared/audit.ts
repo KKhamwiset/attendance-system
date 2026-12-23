@@ -38,7 +38,16 @@ export const AUDIT_ACTIONS = [
 	'import.periods',
 	'import.teachers',
 	'import.classrooms',
-	'school.update'
+	'school.update',
+	'staff_leave.create',
+	'staff_leave.review',
+	'staff_leave.delete',
+	'substitution.assign',
+	'substitution.remove',
+	'budget.project_save',
+	'budget.project_delete',
+	'budget.expense_create',
+	'budget.expense_delete'
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_CATEGORIES = [...new Set(AUDIT_ACTIONS.map((action) => action.split('.')[0]!))];

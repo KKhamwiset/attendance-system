@@ -74,6 +74,9 @@ model Teacher {
   sessions       AttendanceSession[]
   faceProfile    TeacherFaceProfile?
   checkIns       TeacherCheckIn[]
+  staffLeaves    StaffLeave[]        @relation("StaffLeaves")
+  substitutions  Substitution[]      @relation("Substitutions")
+  substitutedFor Substitution[]      @relation("SubstitutedFor")
   departments    TeacherDepartment[]
 }
 
@@ -105,6 +108,7 @@ model Classroom {
   lineGroups         LineGroup[]
   leaveRequests      LeaveRequest[]
   behaviorRecords    BehaviorRecord[]
+  substitutions      Substitution[]
 }
 
 /// A LINE group the school's LINE bot was invited to (e.g. a room's parents' group). Saved when the bot joins,
@@ -123,27 +127,27 @@ model LineGroup {
 }
 
 model Student {
-  id             String       @id @default(cuid())
-  code           String       @unique
-  number         Int
-  prefix         String
-  firstName      String
-  lastName       String
+  id              String           @id @default(cuid())
+  code            String           @unique
+  number          Int
+  prefix          String
+  firstName       String
+  lastName        String
   /// Set by the student on their profile page (or cleared by their homeroom teacher); never on official reports.
-  nickname       String?
+  nickname        String?
   /// Optional custom password hash set by the student; when null, login falls back to code + number.
-  passwordHash   String?
-  avatar         Bytes?
-  avatarMimeType String?
-  status         StudentStatus @default(ACTIVE)
-  graduatedYear  Int?
-  classroomId    String
-  classroom      Classroom      @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  attendance     Attendance[]
-  leaveRequests  LeaveRequest[]
+  passwordHash    String?
+  avatar          Bytes?
+  avatarMimeType  String?
+  status          StudentStatus    @default(ACTIVE)
+  graduatedYear   Int?
+  classroomId     String
+  classroom       Classroom        @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  attendance      Attendance[]
+  leaveRequests   LeaveRequest[]
   behaviorRecords BehaviorRecord[]
-  faceProfile    FaceProfile?
-  gateCheckIns   GateCheckIn[]
+  faceProfile     FaceProfile?
+  gateCheckIns    GateCheckIn[]
 
   @@index([classroomId])
   @@index([status])
@@ -170,15 +174,16 @@ model Subject {
 
 /// One teaching period in the weekly timetable. day: 1 = Monday ... 5 = Friday.
 model ScheduleSlot {
-  id          String    @id @default(cuid())
-  classroomId String
-  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  teacherId   String?
-  teacher     Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
-  subject     String
-  day         Int
-  period      Int
-  room        String
+  id            String         @id @default(cuid())
+  classroomId   String
+  classroom     Classroom      @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  teacherId     String?
+  teacher       Teacher?       @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  subject       String
+  day           Int
+  period        Int
+  room          String
+  substitutions Substitution[]
 
   @@unique([classroomId, day, period])
   @@index([teacherId])
@@ -386,4 +391,89 @@ model TeacherCheckIn {
 
   @@unique([teacherId, date])
   @@index([date])
+}
+
+enum StaffLeaveType {
+  SICK
+  PERSONAL
+  OFFICIAL
+  OTHER
+}
+
+/// A teacher's own leave (ฝ่ายบุคคล). Once approved, the teacher's timetable slots on those days need a substitute
+/// (see Substitution).
+model StaffLeave {
+  id             String             @id @default(cuid())
+  teacherId      String
+  teacher        Teacher            @relation("StaffLeaves", fields: [teacherId], references: [id], onDelete: Cascade)
+  type           StaffLeaveType
+  startDate      DateTime           @db.Date
+  endDate        DateTime           @db.Date
+  reason         String
+  status         LeaveRequestStatus @default(PENDING)
+  reviewedById   String?
+  reviewedByName String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([teacherId, startDate])
+  @@index([status, startDate, endDate])
+}
+
+/// Who teaches a classroom's period on one date in place of a teacher who is away (ฝ่ายวิชาการ). One per room, date
+/// and period. Filled from the timetable (ScheduleSlot) when the school keeps one, or typed in by the admin.
+model Substitution {
+  id                  String        @id @default(cuid())
+  date                DateTime      @db.Date
+  period              Int
+  classroomId         String
+  classroom           Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  subject             String
+  /// The teacher who is away (null when the admin did not say).
+  absentTeacherId     String?
+  absentTeacher       Teacher?      @relation("SubstitutedFor", fields: [absentTeacherId], references: [id], onDelete: SetNull)
+  substituteTeacherId String
+  substituteTeacher   Teacher       @relation("Substitutions", fields: [substituteTeacherId], references: [id], onDelete: Cascade)
+  assignedByName      String
+  createdAt           DateTime      @default(now())
+  scheduleSlot        ScheduleSlot? @relation(fields: [scheduleSlotId], references: [id])
+  scheduleSlotId      String?
+
+  @@unique([classroomId, date, period])
+  @@index([date])
+  @@index([substituteTeacherId, date])
+}
+
+/// A project in the school's yearly action plan (ฝ่ายงบประมาณและแผนงาน), with its allocated budget in baht.
+model BudgetProject {
+  id         String          @id @default(cuid())
+  fiscalYear Int
+  name       String
+  /// Which of the school's four ฝ่าย runs it.
+  department Department
+  ownerName  String?
+  budget     Decimal         @db.Decimal(12, 2)
+  /// 0-100, kept by hand.
+  progress   Int             @default(0)
+  note       String?
+  createdAt  DateTime        @default(now())
+  expenses   BudgetExpense[]
+
+  @@index([fiscalYear])
+}
+
+/// Money spent from a project (one receipt or one disbursement).
+model BudgetExpense {
+  id             String        @id @default(cuid())
+  projectId      String
+  project        BudgetProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  date           DateTime      @db.Date
+  description    String
+  vendor         String?
+  amount         Decimal       @db.Decimal(12, 2)
+  recordedByName String
+  createdAt      DateTime      @default(now())
+
+  @@index([projectId, date])
 }

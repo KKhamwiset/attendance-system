@@ -45,7 +45,12 @@
 		CalendarCheck2,
 		Award,
 		ScanFace,
-		Camera
+		Camera,
+		Gauge,
+		UserMinus,
+		Repeat,
+		Wallet,
+		Sparkles
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import TodayHeader from './TodayHeader.svelte';
@@ -75,6 +80,8 @@
 	const behaviorItem: NavItem = { href: '/behavior', label: 'คะแนนความประพฤติ', icon: Award };
 	const faceScanItem: NavItem = { href: '/face/scan', label: 'สแกนหน้าเข้าโรงเรียน', icon: ScanFace };
 	const faceEnrollItem: NavItem = { href: '/face/enroll', label: 'ลงทะเบียนใบหน้า', icon: Camera };
+	const staffLeaveItem: NavItem = { href: '/staff-leaves', label: 'การลาของครู', icon: UserMinus };
+	const aiToolsItem: NavItem = { href: '/ai-tools', label: 'ผู้ช่วย AI', icon: Sparkles };
 	type NavGroup = { title: string; items: NavItem[] };
 	const departmentTitle = (department: Department) => `ฝ่าย${DEPARTMENT_NAV_LABELS[department]}`;
 	const navGroups = $derived.by((): NavGroup[] => {
@@ -107,7 +114,9 @@
 						faceEnrollItem,
 						// a homeroom teacher outside วิชาการ / ทั่วไป sees at-risk for their own rooms
 						...(!isAtRiskSchoolWide && myRoomIds.length ? [atRiskItem] : []),
-						reportItem
+						reportItem,
+						staffLeaveItem,
+						aiToolsItem
 					]
 				},
 				// a ฝ่าย with no pages of its own yet (บุคคล, แผนและงบประมาณ) gets no group until it has some
@@ -122,7 +131,12 @@
 			return [
 				{
 					title: 'ภาพรวม',
-					items: [{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard }, reportItem]
+					items: [
+						{ href: '/admin', label: 'ภาพรวม', icon: LayoutDashboard },
+						{ href: '/admin/executive', label: 'ภาพรวมผู้บริหาร', icon: Gauge },
+						reportItem,
+						aiToolsItem
+					]
 				},
 				{
 					title: departmentTitle('ACADEMIC'),
@@ -148,8 +162,14 @@
 							label: 'ครู',
 							icon: GraduationCap,
 							alertCount: teacherStore.teachers.filter((teacher) => !teacher.hasPin || teacher.locked).length
-						}
+						},
+						staffLeaveItem,
+						{ href: '/admin/substitutions', label: 'จัดครูสอนแทน', icon: Repeat }
 					]
+				},
+				{
+					title: departmentTitle('BUDGET'),
+					items: [{ href: '/admin/budget', label: 'งบประมาณโครงการ', icon: Wallet }]
 				},
 				{
 					title: departmentTitle('GENERAL'),
